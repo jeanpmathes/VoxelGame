@@ -49,7 +49,7 @@ public sealed class InputRootTests : IDisposable
 
         canvas.SetRenderingSize(new Size(Width: 500, Height: 500));
 
-        visual = (control.Visualization.GetValue() as MockVisual)!;
+        visual = (control.Visualization as MockVisual)!;
     }
 
     public void Dispose()
@@ -58,7 +58,7 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldDeliverPointerButtonDownEventToVisualWhoseBoundsContainEventPosition()
+    public void InputRoot_ShouldDeliverPressToVisualWhoseBoundsContainPosition()
     {
         visual.OnInputHandler = observer.OnAction;
 
@@ -68,10 +68,10 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldNotDeliverPointerButtonDownEventToHiddenVisual()
+    public void InputRoot_ShouldNotDeliverPressToHiddenVisual()
     {
         visual.OnInputHandler = observer.OnAction;
-        visual.Visibility.Value = Visibility.Hidden;
+        visual.Visibility = Visibility.Hidden;
 
         canvas.Press(new Point(X: 100f, Y: 100f));
 
@@ -79,10 +79,10 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldNotDeliverPointerButtonDownEventToDisabledVisual()
+    public void InputRoot_ShouldNotDeliverPressToDisabledVisual()
     {
         visual.OnInputHandler = observer.OnAction;
-        visual.Enablement.Value = Enablement.Disabled;
+        visual.Enablement = Enablement.Disabled;
 
         canvas.Press(new Point(X: 100f, Y: 100f));
 
@@ -90,11 +90,11 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldNotDeliverPointerButtonDownEventThatFallsOutOfBounds()
+    public void InputRoot_ReceivePointerButtonEvent_ShouldNotDeliverPressOutOfBounds()
     {
         visual.OnInputHandler = observer.OnAction;
 
-        Boolean handled = canvas.Input.GetValue()!.ReceivePointerButtonEvent(new Point(X: -10f, Y: -10f),
+        Boolean handled = canvas.Input!.ReceivePointerButtonEvent(new Point(X: -10f, Y: -10f),
             PointerButton.Left,
             isDown: true,
             ModifierKeys.None);
@@ -145,7 +145,7 @@ public sealed class InputRootTests : IDisposable
 
         canvas.Render();
 
-        Boolean handled = canvas.Input.GetValue()!.ReceivePointerButtonEvent(new Point(X: 100f, Y: 100f),
+        Boolean handled = canvas.Input!.ReceivePointerButtonEvent(new Point(X: 100f, Y: 100f),
             PointerButton.Left,
             isDown: true,
             ModifierKeys.None);
@@ -155,7 +155,7 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldDeliverPointerMoveEventToVisualWhoseBoundsContainEventPosition()
+    public void InputRoot_ShouldDeliverPointerMoveToVisualWhoseBoundsContainPosition()
     {
         visual.OnInputHandler = observer.OnAction;
 
@@ -165,17 +165,96 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldDeliverScrollEventToVisualWhoseBoundsContainEventPosition()
+    public void InputRoot_ShouldNotDeliverPointerMoveToHiddenVisual()
+    {
+        visual.OnInputHandler = observer.OnAction;
+        visual.Visibility = Visibility.Hidden;
+
+        canvas.MovePointerTo(new Point(X: 100f, Y: 100f));
+
+        Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void InputRoot_ShouldNotDeliverPointerMoveToDisabledVisual()
+    {
+        visual.OnInputHandler = observer.OnAction;
+        visual.Enablement = Enablement.Disabled;
+
+        canvas.MovePointerTo(new Point(X: 100f, Y: 100f));
+
+        Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void InputRoot_ReceivePointerMoveEvent_ShouldNotDeliverEventOutOfBounds()
     {
         visual.OnInputHandler = observer.OnAction;
 
-        canvas.Scroll(new Point(X: 100f, Y: 100f), deltaX: 0f, deltaY: 120f);
+        Boolean handled = canvas.Input!.ReceivePointerMoveEvent(new Point(X: -10f, Y: -10f), deltaX: 0, deltaY: 0);
+
+        Assert.False(handled);
+        Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void InputRoot_ShouldDeliverReleaseToVisualWhoseBoundsContainPosition()
+    {
+        visual.OnInputHandler = observer.OnAction;
+
+        canvas.Release(new Point(X: 100f, Y: 100f));
+
+        Assert.IsType<PointerButtonEvent>(observer.LastArgs);
+    }
+
+    [Fact]
+    public void InputRoot_ShouldNotDeliverReleaseToHiddenVisual()
+    {
+        visual.OnInputHandler = observer.OnAction;
+        visual.Visibility = Visibility.Hidden;
+
+        canvas.Release(new Point(X: 100f, Y: 100f));
+
+        Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void InputRoot_ShouldNotDeliverReleaseToDisabledVisual()
+    {
+        visual.OnInputHandler = observer.OnAction;
+        visual.Enablement = Enablement.Disabled;
+
+        canvas.Release(new Point(X: 100f, Y: 100f));
+
+        Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void InputRoot_ReceivePointerButtonEvent_ShouldNotDeliverReleaseOutOfBounds()
+    {
+        visual.OnInputHandler = observer.OnAction;
+
+        Boolean handled = canvas.Input!.ReceivePointerButtonEvent(new Point(X: -10f, Y: -10f),
+            PointerButton.Left,
+            isDown: false,
+            ModifierKeys.None);
+
+        Assert.False(handled);
+        Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void InputRoot_ShouldDeliverScrollToVisualWhoseBoundsContainPosition()
+    {
+        visual.OnInputHandler = observer.OnAction;
+
+        canvas.Scroll(new Point(X: 100f, Y: 100f), deltaX: 1.0f, deltaY: 1.0f);
 
         Assert.IsType<ScrollEvent>(observer.LastArgs);
     }
 
     [Fact]
-    public void InputRoot_ShouldNotDeliverKeyEventsIfNoElementHasKeyboardFocus()
+    public void InputRoot_ShouldNotDeliverKeyWhenNoVisualHasKeyboardFocus()
     {
         visual.OnInputHandler = observer.OnAction;
 
@@ -185,7 +264,7 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldNotDeliverTextEventsIfNoElementHasKeyboardFocus()
+    public void InputRoot_ShouldNotDeliverTextWhenNoVisualHasKeyboardFocus()
     {
         visual.OnInputHandler = observer.OnAction;
 
@@ -195,9 +274,9 @@ public sealed class InputRootTests : IDisposable
     }
 
     [Fact]
-    public void InputRoot_ShouldClearPointerFocusAndPreserveKeyboardFocusOnPointerFocusLoss()
+    public void InputRoot_HandlePointerFocusLost_ShouldClearPointerFocusAndKeepKeyboardFocus()
     {
-        InputRoot input = canvas.Input.GetValue()!;
+        InputRoot input = canvas.Input!;
 
         input.KeyboardFocus.Set(visual);
         input.PointerFocus.Set(visual);
@@ -206,42 +285,42 @@ public sealed class InputRootTests : IDisposable
 
         Assert.Same(visual, input.KeyboardFocus.GetFocused());
         Assert.Null(input.PointerFocus.GetFocused());
-        Assert.True(visual.IsKeyboardFocused.GetValue());
-        Assert.False(visual.IsPointerFocused.GetValue());
+        Assert.True(visual.IsKeyboardFocused);
+        Assert.False(visual.IsPointerFocused);
     }
 
     [Fact]
-    public void InputRoot_ShouldNotThrowOnTabIfNoNavigableVisualsExist()
+    public void InputRoot_ReceiveKeyEvent_ShouldNotThrowOnTabWhenNoVisualIsNavigable()
     {
-        Boolean handled = canvas.Input.GetValue()!.ReceiveKeyEvent(Key.Tab, isDown: true, isRepeat: false, ModifierKeys.None);
+        Boolean handled = canvas.Input!.ReceiveKeyEvent(Key.Tab, isDown: true, isRepeat: false, ModifierKeys.None);
 
         Assert.False(handled);
-        Assert.NotNull(canvas.Input.GetValue());
-        Assert.Null(canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.NotNull(canvas.Input);
+        Assert.Null(canvas.Input?.KeyboardFocus.GetFocused());
     }
 
     [Fact]
-    public void InputRoot_ShouldNotThrowOnShiftTabIfNoNavigableVisualsExist()
+    public void InputRoot_ShouldNotThrowOnShiftTabWhenNoVisualIsNavigable()
     {
         canvas.PressKey(Key.Tab, ModifierKeys.Shift);
 
-        Assert.NotNull(canvas.Input.GetValue());
-        Assert.Null(canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.NotNull(canvas.Input);
+        Assert.Null(canvas.Input?.KeyboardFocus.GetFocused());
     }
 
     [Fact]
-    public void InputRoot_ShouldFocusSingleNavigableVisualOnTab()
+    public void InputRoot_ReceiveKeyEvent_ShouldFocusSingleNavigableVisualOnTab()
     {
-        visual.IsNavigable.Value = true;
+        visual.IsNavigable = true;
 
-        Boolean handled = canvas.Input.GetValue()!.ReceiveKeyEvent(Key.Tab, isDown: true, isRepeat: false, ModifierKeys.None);
+        Boolean handled = canvas.Input!.ReceiveKeyEvent(Key.Tab, isDown: true, isRepeat: false, ModifierKeys.None);
 
         Assert.True(handled);
-        Assert.Same(visual, canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.Same(visual, canvas.Input?.KeyboardFocus.GetFocused());
     }
 
     [Fact]
-    public void InputRoot_ShouldMoveForwardOnTabAndBackWardOnShiftTab()
+    public void InputRoot_ShouldMoveFocusForwardOnTabAndBackwardOnShiftTab()
     {
         // ┌──────┐               
         // │0     │               
@@ -289,8 +368,8 @@ public sealed class InputRootTests : IDisposable
         {
             canvas.PressKey(Key.Tab);
 
-            Assert.Same(expectedFocused, canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
-            Assert.True(expectedFocused.IsKeyboardFocused.GetValue());
+            Assert.Same(expectedFocused, canvas.Input?.KeyboardFocus.GetFocused());
+            Assert.True(expectedFocused.IsKeyboardFocused);
 
             AssertNotKeyboardFocused(except: expectedFocused);
         }
@@ -299,21 +378,21 @@ public sealed class InputRootTests : IDisposable
         expectedOrder.RemoveAt(0);
         expectedOrder.Add(visual4P2);
 
-        canvas.Input.GetValue()?.KeyboardFocus.Clear();
+        canvas.Input?.KeyboardFocus.Clear();
 
         foreach (MockVisual expectedFocused in expectedOrder)
         {
             canvas.PressKey(Key.Tab, ModifierKeys.Shift);
 
-            Assert.Same(expectedFocused, canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
-            Assert.True(expectedFocused.IsKeyboardFocused.GetValue());
+            Assert.Same(expectedFocused, canvas.Input?.KeyboardFocus.GetFocused());
+            Assert.True(expectedFocused.IsKeyboardFocused);
 
             AssertNotKeyboardFocused(except: expectedFocused);
         }
 
         MockVisual CreateVisual(String tag)
         {
-            return new MockVisual(tag) {IsNavigable = {Value = true}};
+            return new MockVisual(tag) {IsNavigable = true};
         }
 
         void AssertNotKeyboardFocused(MockVisual except)
@@ -321,7 +400,7 @@ public sealed class InputRootTests : IDisposable
             foreach (MockVisual navigableVisual in expectedOrder)
             {
                 if (navigableVisual != except)
-                    Assert.False(navigableVisual.IsKeyboardFocused.GetValue());
+                    Assert.False(navigableVisual.IsKeyboardFocused);
             }
         }
     }
@@ -334,10 +413,10 @@ public sealed class InputRootTests : IDisposable
         visual.CreateWideChildHierarchy(width: 3,
             (child, index) =>
             {
-                child.IsNavigable.Value = true;
+                child.IsNavigable = true;
 
                 if (index == 1)
-                    child.Visibility.Value = Visibility.Collapsed;
+                    child.Visibility = Visibility.Collapsed;
 
                 children.Add(child);
             });
@@ -345,11 +424,11 @@ public sealed class InputRootTests : IDisposable
         canvas.PressKey(Key.Tab);
         canvas.PressKey(Key.Tab);
 
-        Assert.Same(children[2], canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.Same(children[2], canvas.Input?.KeyboardFocus.GetFocused());
 
         canvas.PressKey(Key.Tab, ModifierKeys.Shift);
 
-        Assert.Same(children[0], canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.Same(children[0], canvas.Input?.KeyboardFocus.GetFocused());
     }
 
     [Fact]
@@ -360,10 +439,10 @@ public sealed class InputRootTests : IDisposable
         visual.CreateWideChildHierarchy(width: 3,
             (child, index) =>
             {
-                child.IsNavigable.Value = true;
+                child.IsNavigable = true;
 
                 if (index == 1)
-                    child.Enablement.Value = Enablement.Disabled;
+                    child.Enablement = Enablement.Disabled;
 
                 children.Add(child);
             });
@@ -371,10 +450,10 @@ public sealed class InputRootTests : IDisposable
         canvas.PressKey(Key.Tab);
         canvas.PressKey(Key.Tab);
 
-        Assert.Same(children[2], canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.Same(children[2], canvas.Input?.KeyboardFocus.GetFocused());
 
         canvas.PressKey(Key.Tab, ModifierKeys.Shift);
 
-        Assert.Same(children[0], canvas.Input.GetValue()?.KeyboardFocus.GetFocused());
+        Assert.Same(children[0], canvas.Input?.KeyboardFocus.GetFocused());
     }
 }

@@ -29,56 +29,56 @@ namespace VoxelGame.SourceGenerators.Tests.Generators;
 [TestSubject(typeof(ComponentGenerator))]
 public class ComponentGeneratorTests
 {
+    private const String Source = """
+                                  using System;
+                                  using VoxelGame.Annotations.Attributes;
+
+                                  namespace VoxelGame.Toolkit.Components
+                                  {
+                                      public abstract class Component<TSubject>
+                                      {
+                                          protected Component(TSubject subject)
+                                          {
+                                              Subject = subject;
+                                          }
+
+                                          public TSubject Subject { get; }
+                                      }
+
+                                      public abstract class Composed<TSelf, TComponent>
+                                          where TSelf : Composed<TSelf, TComponent>
+                                          where TComponent : Component<TSelf>
+                                      {
+                                          protected abstract TSelf Self { get; }
+
+                                          protected virtual void OnComponentAdded(TComponent component) {}
+
+                                          protected virtual void OnComponentRemoved(TComponent component) {}
+                                      }
+                                  }
+
+                                  namespace TestNamespace 
+                                  {
+                                      [ComponentSubject(typeof(TestComponent))]
+                                      public partial class TestSubject : VoxelGame.Toolkit.Components.Composed<TestSubject, TestComponent>
+                                      {
+                                          [ComponentEvent(nameof(TestComponent.OnEvent))]
+                                          private partial void OnEvent();
+
+                                          [ComponentEvent(nameof(TestComponent.OnParameterized))]
+                                          public partial void OnParameterized(Int32 value);
+                                      }
+
+                                      public partial class TestComponent : VoxelGame.Toolkit.Components.Component<TestSubject>
+                                      {
+                                          public TestComponent(TestSubject subject) : base(subject) {}
+                                      }
+                                  }
+                                  """;
+
     [Fact]
     public void ComponentCompositionGenerator_ShouldGenerateSubjectAndComponentSources()
     {
-        const String source = """
-                              using System;
-                              using VoxelGame.Annotations.Attributes;
-
-                              namespace VoxelGame.Toolkit.Components
-                              {
-                                  public abstract class Component<TSubject>
-                                  {
-                                      protected Component(TSubject subject)
-                                      {
-                                          Subject = subject;
-                                      }
-
-                                      public TSubject Subject { get; }
-                                  }
-
-                                  public abstract class Composed<TSelf, TComponent>
-                                      where TSelf : Composed<TSelf, TComponent>
-                                      where TComponent : Component<TSelf>
-                                  {
-                                      protected abstract TSelf Self { get; }
-
-                                      protected virtual void OnComponentAdded(TComponent component) {}
-
-                                      protected virtual void OnComponentRemoved(TComponent component) {}
-                                  }
-                              }
-
-                              namespace TestNamespace 
-                              {
-                                  [ComponentSubject(typeof(TestComponent))]
-                                  public partial class TestSubject : VoxelGame.Toolkit.Components.Composed<TestSubject, TestComponent>
-                                  {
-                                      [ComponentEvent(nameof(TestComponent.OnEvent))]
-                                      private partial void OnEvent();
-
-                                      [ComponentEvent(nameof(TestComponent.OnParameterized))]
-                                      public partial void OnParameterized(Int32 value);
-                                  }
-
-                                  public partial class TestComponent : VoxelGame.Toolkit.Components.Component<TestSubject>
-                                  {
-                                      public TestComponent(TestSubject subject) : base(subject) {}
-                                  }
-                              }
-                              """;
-
         const String expectedSubject = """
                                        // <auto-generated />
                                        // by ComponentGenerator
@@ -229,18 +229,24 @@ public class ComponentGeneratorTests
 
                                          """;
 
-        String generatedSubject = TestTools.RunGenerator<ComponentGenerator>(source, "_ComponentSubject.g.cs", typeof(ComponentSubjectAttribute), typeof(ComponentEventAttribute));
+        String generatedSubject = TestTools.RunGenerator<ComponentGenerator>(Source, "_ComponentSubject.g.cs", typeof(ComponentSubjectAttribute), typeof(ComponentEventAttribute));
 
         Assert.Equal(expectedSubject,
             generatedSubject,
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
 
-        String generatedComponent = TestTools.RunGenerator<ComponentGenerator>(source, "_Component.g.cs", typeof(ComponentSubjectAttribute), typeof(ComponentEventAttribute));
+        String generatedComponent = TestTools.RunGenerator<ComponentGenerator>(Source, "_Component.g.cs", typeof(ComponentSubjectAttribute), typeof(ComponentEventAttribute));
 
         Assert.Equal(expectedComponent,
             generatedComponent,
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
+    }
+
+    [Fact]
+    public void ComponentGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        TestTools.AssertCachedAfterUnrelatedEdit<ComponentGenerator>(Source, typeof(ComponentSubjectAttribute), typeof(ComponentEventAttribute));
     }
 }

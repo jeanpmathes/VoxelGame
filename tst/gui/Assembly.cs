@@ -19,6 +19,8 @@
 
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using Xunit;
 
 [assembly: SupportedOSPlatform("windows11.0")]
 [assembly: ComVisible(visibility: false)]
+[assembly: CollectionBehavior(DisableTestParallelization = true)]

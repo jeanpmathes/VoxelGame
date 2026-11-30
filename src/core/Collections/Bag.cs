@@ -1,4 +1,4 @@
-﻿// <copyright file="GappedList.cs" company="VoxelGame">
+﻿// <copyright file="Bag.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -33,13 +33,13 @@ namespace VoxelGame.Core.Collections;
 /// <typeparam name="T">The type of the items in the bag.</typeparam>
 public class Bag<T> : IEnumerable<T>
 {
-    private readonly PriorityQueue<Int32, Int32> gaps = new();
+    private readonly Stack<Int32> gaps = new();
 
     private readonly T gapValue;
     private readonly List<T> items = [];
 
     /// <summary>
-    ///     Create a new gapped bag.
+    ///     Creates a new gapped bag.
     /// </summary>
     /// <param name="gapValue">The value to use in gaps.</param>
     public Bag(T gapValue)
@@ -48,7 +48,7 @@ public class Bag<T> : IEnumerable<T>
     }
 
     /// <summary>
-    ///     Access this bag by index.
+    ///     Gets or sets the item at the specified index.
     ///     Setting an item to the gap value is not allowed.
     /// </summary>
     /// <param name="index">The index to access. Cannot be larger than the item count.</param>
@@ -64,7 +64,7 @@ public class Bag<T> : IEnumerable<T>
     }
 
     /// <summary>
-    ///     Get the number of items in the bag.
+    ///     Gets the number of items in the bag.
     /// </summary>
     public Int32 Count => items.Count - gaps.Count;
 
@@ -83,7 +83,7 @@ public class Bag<T> : IEnumerable<T>
     public void RemoveAt(Int32 index)
     {
         items[index] = gapValue;
-        gaps.Enqueue(index, index);
+        gaps.Push(index);
     }
 
     /// <summary>
@@ -100,9 +100,9 @@ public class Bag<T> : IEnumerable<T>
     }
 
     /// <summary>
-    ///     Apply a function to all items in the bag.
+    ///     Applies a function to all items in the bag.
     /// </summary>
-    /// <param name="function">The function. If the function returns false, the item is removed.</param>
+    /// <param name="function">The function. If the function returns <see langword="false" />, the item is removed.</param>
     public void Apply(Func<T, Boolean> function)
     {
         Int32 count = items.Count;
@@ -116,7 +116,7 @@ public class Bag<T> : IEnumerable<T>
     }
 
     /// <summary>
-    ///     Copy this bag into a list.
+    ///     Copies this bag into a list.
     ///     The list might contain gaps after this operation.
     /// </summary>
     [SuppressMessage("Sonar", "S3956", Justification = "Concrete List type required for AddRange method.")]
@@ -126,7 +126,7 @@ public class Bag<T> : IEnumerable<T>
     }
 
     /// <summary>
-    ///     Clear the bag, removing all items.
+    ///     Clears the bag, removing all items.
     /// </summary>
     public void Clear()
     {
@@ -136,7 +136,7 @@ public class Bag<T> : IEnumerable<T>
 
     private Int32 GetNextGap()
     {
-        if (gaps.TryDequeue(out Int32 index, out _)) return index;
+        if (gaps.TryPop(out Int32 index)) return index;
 
         index = items.Count;
         items.Add(gapValue);
@@ -155,7 +155,7 @@ public class Bag<T> : IEnumerable<T>
         private Int32 index;
 
         /// <summary>
-        ///     Create a new enumerator.
+        ///     Creates a new enumerator.
         /// </summary>
         public Enumerator(Bag<T> bag)
         {
@@ -209,7 +209,7 @@ public class Bag<T> : IEnumerable<T>
         }
 
         /// <summary>
-        ///     Test for equality.
+        ///     Tests for equality.
         /// </summary>
         public static Boolean operator ==(Enumerator left, Enumerator right)
         {
@@ -217,7 +217,7 @@ public class Bag<T> : IEnumerable<T>
         }
 
         /// <summary>
-        ///     Test for inequality.
+        ///     Tests for inequality.
         /// </summary>
         public static Boolean operator !=(Enumerator left, Enumerator right)
         {
@@ -228,7 +228,7 @@ public class Bag<T> : IEnumerable<T>
     }
 
     /// <summary>
-    ///     Get an enumerator for the bag.
+    ///     Gets an enumerator for the bag.
     /// </summary>
     public Enumerator GetEnumerator()
     {

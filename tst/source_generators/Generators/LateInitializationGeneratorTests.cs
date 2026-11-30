@@ -1,4 +1,4 @@
-﻿// <copyright file="LateInitializationGeneratorTests.cs" company="VoxelGame">
+// <copyright file="LateInitializationGeneratorTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -63,7 +63,7 @@ public class LateInitializationGeneratorTests
 
                                    private partial global::System.String Data
                                    {
-                                       get => @__data 
+                                       get => @__data
                                            ?? throw new global::System.InvalidOperationException($"Property '{nameof(Data)}' is used before being initialized.");
 
                                        set
@@ -73,7 +73,7 @@ public class LateInitializationGeneratorTests
 
                                            @__data = value;
                                        }
-                                   } 
+                                   }
                                }
 
                                """;
@@ -114,17 +114,17 @@ public class LateInitializationGeneratorTests
 
                                    public partial global::System.Int32 Value
                                    {
-                                       get => @__value 
+                                       get => @__value
                                            ?? throw new global::System.InvalidOperationException($"Property '{nameof(Value)}' is used before being initialized.");
 
                                        set
                                        {
-                                                                                      if (@__value is not null)
+                                           if (@__value is not null)
                                                throw new global::System.InvalidOperationException($"Property '{nameof(Value)}' is already initialized.");
 
                                            @__value = value;
                                        }
-                                   } 
+                                   }
                                }
 
                                """;
@@ -165,7 +165,7 @@ public class LateInitializationGeneratorTests
 
                                    public partial global::System.Double Data
                                    {
-                                       private get => @__data 
+                                       private get => @__data
                                            ?? throw new global::System.InvalidOperationException($"Property '{nameof(Data)}' is used before being initialized.");
 
                                        set
@@ -175,7 +175,7 @@ public class LateInitializationGeneratorTests
 
                                            @__data = value;
                                        }
-                                   } 
+                                   }
                                }
 
                                """;
@@ -184,5 +184,24 @@ public class LateInitializationGeneratorTests
             RunGenerator(oldText),
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
+    }
+
+    [Fact]
+    public void LateInitializationGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        const String source = """
+                              using System;
+                              using VoxelGame.Annotations.Attributes;
+
+                              namespace TestNamespace;
+
+                              public partial class TestClass
+                              {
+                                  [LateInitialization]
+                                  private partial String Data { get; set; }
+                              }
+                              """;
+
+        TestTools.AssertCachedAfterUnrelatedEdit<LateInitializationGenerator>(source);
     }
 }

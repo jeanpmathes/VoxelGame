@@ -1,4 +1,4 @@
-﻿// <copyright file="Canvas.cs" company="VoxelGame">
+// <copyright file="Canvas.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,7 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Controls.Internals;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Input;
@@ -31,33 +31,44 @@ using VoxelGame.Toolkit.Utilities;
 namespace VoxelGame.GUI.Controls;
 
 /// <summary>
+///     The property interface of <see cref="Canvas" />.
+/// </summary>
+[GeneratePropertyInterface(typeof(Canvas))]
+public partial interface ICanvas : IControl;
+
+/// <summary>
 ///     The root control for a user interface.
 /// </summary>
 /// <seealso cref="Visuals.Canvas" />
-public sealed class Canvas : SingleChildControl<Canvas>, IDisposable
+public sealed class Canvas : SingleChildControl<Canvas>, ICanvas, IDisposable
 {
     private readonly IRenderer onlyRenderer;
 
     private Size viewportSize = Size.Empty;
 
+    #region PROPERTIES
+
+    static Canvas()
+    {
+        BackgroundProperty.Override<Canvas>(Defaults.BackgroundBrush);
+    }
+
+    #endregion PROPERTIES
+
     private Canvas(IRenderer renderer, Theme theme)
     {
         onlyRenderer = renderer;
 
-        Input = Binding.To(Visualization).Cast<Visuals.Canvas>().Select(canvas => canvas?.Input, defaultValue: null);
-
         Context = new Context(theme, this);
-
-        Background.OverrideDefault(Defaults.BackgroundBrush);
     }
 
     /// <summary>
-    ///     Get the input handler for this canvas, or null if the canvas is not visualized.
+    ///     The input handler for this canvas, or <see langword="null" /> if the canvas is not visualized.
     /// </summary>
-    public IValueSource<InputRoot?> Input { get; }
+    public InputRoot? Input => (Visualization as Visuals.Canvas)?.Input;
 
     /// <summary>
-    ///     Get the current scale of the canvas.
+    ///     Gets the current scale of the canvas.
     ///     Use <see cref="SetScale" /> to change the scale.
     /// </summary>
     public Single Scale { get; private set; } = 1.0f;
@@ -70,10 +81,10 @@ public sealed class Canvas : SingleChildControl<Canvas>, IDisposable
     }
 
     /// <summary>
-    ///     Create a new canvas with the given renderer and registry.
+    ///     Creates a new canvas with the given renderer and theme.
     /// </summary>
     /// <param name="renderer">
-    ///     The only renderer which will be used for rendering this canvas.
+    ///     The only renderer that will be used for rendering this canvas.
     ///     Will not be disposed by the canvas.
     /// </param>
     /// <param name="theme">
@@ -91,7 +102,7 @@ public sealed class Canvas : SingleChildControl<Canvas>, IDisposable
     }
 
     /// <summary>
-    ///     Set the scale of the canvas.
+    ///     Sets the scale of the canvas.
     /// </summary>
     /// <param name="newScale">The scale factor, which must be greater than zero.</param>
     public void SetScale(Single newScale)
@@ -105,11 +116,11 @@ public sealed class Canvas : SingleChildControl<Canvas>, IDisposable
 
         UpdateSize();
 
-        Visualization.GetValue()?.InvalidateRender();
+        Visualization?.InvalidateRender();
     }
 
     /// <summary>
-    ///     Set the size of the rendering viewport.
+    ///     Sets the size of the rendering viewport.
     /// </summary>
     /// <param name="newSize">The size of the viewport.</param>
     public void SetRenderingSize(Size newSize)
@@ -120,32 +131,32 @@ public sealed class Canvas : SingleChildControl<Canvas>, IDisposable
     }
 
     /// <summary>
-    ///     Whether to draw debug outlines for controls.
+    ///     Sets whether to draw debug outlines for controls.
     /// </summary>
-    /// <param name="enabled">True to draw debug outlines, false to disable them.</param>
+    /// <param name="enabled"><see langword="true" /> to draw debug outlines; <see langword="false" /> to disable them.</param>
     public void SetDebugOutlines(Boolean enabled)
     {
-        Visualization.GetValue()?.DrawDebugOutlines = enabled;
+        Visualization?.DrawDebugOutlines = enabled;
     }
 
     private void UpdateSize()
     {
-        Visualization.GetValue()?.SetSize(viewportSize / Scale);
+        Visualization?.SetSize(viewportSize / Scale);
     }
 
     /// <summary>
-    ///     Render the canvas.
+    ///     Renders the canvas.
     /// </summary>
     public void Render()
     {
-        Visual? visual = Visualization.GetValue();
+        Visual? visual = Visualization;
         visual?.Render(visual.Bounds);
     }
 
     /// <inheritdoc />
     protected override ControlTemplate<Canvas> CreateDefaultTemplate()
     {
-        return ControlTemplate.Create<Canvas>(_ => new Visuals.Canvas
+        return ControlTemplate.Create<Canvas>(static _ => new Visuals.Canvas
         {
             Child = new ChildPresenter()
         });

@@ -1,4 +1,4 @@
-﻿// <copyright file="SourceCodeTools.cs" company="VoxelGame">
+// <copyright file="SourceCodeTools.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -57,19 +57,10 @@ public static class SourceCodeTools
 
         while (containingType is not null)
         {
-            sb.Append(containingType.Accessibility)
-                .Append(value: ' ')
-                .Append("partial")
-                .Append(value: ' ')
-                .Append(containingType.Keyword)
-                .Append(value: ' ')
-                .Append(containingType.Name)
-                .Append(containingType.TypeParameters);
+            String constraints = String.IsNullOrWhiteSpace(containingType.Constraints) ? "" : $" {containingType.Constraints}";
 
-            if (!String.IsNullOrWhiteSpace(containingType.Constraints))
-                sb.Append(value: ' ').Append(containingType.Constraints);
-
-            sb.AppendLine().Append(indent).AppendLine("{");
+            sb.AppendLine($"{indent}{containingType.Accessibility} partial {containingType.Keyword} {containingType.Name}{containingType.TypeParameters}{constraints}");
+            sb.AppendLine($"{indent}{{");
 
             nestedLevel += 1;
             indent = new String(c: ' ', nestedLevel * 4);
@@ -79,7 +70,7 @@ public static class SourceCodeTools
 
         StringBuilder content = new();
         builder(content, indent);
-        sb.AppendLine(content.ToString());
+        sb.AppendLine(content.ToString().TrimEnd('\r', '\n'));
 
         while (nestedLevel > 0)
         {

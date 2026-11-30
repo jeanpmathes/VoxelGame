@@ -31,7 +31,7 @@ public class ValueSemanticsGeneratorTests
 {
     private static String RunGenerator(String source)
     {
-        return TestTools.RunGenerator<ValueSemanticsGenerator>(source, "_ValueSemantics.g.cs", typeof(GenerateRecordAttribute));
+        return TestTools.RunGenerator<ValueSemanticsGenerator>(source, "_ValueSemantics.g.cs", typeof(ValueSemanticsAttribute));
     }
 
     [Fact]
@@ -307,5 +307,25 @@ public class ValueSemanticsGeneratorTests
             RunGenerator(oldText),
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
+    }
+
+    [Fact]
+    public void ValueSemanticsGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        const String source = """
+                              using System;
+                              using VoxelGame.Annotations.Attributes;
+
+                              namespace TestNamespace;
+
+                              [ValueSemantics]
+                              public struct TestStruct
+                              {
+                                  public Int32 X;
+                                  public String Text;
+                              }
+                              """;
+
+        TestTools.AssertCachedAfterUnrelatedEdit<ValueSemanticsGenerator>(source, typeof(ValueSemanticsAttribute));
     }
 }

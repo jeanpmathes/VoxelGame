@@ -33,7 +33,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_Scale_Point_ShouldMultiplyAllComponents(Single scale)
+    public void Renderer_ApplyScale_ShouldMultiplyAllComponentsOfPoint(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -47,7 +47,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_InverseScale_Point_ShouldDivideAllComponents(Single scale)
+    public void Renderer_ApplyInverseScale_ShouldDivideAllComponentsOfPoint(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -61,7 +61,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_Scale_Size_ShouldMultiplyAllComponents(Single scale)
+    public void Renderer_ApplyScale_ShouldMultiplyAllComponentsOfSize(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -75,7 +75,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_InverseScale_Size_ShouldDivideAllComponents(Single scale)
+    public void Renderer_ApplyInverseScale_ShouldDivideAllComponentsOfSize(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -89,7 +89,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_Scale_Rectangle_ShouldMultiplyAllComponents(Single scale)
+    public void Renderer_ApplyScale_ShouldMultiplyAllComponentsOfRectangle(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -105,7 +105,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_InverseScale_Rectangle_ShouldDivideAllComponents(Single scale)
+    public void Renderer_ApplyInverseScale_ShouldDivideAllComponentsOfRectangle(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -121,7 +121,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_Scale_ThicknessF_ShouldMultiplyAllComponents(Single scale)
+    public void Renderer_ApplyScale_ShouldMultiplyAllComponentsOfThicknessF(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -137,7 +137,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_InverseScale_ThicknessF_ShouldDivideAllComponents(Single scale)
+    public void Renderer_ApplyInverseScale_ShouldDivideAllComponentsOfThicknessF(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -153,7 +153,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_Scale_RadiusF_ShouldMultiplyAllComponents(Single scale)
+    public void Renderer_ApplyScale_ShouldMultiplyAllComponentsOfRadiusF(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -167,7 +167,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_InverseScale_RadiusF_ShouldDivideAllComponents(Single scale)
+    public void Renderer_ApplyInverseScale_ShouldDivideAllComponentsOfRadiusF(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -181,7 +181,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_Scale_WidthF_ShouldMultiplyValue(Single scale)
+    public void Renderer_ApplyScale_ShouldMultiplyValueOfWidthF(Single scale)
     {
         renderer.OnScale(scale);
 
@@ -194,7 +194,7 @@ public class RendererTests
     [Theory]
     [InlineData(2.0f)]
     [InlineData(0.5f)]
-    public void Renderer_InverseScale_WidthF_ShouldDivideValue(Single scale)
+    public void Renderer_ApplyInverseScale_ShouldDivideValueOfWidthF(Single scale)
     {
         renderer.OnScale(scale);
 

@@ -1,17 +1,17 @@
 // <copyright file="Visual.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
@@ -20,14 +20,16 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using VoxelGame.Core.Utilities;
+using System.Diagnostics.CodeAnalysis;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Drawing.Brushes;
 using VoxelGame.GUI.Input;
 using VoxelGame.GUI.Rendering;
-using VoxelGame.GUI.Themes;
 using VoxelGame.GUI.Utilities;
+using VoxelGame.Toolkit.Collections;
+using VoxelGame.Toolkit.Observable;
 
 namespace VoxelGame.GUI.Visuals;
 
@@ -37,168 +39,195 @@ namespace VoxelGame.GUI.Visuals;
 ///     The abstract base class for all visuals in the visual tree.
 ///     A visual can be measured, arranged, and rendered.
 /// </summary>
-public abstract class Visual
+[GeneratePropertyAccessors]
+[Observable]
+public abstract partial class Visual : PropertyHost
 {
     /// <summary>
     ///     Creates a new instance of the <see cref="Visual" /> class.
     /// </summary>
     protected Visual()
     {
-        isAnchor = new Slot<Boolean>(value: false, this);
-        templateOwner = new Slot<Control?>(value: null, this);
-
-        isHovered = new Slot<Boolean>(value: false, this);
-        isKeyboardFocused = new Slot<Boolean>(value: false, this);
-        isPointerFocused = new Slot<Boolean>(value: false, this);
-
         InvalidateMeasure();
-
-        MinimumWidth = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.MinimumWidth, defaultValue: 1f), Invalidation.Measure);
-        MinimumHeight = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.MinimumHeight, defaultValue: 1f), Invalidation.Measure);
-
-        MaximumWidth = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.MaximumWidth, Single.PositiveInfinity), Invalidation.Measure);
-        MaximumHeight = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.MaximumHeight, Single.PositiveInfinity), Invalidation.Measure);
-
-        Margin = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.Margin), Invalidation.Measure);
-        Padding = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.Padding), Invalidation.Measure);
-
-        HorizontalAlignment = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.HorizontalAlignment), Invalidation.Arrange);
-        VerticalAlignment = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.VerticalAlignment), Invalidation.Arrange);
-
-        Background = VisualProperty.Create(this, BindToOwnerBackground(), Invalidation.Render);
-
-        Opacity = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.Opacity, defaultValue: 1f), Invalidation.Render);
-
-        IsNavigable = VisualProperty.Create(this, BindToOwnerIfAnchor(o => o.IsNavigable, defaultValue: false), Invalidation.None);
-
-        Visibility = VisualProperty.Create(this, BindToOwner(o => o.Visibility), Invalidation.Measure);
-        Enablement = VisualProperty.Create(this, BindToOwner(o => o.Enablement), Invalidation.None);
     }
 
     #region PROPERTIES
 
     /// <summary>
-    ///     The minimum width of this visual. Might not be respected by all layout containers.
+    ///     The minimum width of this visual in logical pixels.
     /// </summary>
-    public VisualProperty<Single> MinimumWidth { get; }
+    protected static readonly VisualProperty<Single, Visual> MinimumWidthProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MinimumWidth),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumWidth.Value : 1.0f,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The minimum height of this visual. Might not be respected by all layout containers.
+    ///     The minimum height of this visual in logical pixels.
     /// </summary>
-    public VisualProperty<Single> MinimumHeight { get; }
+    protected static readonly VisualProperty<Single, Visual> MinimumHeightProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MinimumHeight),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumHeight.Value : 1.0f,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The maximum width of this visual. Might not be respected by all layout containers.
+    ///     The maximum width of this visual in logical pixels.
     /// </summary>
-    public VisualProperty<Single> MaximumWidth { get; }
+    protected static readonly VisualProperty<Single, Visual> MaximumWidthProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MaximumWidth),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumWidth.Value : Single.PositiveInfinity,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The maximum height of this visual. Might not be respected by all layout containers.
+    ///     The maximum height of this visual in logical pixels.
     /// </summary>
-    public VisualProperty<Single> MaximumHeight { get; }
+    protected static readonly VisualProperty<Single, Visual> MaximumHeightProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MaximumHeight),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumHeight.Value : Single.PositiveInfinity,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The margin of this visual, which is space around the visual that the layout system should try to respect.
+    ///     The outer margin around this visual.
     /// </summary>
-    public VisualProperty<Thickness> Margin { get; }
+    protected static readonly VisualProperty<Thickness, Visual> MarginProperty = VisualProperty.Declare<Thickness, Visual>(
+        nameof(Margin),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Margin.Value : Thickness.Zero,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The padding of this visual, which is space inside the visual that the layout system should try to respect.
-    ///     If a visual defines custom layout logic, it decides if and how to respect the padding.
-    ///     As such, padding is less strictly enforced than margin.
+    ///     The inner padding between the bounds of this visual and its content.
     /// </summary>
-    public VisualProperty<Thickness> Padding { get; }
+    protected static readonly VisualProperty<Thickness, Visual> PaddingProperty = VisualProperty.Declare<Thickness, Visual>(
+        nameof(Padding),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Padding.Value : Thickness.Zero,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The horizontal alignment of this visual, which is used by layout containers to determine how to position this
-    ///     visual within its layout slot.
+    ///     The horizontal alignment of this visual within its layout slot.
     /// </summary>
-    public VisualProperty<HorizontalAlignment> HorizontalAlignment { get; }
+    protected static readonly VisualProperty<HorizontalAlignment, Visual> HorizontalAlignmentProperty = VisualProperty.Declare<HorizontalAlignment, Visual>(
+        nameof(HorizontalAlignment),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.HorizontalAlignment.Value : GUI.HorizontalAlignment.Stretch,
+        Invalidation.Arrange);
 
     /// <summary>
-    ///     The vertical alignment of this visual, which is used by layout containers to determine how to position this visual
-    ///     within its layout slot.
+    ///     The vertical alignment of this visual within its layout slot.
     /// </summary>
-    public VisualProperty<VerticalAlignment> VerticalAlignment { get; }
+    protected static readonly VisualProperty<VerticalAlignment, Visual> VerticalAlignmentProperty = VisualProperty.Declare<VerticalAlignment, Visual>(
+        nameof(VerticalAlignment),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.VerticalAlignment.Value : GUI.VerticalAlignment.Stretch,
+        Invalidation.Arrange);
 
     /// <summary>
     ///     The brush used to draw the background of this visual.
     /// </summary>
-    public VisualProperty<Brush> Background { get; }
+    protected static readonly VisualProperty<Brush, Visual> BackgroundProperty = VisualProperty.Declare<Brush, Visual>(
+        nameof(Background),
+        static self => self.TemplateOwner != null ? self.TemplateOwner.Background.Value : Brush.Transparent,
+        Invalidation.Render);
 
     /// <summary>
-    ///     The opacity to render this element with, in the range from 0 to 1 inclusive.
-    ///     The renderer multiplies this with all parent opacities and also the brush opacity.
+    ///     The opacity of this visual, where 0.0 is completely transparent and 1.0 is fully opaque.
     /// </summary>
-    public VisualProperty<Single> Opacity { get; }
+    protected static readonly VisualProperty<Single, Visual> OpacityProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(Opacity),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Opacity.Value : 1.0f,
+        Invalidation.Render);
 
     /// <summary>
-    ///     Whether this visual allows to navigate to it, which is used to move the keyboard focus using the keyboard.
-    ///     A non-navigable visual might still receive keyboard focus through other means, but will be skipped during keyboard
-    ///     navigation.
-    ///     Children of non-navigable visuals can still be navigable and will not be skipped.
+    ///     Whether this visual allows keyboard focus and tab navigation.
     /// </summary>
-    public VisualProperty<Boolean> IsNavigable { get; }
+    protected static readonly VisualProperty<Boolean, Visual> IsNavigableProperty = VisualProperty.Declare<Boolean, Visual>(
+        nameof(IsNavigable),
+        static self => self is {IsAnchor: true, TemplateOwner.IsNavigable.Value: true});
 
     /// <summary>
-    ///     The visibility of this visual, which determines whether it is visible and whether it takes up space in the layout.
+    ///     The visibility of this visual.
     /// </summary>
-    public VisualProperty<Visibility> Visibility { get; }
+    protected static readonly VisualProperty<Visibility, Visual> VisibilityProperty = VisualProperty.Declare<Visibility, Visual>(
+        nameof(Visibility),
+        static self => self.TemplateOwner?.Visibility.Value ?? GUI.Visibility.Visible,
+        Invalidation.Measure);
 
     /// <summary>
-    ///     The enablement of this visual, which determines whether it can receive input and focus and how it should react to
-    ///     input.
+    ///     The enablement of this visual.
     /// </summary>
-    public VisualProperty<Enablement> Enablement { get; }
-
-    /// <summary>
-    ///     Create a binding that binds to the foreground of the template owner.
-    /// </summary>
-    /// <returns>The created binding.</returns>
-    protected Binding<Brush> BindToOwnerForeground()
-    {
-        return Binding.To(TemplateOwner).Select(o => o?.Foreground, Defaults.ForegroundBrush);
-    }
-
-    /// <summary>
-    ///     Create a binding that binds to the background of the template owner.
-    /// </summary>
-    /// <returns>The created binding.</returns>
-    protected Binding<Brush> BindToOwnerBackground()
-    {
-        return Binding.To(TemplateOwner).Select(o => o?.Background, Brush.Transparent);
-    }
-
-    /// <summary>
-    ///     Bind to a property of the template owner, returning a default value if this visual is not part of a control
-    ///     template.
-    /// </summary>
-    /// <param name="selector">The selector function to select the property from the template owner.</param>
-    /// <param name="defaultValue">The default value to use if this visual is not part of a control template.</param>
-    /// <typeparam name="TValue">The type of the property to bind to.</typeparam>
-    /// <returns>The created binding.</returns>
-    protected Binding<TValue> BindToOwner<TValue>(Func<Control, IValueSource<TValue>> selector, TValue defaultValue = default!)
-    {
-        return Binding.To(TemplateOwner)
-            .Select(owner => owner != null ? selector(owner) : null, defaultValue);
-    }
-
-    /// <summary>
-    ///     Bind to a property of the template owner if this visual is an anchor, otherwise bind to a default value.
-    /// </summary>
-    /// <param name="selector">The selector function to select the property from the template owner.</param>
-    /// <param name="defaultValue">The default value to use if this visual is not an anchor.</param>
-    /// <typeparam name="TValue">The type of the property to bind to.</typeparam>
-    /// <returns>The created binding.</returns>
-    protected Binding<TValue> BindToOwnerIfAnchor<TValue>(Func<Control, IValueSource<TValue>> selector, TValue defaultValue = default!)
-    {
-        return Binding.To(TemplateOwner, IsAnchor)
-            .Select((owner, anchor) => anchor && owner != null ? selector(owner) : null, defaultValue);
-    }
+    protected static readonly VisualProperty<Enablement, Visual> EnablementProperty = VisualProperty.Declare<Enablement, Visual>(
+        nameof(Enablement),
+        static self => self.TemplateOwner?.Enablement.Value ?? GUI.Enablement.Enabled);
 
     #endregion PROPERTIES
 
     #region HIERARCHY
+
+    /// <inheritdoc />
+    internal override Boolean TryGetRelationHeldBy(PropertyID property, out Relation relation, [NotNullWhen(true)] out IObservable? target)
+    {
+        if (property == parentPropertyID && Parent is {} parent)
+        {
+            relation = Relation.Parent;
+            target = parent;
+
+            return true;
+        }
+
+        if (property == templateOwnerPropertyID && TemplateOwner is {} owner)
+        {
+            relation = Relation.TemplateOwner;
+            target = owner;
+
+            return true;
+        }
+
+        return base.TryGetRelationHeldBy(property, out relation, out target);
+    }
+
+    /// <summary>
+    ///     Adds the template owner. The template that creates a visual can reach the owner through a captured reference,
+    ///     and the owner does not change while the visual is attached.
+    /// </summary>
+    /// <param name="targets">The targets to add to.</param>
+    internal override void AddFixedRelationTargets(ref RelationTargets targets)
+    {
+        if (TemplateOwner is {} owner)
+            targets.Add(Relation.TemplateOwner, owner);
+    }
+
+    /// <inheritdoc />
+    internal override void CollectDependingHosts(PooledList<(PropertyHost Host, Relation Relation)> hosts)
+    {
+        foreach (Visual child in children)
+            hosts.Add((child, Relation.Parent));
+
+        if (IsAnchor && TemplateOwner is {} owner && ReferenceEquals(owner.Visualization, this))
+            hosts.Add((owner, Relation.Visualization));
+    }
+
+    /// <inheritdoc />
+    internal override void OnPropertyChanged(PropertyID propertyID)
+    {
+        if (TypeMetadata.GetProperty(propertyID) is IVisualProperty property)
+            Invalidate(property.Invalidation);
+    }
+
+    private void Invalidate(Invalidation invalidation)
+    {
+        switch (invalidation)
+        {
+            case Invalidation.Measure:
+                InvalidateMeasure();
+                break;
+            case Invalidation.Arrange:
+                InvalidateArrange();
+                break;
+            case Invalidation.Render:
+                InvalidateRender();
+                break;
+
+            case Invalidation.None:
+            default:
+                break;
+        }
+    }
 
     /// <summary>
     ///     Whether this visual is attached to the visual root.
@@ -211,7 +240,7 @@ public abstract class Visual
     private protected Boolean IsRoot { get; set; }
 
     /// <summary>
-    ///     Set this visual as the root of a tree.
+    ///     Sets this visual as the root of a tree.
     ///     May only be called by the code within <see cref="Control" />.
     /// </summary>
     /// <param name="uiRenderer">The renderer to use for this visual and its subtree.</param>
@@ -221,11 +250,11 @@ public abstract class Visual
 
         IsRoot = true;
 
-        Attach(TemplateOwner.GetValue()!);
+        Attach(TemplateOwner!);
     }
 
     /// <summary>
-    ///     Unset this visual as the root of a tree, if it is a root.
+    ///     Unsets this visual as the root of a tree, if it is a root.
     ///     May only be called by the code within <see cref="Control" />.
     /// </summary>
     internal void UnsetAsRoot()
@@ -238,44 +267,43 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Set this visual as the anchor of a control template.
+    ///     Sets this visual as the anchor of a control template.
     /// </summary>
     /// <param name="control">The template owner control.</param>
     internal void SetAsAnchor(Control control)
     {
-        isAnchor.SetValue(true);
-        templateOwner.SetValue(control);
+        IsAnchor = true;
+        TemplateOwner = control;
     }
 
     /// <summary>
-    ///     Unset this visual as the anchor of a control template, if it is an anchor.
+    ///     Unsets this visual as the anchor of a control template, if it is an anchor.
     /// </summary>
     internal void UnsetAsAnchor()
     {
-        isAnchor.SetValue(false);
+        IsAnchor = false;
+
+        if (!IsAttached)
+            TemplateOwner = null;
     }
 
-    private readonly Slot<Control?> templateOwner;
-
     /// <summary>
-    ///     The control owning the template this visual is part of, or <c>null</c> if this visual is not part of a control
-    ///     template.
+    ///     The control owning the template this visual is part of, or <see langword="null" /> if this visual is not part of a
+    ///     control template.
     /// </summary>
-    protected ReadOnlySlot<Control?> TemplateOwner => templateOwner;
-
-    private readonly Slot<Boolean> isAnchor;
+    public partial Control? TemplateOwner { get; private protected set; }
 
     /// <summary>
     ///     Whether this visual is the anchor of a control template, i.e. the first visual in the template.
     /// </summary>
-    protected ReadOnlySlot<Boolean> IsAnchor => isAnchor;
+    public partial Boolean IsAnchor { get; private protected set; }
 
     private readonly List<Visual> children = [];
 
     /// <summary>
     ///     The parent of this visual.
     /// </summary>
-    public Visual? Parent { get; private set; }
+    public partial Visual? Parent { get; private set; }
 
     /// <summary>
     ///     The children of this visual.
@@ -283,12 +311,12 @@ public abstract class Visual
     public IReadOnlyList<Visual> Children => children;
 
     /// <summary>
-    ///     Set the child of this visual.
+    ///     Sets the child of this visual.
     ///     Replaces any existing children.
     /// </summary>
     /// <param name="child">
     ///     The child to set. Will be removed from its previous parent if any.
-    ///     If <c>null</c>, all existing children will be removed.
+    ///     If <see langword="null" />, all existing children will be removed.
     /// </param>
     protected void SetChild(Visual? child)
     {
@@ -298,7 +326,8 @@ public abstract class Visual
 
         if (children.Count > 0)
         {
-            List<Visual> oldChildren = new(children);
+            using PooledList<Visual> oldChildren = PooledList<Visual>.Rent(children.Count);
+            oldChildren.AddRange(children);
             children.Clear();
 
             foreach (Visual oldChild in oldChildren)
@@ -316,13 +345,13 @@ public abstract class Visual
         child.Parent = this;
 
         if (IsAttached)
-            child.Attach(TemplateOwner.GetValue()!);
+            child.Attach(TemplateOwner!);
 
         HandleChildAdded(child);
     }
 
     /// <summary>
-    ///     Add a child to this visual.
+    ///     Adds a child to this visual.
     /// </summary>
     /// <param name="child">The child to add. Will be removed from its previous parent if any.</param>
     protected void AddChild(Visual child)
@@ -335,13 +364,13 @@ public abstract class Visual
         child.Parent = this;
 
         if (IsAttached)
-            child.Attach(TemplateOwner.GetValue()!);
+            child.Attach(TemplateOwner!);
 
         HandleChildAdded(child);
     }
 
     /// <summary>
-    ///     Remove a child from this visual.
+    ///     Removes a child from this visual.
     ///     If the specified child is not a child of this visual, nothing happens.
     /// </summary>
     /// <param name="child">The child to remove.</param>
@@ -351,7 +380,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Remove a child visual from this visual, optionally preserving resources for reparenting.
+    ///     Removes a child visual from this visual, optionally preserving resources for reparenting.
     /// </summary>
     /// <param name="child">The child visual to remove.</param>
     /// <param name="isReparenting">Whether the child is being removed as part of reparenting.</param>
@@ -368,7 +397,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Handle common operations that should happen whenever a child visual is added.
+    ///     Handles common operations that should happen whenever a child visual is added.
     /// </summary>
     /// <param name="child">The child visual that was added.</param>
     private void HandleChildAdded(Visual child)
@@ -380,7 +409,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Handle common operations that should happen whenever a child visual is removed.
+    ///     Handles common operations that should happen whenever a child visual is removed.
     /// </summary>
     /// <param name="child">The child visual that was removed.</param>
     private void HandleChildRemoved(Visual child)
@@ -404,7 +433,7 @@ public abstract class Visual
     private protected virtual void OnChildRemoved(Visual child) {}
 
     /// <summary>
-    ///     Attach this visual and its subtree to a template owner.
+    ///     Attaches this visual and its subtree to a template owner.
     /// </summary>
     /// <param name="newOwner">The control that owns the template for this visual subtree.</param>
     private void Attach(Control newOwner)
@@ -412,11 +441,13 @@ public abstract class Visual
         if (IsAttached) return;
         IsAttached = true;
 
-        if (IsAnchor.GetValue())
-            newOwner = TemplateOwner.GetValue()!;
+        if (IsAnchor)
+            newOwner = TemplateOwner!;
 
-        templateOwner.SetValue(newOwner);
+        TemplateOwner = newOwner;
         renderer ??= Parent?.renderer;
+
+        ActivateProperties();
 
         OnAttach();
         AttachedToRoot?.Invoke(this, EventArgs.Empty);
@@ -440,7 +471,7 @@ public abstract class Visual
     public event EventHandler? AttachedToRoot;
 
     /// <summary>
-    ///     Detach this visual and its subtree from the current template owner.
+    ///     Detaches this visual and its subtree from the current template owner.
     /// </summary>
     /// <param name="isReparenting">Whether detaching happens as part of reparenting.</param>
     private void Detach(Boolean isReparenting)
@@ -449,10 +480,14 @@ public abstract class Visual
         IsAttached = IsRoot;
         if (IsAttached) return;
 
+        DeactivateProperties();
+
         OnDetach(isReparenting);
         DetachedFromRoot?.Invoke(this, EventArgs.Empty);
 
-        templateOwner.SetValue(null);
+        if (!IsAnchor)
+            TemplateOwner = null;
+
         renderer = null;
 
         foreach (Visual child in children)
@@ -481,13 +516,13 @@ public abstract class Visual
     public event EventHandler? DetachedFromRoot;
 
     /// <summary>
-    ///     Get the child visual after the specified child visual, or <c>null</c> if no such child exists.
+    ///     Gets the child visual after the specified child visual, or <see langword="null" /> if no such child exists.
     /// </summary>
     /// <param name="child">
     ///     The child visual to get the next sibling of. If this is not a child of this visual, the result is
-    ///     also <c>null</c>.
+    ///     also <see langword="null" />.
     /// </param>
-    /// <returns>The child visual after the specified child visual, or <c>null</c> if no such child exists.</returns>
+    /// <returns>The child visual after the specified child visual, or <see langword="null" /> if no such child exists.</returns>
     public Visual? GetChildAfter(Visual child)
     {
         Int32 index = children.IndexOf(child);
@@ -496,13 +531,13 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Get the child visual before the specified child visual, or <c>null</c> if no such child exists.
+    ///     Gets the child visual before the specified child visual, or <see langword="null" /> if no such child exists.
     /// </summary>
     /// <param name="child">
     ///     The child visual to get the previous sibling of. If this is not a child of this visual, the result
-    ///     is also <c>null</c>.
+    ///     is also <see langword="null" />.
     /// </param>
-    /// <returns>The child visual before the specified child visual, or <c>null</c> if no such child exists.</returns>
+    /// <returns>The child visual before the specified child visual, or <see langword="null" /> if no such child exists.</returns>
     public Visual? GetChildBefore(Visual child)
     {
         Int32 index = children.IndexOf(child);
@@ -514,8 +549,8 @@ public abstract class Visual
 
     #region LAYOUTING
 
-    private Size MinimumSize => new(MinimumWidth.GetValue(), MinimumHeight.GetValue());
-    private Size MaximumSize => new(MaximumWidth.GetValue(), MaximumHeight.GetValue());
+    private Size MinimumSize => new(MinimumWidth.Value, MinimumHeight.Value);
+    private Size MaximumSize => new(MaximumWidth.Value, MaximumHeight.Value);
 
     private Boolean isMeasureValid;
     private Boolean isArrangeValid;
@@ -552,7 +587,7 @@ public abstract class Visual
     private Point offsetToRoot = Point.Empty;
 
     /// <summary>
-    ///     Measure the desired size of this visual given the available size.
+    ///     Measures the desired size of this visual given the available size.
     /// </summary>
     /// <param name="availableSize">The available size. The visual does not have to use all of this size.</param>
     /// <returns>The desired size required by this visual, might be larger than the available size.</returns>
@@ -563,9 +598,9 @@ public abstract class Visual
 
         lastAvailableSize = availableSize;
 
-        if (Visibility.GetValue().IsLayouted)
+        if (Visibility.Value.IsLayouted)
         {
-            Size usableSize = availableSize - Margin.GetValue();
+            Size usableSize = availableSize - Margin.Value;
 
             usableSize = Size.MaxComponents(Size.Empty, usableSize);
 
@@ -573,7 +608,7 @@ public abstract class Visual
 
             measuredSize = Size.ClampComponents(measuredSize, MinimumSize, MaximumSize);
 
-            MeasuredSize = measuredSize + Margin.GetValue();
+            MeasuredSize = measuredSize + Margin.Value;
         }
         else
         {
@@ -602,7 +637,7 @@ public abstract class Visual
 
         Size usableSize = availableSize;
 
-        usableSize -= Padding.GetValue();
+        usableSize -= Padding.Value;
 
         Size desiredSize = Size.Empty;
 
@@ -617,13 +652,13 @@ public abstract class Visual
             };
         }
 
-        desiredSize += Padding.GetValue();
+        desiredSize += Padding.Value;
 
         return desiredSize;
     }
 
     /// <summary>
-    ///     Arrange this visual within the given final rectangle.
+    ///     Arranges this visual within the given final rectangle.
     ///     This will set the <see cref="Bounds" /> of this visual.
     /// </summary>
     /// <param name="finalRectangle">
@@ -640,9 +675,9 @@ public abstract class Visual
         if (!isMeasureValid)
             Measure(finalRectangle.Size);
 
-        finalRectangle -= Margin.GetValue();
+        finalRectangle -= Margin.Value;
 
-        if (!Visibility.GetValue().IsLayouted)
+        if (!Visibility.Value.IsLayouted)
         {
             SetBounds(Rectangle.Empty);
         }
@@ -654,27 +689,27 @@ public abstract class Visual
         {
             Size finalSize = finalRectangle.Size;
 
-            if (HorizontalAlignment.GetValue() != GUI.HorizontalAlignment.Stretch)
-                finalSize = finalSize with {Width = Math.Min(finalRectangle.Width, MeasuredSize.Width - Margin.GetValue().Width)};
+            if (HorizontalAlignment.Value != GUI.HorizontalAlignment.Stretch)
+                finalSize = finalSize with {Width = Math.Min(finalRectangle.Width, MeasuredSize.Width - Margin.Value.Width)};
 
-            if (VerticalAlignment.GetValue() != GUI.VerticalAlignment.Stretch)
-                finalSize = finalSize with {Height = Math.Min(finalRectangle.Height, MeasuredSize.Height - Margin.GetValue().Height)};
+            if (VerticalAlignment.Value != GUI.VerticalAlignment.Stretch)
+                finalSize = finalSize with {Height = Math.Min(finalRectangle.Height, MeasuredSize.Height - Margin.Value.Height)};
 
             finalSize = Size.ClampComponents(finalSize, MinimumSize, MaximumSize);
 
             Single offsetX;
             Single offsetY;
 
-            if (HorizontalAlignment.GetValue() == GUI.HorizontalAlignment.Center)
+            if (HorizontalAlignment.Value == GUI.HorizontalAlignment.Center)
                 offsetX = (finalRectangle.Width - finalSize.Width) / 2;
-            else if (HorizontalAlignment.GetValue() == GUI.HorizontalAlignment.Right)
+            else if (HorizontalAlignment.Value == GUI.HorizontalAlignment.Right)
                 offsetX = finalRectangle.Width - finalSize.Width;
             else
                 offsetX = 0;
 
-            if (VerticalAlignment.GetValue() == GUI.VerticalAlignment.Center)
+            if (VerticalAlignment.Value == GUI.VerticalAlignment.Center)
                 offsetY = (finalRectangle.Height - finalSize.Height) / 2;
-            else if (VerticalAlignment.GetValue() == GUI.VerticalAlignment.Bottom)
+            else if (VerticalAlignment.Value == GUI.VerticalAlignment.Bottom)
                 offsetY = finalRectangle.Height - finalSize.Height;
             else
                 offsetY = 0;
@@ -694,7 +729,7 @@ public abstract class Visual
 
     /// <summary>
     ///     Override to define custom arranging logic. See <see cref="Arrange(Rectangle)" />.
-    ///     If you have overriden <see cref="OnMeasure(Size)" />, you will likely need to override this as well and vice
+    ///     If you have overridden <see cref="OnMeasure(Size)" />, you will likely need to override this as well and vice
     ///     versa.
     /// </summary>
     /// <param name="finalRectangle">The final rectangle to arrange this visual in, in the coordinate space of this visual.</param>
@@ -703,7 +738,7 @@ public abstract class Visual
         if (children.Count == 0)
             return;
 
-        finalRectangle -= Padding.GetValue();
+        finalRectangle -= Padding.Value;
 
         if (finalRectangle.IsEmpty)
             return;
@@ -713,7 +748,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Invalidate the measurement of this visual, causing a re-measure and re-arrange.
+    ///     Invalidates the measurement of this visual, causing a re-measure and re-arrange.
     /// </summary>
     public void InvalidateMeasure()
     {
@@ -726,7 +761,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Invalidate the arrangement of this visual, causing a re-arrange.
+    ///     Invalidates the arrangement of this visual, causing a re-arrange.
     /// </summary>
     public void InvalidateArrange()
     {
@@ -741,7 +776,7 @@ public abstract class Visual
     ///     Sets the size of the visual.
     /// </summary>
     /// <param name="size">New size.</param>
-    /// <returns>True if bounds changed.</returns>
+    /// <returns><see langword="true" /> if bounds changed; otherwise, <see langword="false" />.</returns>
     /// <remarks>Bounds are reset after the next layout pass.</remarks>
     public Boolean SetSize(Size size)
     {
@@ -752,7 +787,7 @@ public abstract class Visual
     ///     Sets the visual bounds, relative to the parent visual.
     /// </summary>
     /// <param name="newBounds">New bounds.</param>
-    /// <returns>True if bounds changed.</returns>
+    /// <returns><see langword="true" /> if bounds changed; otherwise, <see langword="false" />.</returns>
     /// <remarks>Bounds are reset after the next layout pass.</remarks>
     public virtual Boolean SetBounds(Rectangle newBounds)
     {
@@ -792,7 +827,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Transform a point from the local coordinate space of this visual to the coordinate space of the root visual.
+    ///     Transforms a point from the local coordinate space of this visual to the coordinate space of the root visual.
     /// </summary>
     /// <param name="localPoint">The point in the local coordinate space of this visual.</param>
     /// <returns>The point transformed to the coordinate space of the root visual.</returns>
@@ -802,7 +837,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Transform a point from the coordinate space of the root visual to the local coordinate space of this visual.
+    ///     Transforms a point from the coordinate space of the root visual to the local coordinate space of this visual.
     /// </summary>
     /// <param name="rootPoint">The point in the coordinate space of the root visual.</param>
     /// <returns>The point transformed to the local coordinate space of this visual.</returns>
@@ -825,7 +860,7 @@ public abstract class Visual
     protected Boolean IsTreeValid => isMeasureValid && isArrangeValid && isRenderValid;
 
     /// <summary>
-    ///     Render this visual using the specified renderer.
+    ///     Renders this visual using the specified renderer.
     ///     For custom rendering, generally override <see cref="OnRender()" /> instead of this method, as this method handles
     ///     important setup and teardown logic.
     /// </summary>
@@ -836,38 +871,20 @@ public abstract class Visual
 
         PrepareRender();
 
-        if (!Visibility.GetValue().IsVisible)
+        if (!Visibility.Value.IsVisible)
             return;
 
         clip = Rectangle.Intersect(clip, new Rectangle(LocalPointToRoot(Point.Empty), Bounds.Size));
 
         if (!clip.IsEmpty)
         {
-            Boolean hasOffset = Bounds.Location != Point.Empty;
-            Boolean hasOpacity = !MathTools.NearlyEqual(Opacity.GetValue(), b: 1.0f);
+            using (renderer.Push(Bounds.Location, LocalBounds, Opacity.Value))
+            {
+                OnRender();
 
-            // todo: unify all push/pop operations into a single Push(offset, clip, opacity?)
-
-            if (hasOffset)
-                renderer.PushOffset(Bounds.Location);
-
-            renderer.PushClip(LocalBounds);
-
-            if (hasOpacity)
-                renderer.PushOpacity(Opacity.GetValue());
-
-            OnRender();
-
-            foreach (Visual child in children)
-                child.Render(clip);
-
-            if (hasOpacity)
-                renderer.PopOpacity();
-
-            renderer.PopClip();
-
-            if (hasOffset)
-                renderer.PopOffset();
+                foreach (Visual child in children)
+                    child.Render(clip);
+            }
         }
 
         isRenderValid = true;
@@ -877,7 +894,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Ensure measure and arrange are valid before rendering this visual.
+    ///     Ensures measure and arrange are valid before rendering this visual.
     /// </summary>
     private void PrepareRender()
     {
@@ -897,8 +914,8 @@ public abstract class Visual
     {
         Debug.Assert(renderer != null);
 
-        Thickness margin = Margin.GetValue();
-        Thickness padding = Padding.GetValue();
+        Thickness margin = Margin.Value;
+        Thickness padding = Padding.Value;
 
         if (margin != Thickness.Zero)
             renderer.DrawLinedRectangle(Bounds + margin, Brush.DebugMargin);
@@ -910,7 +927,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Get the renderer to render this visual with.
+    ///     Gets the renderer to render this visual with.
     ///     Is guaranteed to be non-null in <see cref="OnRender" /> and when attached.
     /// </summary>
     protected IRenderer Renderer => renderer!;
@@ -921,11 +938,11 @@ public abstract class Visual
     /// </summary>
     protected virtual void OnRender()
     {
-        Renderer.DrawFilledRectangle(LocalBounds, Background.GetValue());
+        Renderer.DrawFilledRectangle(LocalBounds, Background.Value);
     }
 
     /// <summary>
-    ///     Invalidate the rendering of this visual, causing a re-render.
+    ///     Invalidates the rendering of this visual, causing a re-render.
     /// </summary>
     public void InvalidateRender()
     {
@@ -939,37 +956,31 @@ public abstract class Visual
 
     #region INPUT
 
-    private readonly Slot<Boolean> isHovered;
-
     /// <summary>
     ///     Whether the pointer (mouse) is currently hovering over this visual.
     /// </summary>
-    public ReadOnlySlot<Boolean> IsHovered => isHovered;
-
-    private readonly Slot<Boolean> isKeyboardFocused;
+    public partial Boolean IsHovered { get; private protected set; }
 
     /// <summary>
     ///     Whether this visual currently has keyboard focus.
     /// </summary>
-    public ReadOnlySlot<Boolean> IsKeyboardFocused => isKeyboardFocused;
-
-    private readonly Slot<Boolean> isPointerFocused;
+    public partial Boolean IsKeyboardFocused { get; private protected set; }
 
     /// <summary>
     ///     Whether this visual currently has pointer (mouse) focus.
     /// </summary>
-    public ReadOnlySlot<Boolean> IsPointerFocused => isPointerFocused;
+    public partial Boolean IsPointerFocused { get; private protected set; }
 
     /// <summary>
-    ///     Handle an input event that is tunneling.
+    ///     Handles an input event that is tunneling.
     /// </summary>
     /// <param name="inputEvent">The input event.</param>
     internal void HandleInputPreview(InputEvent inputEvent)
     {
         OnInputPreview(inputEvent);
 
-        if (isAnchor.GetValue())
-            templateOwner.GetValue()?.OnInputPreview(inputEvent);
+        if (IsAnchor)
+            TemplateOwner?.OnInputPreview(inputEvent);
     }
 
     /// <summary>
@@ -980,15 +991,15 @@ public abstract class Visual
     public virtual void OnInputPreview(InputEvent inputEvent) {}
 
     /// <summary>
-    ///     Handle an input event that is bubbling.
+    ///     Handles an input event that is bubbling.
     /// </summary>
     /// <param name="inputEvent">The input event.</param>
     internal void HandleInput(InputEvent inputEvent)
     {
         OnInput(inputEvent);
 
-        if (isAnchor.GetValue())
-            templateOwner.GetValue()?.OnInput(inputEvent);
+        if (IsAnchor)
+            TemplateOwner?.OnInput(inputEvent);
     }
 
     /// <summary>
@@ -1000,7 +1011,7 @@ public abstract class Visual
 
     internal void HandlePointerEnter()
     {
-        isHovered.SetValue(true);
+        IsHovered = true;
 
         OnPointerEnter();
     }
@@ -1012,7 +1023,7 @@ public abstract class Visual
 
     internal void HandlePointerLeave()
     {
-        isHovered.SetValue(false);
+        IsHovered = false;
 
         OnPointerLeave();
     }
@@ -1024,22 +1035,22 @@ public abstract class Visual
 
     internal void HandleKeyboardFocusGained()
     {
-        isKeyboardFocused.SetValue(true);
+        IsKeyboardFocused = true;
     }
 
     internal void HandleKeyboardFocusLost()
     {
-        isKeyboardFocused.SetValue(false);
+        IsKeyboardFocused = false;
     }
 
     internal void HandlePointerFocusGained()
     {
-        isPointerFocused.SetValue(true);
+        IsPointerFocused = true;
     }
 
     internal void HandlePointerFocusLost()
     {
-        isPointerFocused.SetValue(false);
+        IsPointerFocused = false;
     }
 
     #endregion INPUT
@@ -1051,8 +1062,8 @@ public abstract class Visual
 
     /// <summary>
     ///     Whether this visual should render debug outlines.
-    ///     The value is inherited downwards the visual tree, i.e. if this is set to true, all descendants of this visual will
-    ///     also render debug outlines.
+    ///     The value is inherited downwards the visual tree, i.e. if this is set to <see langword="true" />, all descendants
+    ///     of this visual will also render debug outlines.
     /// </summary>
     internal Boolean DrawDebugOutlines
     {
@@ -1067,7 +1078,7 @@ public abstract class Visual
     }
 
     /// <summary>
-    ///     Update the effective debug-outline flag and propagate to children if needed.
+    ///     Updates the effective debug-outline flag and propagates to children if needed.
     /// </summary>
     private void UpdateDrawDebugOutlinesEffectiveValue()
     {

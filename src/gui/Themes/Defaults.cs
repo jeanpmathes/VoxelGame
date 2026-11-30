@@ -38,7 +38,7 @@ public static class Defaults
     public static readonly Brush BackgroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 26, green: 26, blue: 26));
 
     /// <summary>
-    ///     The default background brush.
+    ///     The default semi-transparent background brush.
     /// </summary>
     public static readonly Brush TransparentBackgroundBrush = new SolidColorBrush(ColorS.FromRGBA32(red: 26, green: 26, blue: 26, alpha: 204));
 
@@ -78,13 +78,13 @@ public static class Defaults
     public static readonly Radius Radius = new(5.0f);
 
     /// <summary>
-    ///     Create a default style for a <see cref="Canvas" />.
+    ///     Creates a default style for a <see cref="Canvas" />.
     /// </summary>
     /// <param name="isTransparent">Whether the canvas should use the transparent background color.</param>
     /// <returns>The created canvas style.</returns>
     public static Style<Canvas> CreateCanvasStyle(Boolean isTransparent)
     {
-        return Styling.Create<Canvas>($"{nameof(Defaults)}.{nameof(Canvas)}", s => s.Set(c => c.Background, isTransparent ? TransparentBackgroundBrush : BackgroundBrush));
+        return Styling.Create<Canvas>($"{nameof(Defaults)}.{nameof(Canvas)}", s => s.Set(static c => c.Background, isTransparent ? TransparentBackgroundBrush : BackgroundBrush));
     }
 
     /// <summary>
@@ -109,7 +109,7 @@ public static class Defaults
     }
 
     /// <summary>
-    ///     Default values specific to <c>Text</c>s.
+    ///     Default values specific to <see cref="IText" />s.
     /// </summary>
     public static class Text
     {

@@ -19,18 +19,18 @@
 
 using System;
 using System.Collections.Generic;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Toolkit.Observable;
 using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.GUI.Controls.Internals;
 
 /// <summary>
-///     A control which can have multiple child controls.
+///     A control that can have multiple child controls.
 /// </summary>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
 public abstract class MultiChildControl<TControl> : Control<TControl> where TControl : MultiChildControl<TControl>
 {
-    private ListSlot<Control> localChildren = [];
+    private ObservableList<Control> localChildren = [];
 
     private Boolean isUpdatingChildren;
 
@@ -46,12 +46,12 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
     }
 
     /// <summary>
-    ///     Get or sets the child controls of this control. Setting this property will replace all existing child controls with
+    ///     Gets or sets the child controls of this control. Setting this property will replace all existing child controls with
     ///     the new collection of child controls.
-    ///     It is possible to pass a <see cref="ListSlot{Control}" /> to this property, in which case the
-    ///     <see cref="Children" /> property will be directly bound to the provided <see cref="ListSlot{Control}" /> and any
+    ///     It is possible to pass a <see cref="ObservableList{Control}" /> to this property, in which case the
+    ///     <see cref="Children" /> property will be directly bound to the provided <see cref="ObservableList{Control}" /> and any
     ///     changes to the collection will automatically update the child controls of this control.
-    ///     However, not all operations on the <see cref="ListSlot{Control}" /> are supported. Only adding and removing items
+    ///     However, not all operations on the <see cref="ObservableList{Control}" /> are supported. Only adding and removing items
     ///     from the collection is supported. Replacing, moving, or reordering items in the collection is not supported and
     ///     will throw a <see cref="NotSupportedException" />.
     /// </summary>
@@ -65,7 +65,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
 
             localChildren.Clear();
 
-            if (value is ListSlot<Control> newChildren)
+            if (value is ObservableList<Control> newChildren)
             {
                 localChildren.CollectionChanged -= OnLocalChildrenChanged;
 
@@ -141,7 +141,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
                 case CollectionChangeAction.Add:
                     foreach (Control child in e.NewItems)
                     {
-                        if (child.Parent.GetValue() == this)
+                        if (child.Parent == this)
                         {
                             localChildren.Remove(child);
                             continue;

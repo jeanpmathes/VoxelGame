@@ -39,11 +39,11 @@ public sealed class MeasureGenerator : IIncrementalGenerator
     {
         String attributeName = typeof(GenerateMeasureAttribute).FullName ?? nameof(GenerateMeasureAttribute);
 
-        IncrementalValuesProvider<MeasureModel?> models = context.SyntaxProvider
+        IncrementalValuesProvider<MeasureModel> models = context.SyntaxProvider
             .ForAttributeWithMetadataName(attributeName,
                 static (node, _) => IsSyntaxTargetForGeneration(node),
                 static (ctx, _) => GetSemanticTargetForGeneration(ctx))
-            .Where(static model => model is not null);
+            .WhereNotNull();
 
         context.RegisterSourceOutput(models, static (spc, model) => Execute(model, spc));
     }
@@ -137,11 +137,8 @@ public sealed class MeasureGenerator : IIncrementalGenerator
         return symbol.Name == "Unit" && symbol.ContainingNamespace.ToDisplayString() == "VoxelGame.Core.Utilities.Units";
     }
 
-    private static void Execute(MeasureModel? model, SourceProductionContext context)
+    private static void Execute(MeasureModel value, SourceProductionContext context)
     {
-        if (model is not {} value)
-            return;
-
         String source = GenerateSource(value);
 
         context.AddSource($"{NameTools.SanitizeForIO(value.MeasureName)}_Measure.g.cs", SourceText.From(source, Encoding.UTF8));
@@ -149,132 +146,132 @@ public sealed class MeasureGenerator : IIncrementalGenerator
 
     private static String GenerateSource(MeasureModel model)
     {
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<MeasureGenerator>().AppendNamespace(model.Namespace);
+        builder.AppendPreamble<MeasureGenerator>().AppendNamespace(model.Namespace);
 
-        sb.Append($$"""
-                    /// <summary>
-                    ///     {{model.MeasureSummary ?? "A measure."}}
-                    /// </summary>
-                    public readonly partial struct {{model.MeasureName}} 
-                        : global::VoxelGame.Core.Utilities.Units.IMeasure
-                        , global::System.IEquatable<{{model.MeasureName}}>
-                        , global::System.IComparable<{{model.MeasureName}}>
-                        , global::System.Numerics.IComparisonOperators<{{model.MeasureName}}, {{model.MeasureName}}, global::System.Boolean>
-                    {
-                        /// <summary>
-                        ///     {{model.ValueSummary ?? "The value of the measure."}}
-                        /// </summary>
-                        public global::System.Double {{model.ValuePropertyName}} { get; init; }
+        builder.Append($$"""
+                         /// <summary>
+                         ///     {{model.MeasureSummary ?? "A measure."}}
+                         /// </summary>
+                         public readonly partial struct {{model.MeasureName}} 
+                             : global::VoxelGame.Core.Utilities.Units.IMeasure
+                             , global::System.IEquatable<{{model.MeasureName}}>
+                             , global::System.IComparable<{{model.MeasureName}}>
+                             , global::System.Numerics.IComparisonOperators<{{model.MeasureName}}, {{model.MeasureName}}, global::System.Boolean>
+                         {
+                             /// <summary>
+                             ///     {{model.ValueSummary ?? "The value of the measure."}}
+                             /// </summary>
+                             public global::System.Double {{model.ValuePropertyName}} { get; init; }
 
-                        /// <inheritdoc />
-                        public static global::VoxelGame.Core.Utilities.Units.Unit Unit 
-                            => {{model.UnitPropertyAccess}};
+                             /// <inheritdoc />
+                             public static global::VoxelGame.Core.Utilities.Units.Unit Unit 
+                                 => {{model.UnitPropertyAccess}};
 
-                        /// <inheritdoc />
-                        public static global::VoxelGame.Annotations.Definitions.AllowedPrefixes Prefixes 
-                            => (global::VoxelGame.Annotations.Definitions.AllowedPrefixes) {{model.AllowedPrefixes}};
+                             /// <inheritdoc />
+                             public static global::VoxelGame.Annotations.Definitions.AllowedPrefixes Prefixes 
+                                 => (global::VoxelGame.Annotations.Definitions.AllowedPrefixes) {{model.AllowedPrefixes}};
 
-                        /// <inheritdoc />
-                        global::System.Double global::VoxelGame.Core.Utilities.Units.IMeasure.Value 
-                            => {{model.ValuePropertyName}};
+                             /// <inheritdoc />
+                             global::System.Double global::VoxelGame.Core.Utilities.Units.IMeasure.Value 
+                                 => {{model.ValuePropertyName}};
 
-                        /// <inheritdoc />
-                        public global::System.Boolean Equals({{model.MeasureName}} other)
-                        {
-                            return {{model.ValuePropertyName}}.Equals(other.{{model.ValuePropertyName}});
-                        }
+                             /// <inheritdoc />
+                             public global::System.Boolean Equals({{model.MeasureName}} other)
+                             {
+                                 return {{model.ValuePropertyName}}.Equals(other.{{model.ValuePropertyName}});
+                             }
 
-                        /// <inheritdoc />
-                        public override global::System.Boolean Equals(global::System.Object? obj)
-                        {
-                            return obj is {{model.MeasureName}} other && Equals(other);
-                        }
+                             /// <inheritdoc />
+                             public override global::System.Boolean Equals(global::System.Object? obj)
+                             {
+                                 return obj is {{model.MeasureName}} other && Equals(other);
+                             }
 
-                        /// <inheritdoc />
-                        public global::System.Int32 CompareTo({{model.MeasureName}} other)
-                        {
-                            return {{model.ValuePropertyName}}.CompareTo(other.{{model.ValuePropertyName}});
-                        }
+                             /// <inheritdoc />
+                             public global::System.Int32 CompareTo({{model.MeasureName}} other)
+                             {
+                                 return {{model.ValuePropertyName}}.CompareTo(other.{{model.ValuePropertyName}});
+                             }
 
-                        /// <inheritdoc />
-                        public override global::System.Int32 GetHashCode()
-                        {
-                            return {{model.ValuePropertyName}}.GetHashCode();
-                        }
+                             /// <inheritdoc />
+                             public override global::System.Int32 GetHashCode()
+                             {
+                                 return {{model.ValuePropertyName}}.GetHashCode();
+                             }
 
-                        /// <summary>
-                        ///     Equality operator.
-                        /// </summary>
-                        public static global::System.Boolean operator ==({{model.MeasureName}} left, {{model.MeasureName}} right)
-                        {
-                            return left.Equals(right);
-                        }
+                             /// <summary>
+                             ///     Equality operator.
+                             /// </summary>
+                             public static global::System.Boolean operator ==({{model.MeasureName}} left, {{model.MeasureName}} right)
+                             {
+                                 return left.Equals(right);
+                             }
 
-                        /// <summary>
-                        ///     Inequality operator.
-                        /// </summary>
-                        public static global::System.Boolean operator !=({{model.MeasureName}} left, {{model.MeasureName}} right)
-                        {
-                            return !left.Equals(right);
-                        }
+                             /// <summary>
+                             ///     Inequality operator.
+                             /// </summary>
+                             public static global::System.Boolean operator !=({{model.MeasureName}} left, {{model.MeasureName}} right)
+                             {
+                                 return !left.Equals(right);
+                             }
 
-                        /// <summary>
-                        ///     Greater-than operator.
-                        /// </summary>
-                        public static global::System.Boolean operator >({{model.MeasureName}} left, {{model.MeasureName}} right)
-                        {
-                            return left.{{model.ValuePropertyName}} > right.{{model.ValuePropertyName}};
-                        }
+                             /// <summary>
+                             ///     Greater-than operator.
+                             /// </summary>
+                             public static global::System.Boolean operator >({{model.MeasureName}} left, {{model.MeasureName}} right)
+                             {
+                                 return left.{{model.ValuePropertyName}} > right.{{model.ValuePropertyName}};
+                             }
 
-                        /// <summary>
-                        ///     Less-than operator.
-                        /// </summary>
-                        public static global::System.Boolean operator <({{model.MeasureName}} left, {{model.MeasureName}} right)
-                        {
-                            return left.{{model.ValuePropertyName}} < right.{{model.ValuePropertyName}};
-                        }
+                             /// <summary>
+                             ///     Less-than operator.
+                             /// </summary>
+                             public static global::System.Boolean operator <({{model.MeasureName}} left, {{model.MeasureName}} right)
+                             {
+                                 return left.{{model.ValuePropertyName}} < right.{{model.ValuePropertyName}};
+                             }
 
-                        /// <summary>
-                        ///     Greater-than-or-equal operator.
-                        /// </summary>
-                        public static global::System.Boolean operator >=({{model.MeasureName}} left, {{model.MeasureName}} right)
-                        {
-                            return left.{{model.ValuePropertyName}} >= right.{{model.ValuePropertyName}};
-                        }
+                             /// <summary>
+                             ///     Greater-than-or-equal operator.
+                             /// </summary>
+                             public static global::System.Boolean operator >=({{model.MeasureName}} left, {{model.MeasureName}} right)
+                             {
+                                 return left.{{model.ValuePropertyName}} >= right.{{model.ValuePropertyName}};
+                             }
 
-                        /// <summary>
-                        ///     Less-than-or-equal operator.
-                        /// </summary>
-                        public static global::System.Boolean operator <=({{model.MeasureName}} left, {{model.MeasureName}} right)
-                        {
-                            return left.{{model.ValuePropertyName}} <= right.{{model.ValuePropertyName}};
-                        }
+                             /// <summary>
+                             ///     Less-than-or-equal operator.
+                             /// </summary>
+                             public static global::System.Boolean operator <=({{model.MeasureName}} left, {{model.MeasureName}} right)
+                             {
+                                 return left.{{model.ValuePropertyName}} <= right.{{model.ValuePropertyName}};
+                             }
 
-                        /// <inheritdoc />
-                        public override global::System.String ToString()
-                        {
-                            return ToString(format: null);
-                        }
+                             /// <inheritdoc />
+                             public override global::System.String ToString()
+                             {
+                                 return ToString(format: null);
+                             }
 
-                        /// <summary>
-                        ///     Convert the measure to a string.
-                        /// </summary>
-                        /// <param name="format">The format provider.</param>
-                        /// <returns>The string representation of the measure.</returns>
-                        public global::System.String ToString(global::System.IFormatProvider? format)
-                        {
-                            return global::VoxelGame.Core.Utilities.Units.IMeasure.ToString(this, format);
-                        }
-                    }
+                             /// <summary>
+                             ///     Convert the measure to a string.
+                             /// </summary>
+                             /// <param name="format">The format provider.</param>
+                             /// <returns>The string representation of the measure.</returns>
+                             public global::System.String ToString(global::System.IFormatProvider? format)
+                             {
+                                 return global::VoxelGame.Core.Utilities.Units.IMeasure.ToString(this, format);
+                             }
+                         }
 
-                    """);
+                         """);
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
-    private record struct MeasureModel(
+    private readonly record struct MeasureModel(
         String? Namespace,
         String MeasureName,
         String ValuePropertyName,

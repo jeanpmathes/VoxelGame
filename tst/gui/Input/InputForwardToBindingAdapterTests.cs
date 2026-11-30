@@ -1,4 +1,4 @@
-﻿// <copyright file="InputForwardToBindingAdapterTests.cs" company="VoxelGame">
+// <copyright file="InputForwardToBindingAdapterTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -30,67 +30,67 @@ namespace VoxelGame.GUI.Tests.Input;
 [TestSubject(typeof(InputForwardToBindingAdapter))]
 public class InputForwardToBindingAdapterTests
 {
-    private readonly Slot<IInputReceiver?> receiver;
+    private readonly IInputReceiver receiver;
     private readonly InputForwardToBindingAdapter adapter;
 
     public InputForwardToBindingAdapterTests()
     {
-        receiver = new Slot<IInputReceiver?>(Substitute.For<IInputReceiver>(), this);
-        adapter = new InputForwardToBindingAdapter(Binding.To(receiver));
+        receiver = Substitute.For<IInputReceiver>();
+        adapter = new InputForwardToBindingAdapter(Binding.Constant<IInputReceiver?>(receiver));
     }
 
     [Fact]
-    public void InputForwardToBindingAdapter_ShouldForwardReceivedKeyEvents()
+    public void InputForwardToBindingAdapter_ReceiveKeyEvent_ShouldForwardEventToReceiver()
     {
-        receiver.GetValue()!.ReceiveKeyEvent(Key.A, isDown: true, isRepeat: false, ModifierKeys.None).Returns(true);
+        receiver.ReceiveKeyEvent(Key.A, isDown: true, isRepeat: false, ModifierKeys.None).Returns(true);
 
         Boolean handled = adapter.ReceiveKeyEvent(Key.A, isDown: true, isRepeat: false, ModifierKeys.None);
 
         Assert.True(handled);
-        receiver.GetValue()?.Received().ReceiveKeyEvent(Key.A, isDown: true, isRepeat: false, ModifierKeys.None);
+        receiver.Received().ReceiveKeyEvent(Key.A, isDown: true, isRepeat: false, ModifierKeys.None);
     }
 
     [Fact]
-    public void InputForwardToBindingAdapter_ShouldForwardReceivedTextEvent()
+    public void InputForwardToBindingAdapter_ReceiveTextEvent_ShouldForwardEventToReceiver()
     {
-        receiver.GetValue()!.ReceiveTextEvent(text: "Hello").Returns(true);
+        receiver.ReceiveTextEvent(text: "Hello").Returns(true);
 
         Boolean handled = adapter.ReceiveTextEvent(text: "Hello");
 
         Assert.True(handled);
-        receiver.GetValue()?.Received().ReceiveTextEvent(text: "Hello");
+        receiver.Received().ReceiveTextEvent(text: "Hello");
     }
 
     [Fact]
-    public void InputForwardToBindingAdapter_ShouldForwardReceivedPointerButtonEvent()
+    public void InputForwardToBindingAdapter_ReceivePointerButtonEvent_ShouldForwardEventToReceiver()
     {
-        receiver.GetValue()!.ReceivePointerButtonEvent(new Point(X: 12, Y: 13), PointerButton.Left, isDown: true, ModifierKeys.None).Returns(true);
+        receiver.ReceivePointerButtonEvent(new Point(X: 12, Y: 13), PointerButton.Left, isDown: true, ModifierKeys.None).Returns(true);
 
         Boolean handled = adapter.ReceivePointerButtonEvent(new Point(X: 12, Y: 13), PointerButton.Left, isDown: true, ModifierKeys.None);
 
         Assert.True(handled);
-        receiver.GetValue()?.Received().ReceivePointerButtonEvent(new Point(X: 12, Y: 13), PointerButton.Left, isDown: true, ModifierKeys.None);
+        receiver.Received().ReceivePointerButtonEvent(new Point(X: 12, Y: 13), PointerButton.Left, isDown: true, ModifierKeys.None);
     }
 
     [Fact]
-    public void InputForwardToBindingAdapter_ShouldForwardReceivedPointerMoveEvent()
+    public void InputForwardToBindingAdapter_ReceivePointerMoveEvent_ShouldForwardEventToReceiver()
     {
-        receiver.GetValue()!.ReceivePointerMoveEvent(new Point(X: 14, Y: 15), deltaX: 1, deltaY: 2).Returns(true);
+        receiver.ReceivePointerMoveEvent(new Point(X: 14, Y: 15), deltaX: 1, deltaY: 2).Returns(true);
 
         Boolean handled = adapter.ReceivePointerMoveEvent(new Point(X: 14, Y: 15), deltaX: 1, deltaY: 2);
 
         Assert.True(handled);
-        receiver.GetValue()?.Received().ReceivePointerMoveEvent(new Point(X: 14, Y: 15), deltaX: 1, deltaY: 2);
+        receiver.Received().ReceivePointerMoveEvent(new Point(X: 14, Y: 15), deltaX: 1, deltaY: 2);
     }
 
     [Fact]
-    public void InputForwardToBindingAdapter_ShouldForwardReceivedScrollEvent()
+    public void InputForwardToBindingAdapter_ReceiveScrollEvent_ShouldForwardEventToReceiver()
     {
-        receiver.GetValue()!.ReceiveScrollEvent(new Point(X: 16, Y: 17), deltaX: 3, deltaY: 4).Returns(true);
+        receiver.ReceiveScrollEvent(new Point(X: 16, Y: 17), deltaX: 3, deltaY: 4).Returns(true);
 
         Boolean handled = adapter.ReceiveScrollEvent(new Point(X: 16, Y: 17), deltaX: 3, deltaY: 4);
 
         Assert.True(handled);
-        receiver.GetValue()?.Received().ReceiveScrollEvent(new Point(X: 16, Y: 17), deltaX: 3, deltaY: 4);
+        receiver.Received().ReceiveScrollEvent(new Point(X: 16, Y: 17), deltaX: 3, deltaY: 4);
     }
 }

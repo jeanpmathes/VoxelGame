@@ -17,10 +17,18 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
+using System.Collections.Generic;
 using JetBrains.Annotations;
+using VoxelGame.GUI.Bindings;
+using VoxelGame.GUI.Controls.Templates;
+using VoxelGame.GUI.Tests.Controls;
+using VoxelGame.GUI.Tests.Rendering;
+using VoxelGame.GUI.Themes;
 using VoxelGame.GUI.Utilities;
 using VoxelGame.GUI.Visuals;
 using Xunit;
+using Canvas = VoxelGame.GUI.Controls.Canvas;
 
 namespace VoxelGame.GUI.Tests.Visuals;
 
@@ -28,6 +36,52 @@ namespace VoxelGame.GUI.Tests.Visuals;
 public class VisualTests
 {
     private readonly MockVisual visual = new();
+
+    [Fact]
+    public void Visual_Render_ShouldPopEachPushAfterItsChildren()
+    {
+        MockRenderer renderer = new();
+        Canvas canvas = Canvas.Create(renderer, new Theme());
+
+        canvas.SetRenderingSize(new Size(Width: 100f, Height: 100f));
+
+        canvas.Child = new MockControl
+        {
+            Template = ControlTemplate.Create<MockControl>(static _ =>
+            {
+                MockVisual parent = new();
+
+                parent.AddChildVisual(new MockVisual {MinimumWidth = 10f, MinimumHeight = 10f});
+                parent.AddChildVisual(new MockVisual {MinimumWidth = 10f, MinimumHeight = 10f});
+
+                return parent;
+            })
+        };
+
+        canvas.Render();
+
+        String calls = String.Concat(renderer.Calls.ConvertAll(static call => call == "Pop" ? ")" : "("));
+
+        Assert.Equal("((((()()))))", calls);
+    }
+
+    [Fact]
+    public void Visual_Parent_ShouldUpdateBindingWhenVisualIsMoved()
+    {
+        MockVisual first = new();
+        MockVisual second = new();
+        MockVisual child = new();
+        first.AddChildVisual(child);
+
+        List<Visual?> parents = [];
+
+        using IDisposable subscription = Binding.Observe(child, static c => c.Parent)
+            .Subscribe(parents, static (list, _, newValue) => list.Add(newValue));
+
+        second.AddChildVisual(child);
+
+        Assert.Equal([null, second], parents);
+    }
 
     [Fact]
     public void Visual_Arrange_ShouldUpdateBoundsWhenAvailableSizeChanges()
@@ -42,8 +96,8 @@ public class VisualTests
     [Fact]
     public void Visual_Measure_ShouldClampToMinimumSize()
     {
-        visual.MinimumWidth.Value = 50f;
-        visual.MinimumHeight.Value = 30f;
+        visual.MinimumWidth = 50f;
+        visual.MinimumHeight = 30f;
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -54,10 +108,10 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldTakeMaximumSizeOverChildMinimumSize()
     {
-        visual.MaximumWidth.Value = 50f;
-        visual.MaximumHeight.Value = 40f;
+        visual.MaximumWidth = 50f;
+        visual.MaximumHeight = 40f;
 
-        MockVisual child = new() {MinimumWidth = {Value = 100f}, MinimumHeight = {Value = 100f}};
+        MockVisual child = new() {MinimumWidth = 100f, MinimumHeight = 100f};
 
         visual.SetChildVisual(child);
 
@@ -70,7 +124,7 @@ public class VisualTests
     [Fact]
     public void Visual_Measure_ShouldIncludeMargin()
     {
-        visual.Margin.Value = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
+        visual.Margin = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -81,7 +135,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldOffsetBoundsByMargin()
     {
-        visual.Margin.Value = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
+        visual.Margin = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -92,7 +146,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldNotIncludeSizeOfMargin()
     {
-        visual.Margin.Value = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
+        visual.Margin = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
@@ -104,7 +158,7 @@ public class VisualTests
     [Fact]
     public void Visual_Measure_ShouldIncludePadding()
     {
-        visual.Margin.Value = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
+        visual.Padding = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
         visual.SetChildVisual(new MockVisual());
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
@@ -116,7 +170,7 @@ public class VisualTests
     [Fact]
     public void Visual_Measure_ShouldSizeHiddenVisualsAsNormal()
     {
-        visual.Visibility.Value = Visibility.Hidden;
+        visual.Visibility = Visibility.Hidden;
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -127,7 +181,7 @@ public class VisualTests
     [Fact]
     public void Visual_Measure_ShouldSizeCollapsedVisualsAsEmpty()
     {
-        visual.Visibility.Value = Visibility.Collapsed;
+        visual.Visibility = Visibility.Collapsed;
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -138,7 +192,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldSetBoundsOfCollapsedVisualToEmpty()
     {
-        visual.Visibility.Value = Visibility.Collapsed;
+        visual.Visibility = Visibility.Collapsed;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -149,7 +203,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_HorizontalStretch_ShouldFillAvailableWidth()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Stretch;
+        visual.HorizontalAlignment = HorizontalAlignment.Stretch;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -160,7 +214,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_Left_ShouldAlignToLeft()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Left;
+        visual.HorizontalAlignment = HorizontalAlignment.Left;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -171,7 +225,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_HorizontalCenter_ShouldCenterInAvailableSpace()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Center;
+        visual.HorizontalAlignment = HorizontalAlignment.Center;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -182,7 +236,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_Right_ShouldAlignToRight()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Right;
+        visual.HorizontalAlignment = HorizontalAlignment.Right;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -193,8 +247,8 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldCenterWithinMargins()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Center;
-        visual.Margin.Value = new Thickness(left: 10f, top: 0f, right: 20f, bottom: 0f);
+        visual.HorizontalAlignment = HorizontalAlignment.Center;
+        visual.Margin = new Thickness(left: 10f, top: 0f, right: 20f, bottom: 0f);
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -205,7 +259,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_VerticalStretch_ShouldFillAvailableHeight()
     {
-        visual.VerticalAlignment.Value = VerticalAlignment.Stretch;
+        visual.VerticalAlignment = VerticalAlignment.Stretch;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -216,7 +270,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_Top_ShouldAlignToTop()
     {
-        visual.VerticalAlignment.Value = VerticalAlignment.Top;
+        visual.VerticalAlignment = VerticalAlignment.Top;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -227,7 +281,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_VerticalCenter_ShouldCenterInAvailableSpace()
     {
-        visual.VerticalAlignment.Value = VerticalAlignment.Center;
+        visual.VerticalAlignment = VerticalAlignment.Center;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -238,7 +292,7 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_Bottom_ShouldAlignToBottom()
     {
-        visual.VerticalAlignment.Value = VerticalAlignment.Bottom;
+        visual.VerticalAlignment = VerticalAlignment.Bottom;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -249,10 +303,10 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldCenterOnBothAxesWhenRequested()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Center;
-        visual.VerticalAlignment.Value = VerticalAlignment.Center;
-        visual.MinimumWidth.Value = 40f;
-        visual.MinimumHeight.Value = 20f;
+        visual.HorizontalAlignment = HorizontalAlignment.Center;
+        visual.VerticalAlignment = VerticalAlignment.Center;
+        visual.MinimumWidth = 40f;
+        visual.MinimumHeight = 20f;
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 100f));
 
@@ -265,10 +319,10 @@ public class VisualTests
     [Fact]
     public void Visual_Arrange_ShouldPositionAtBottomRightWhenRequested()
     {
-        visual.HorizontalAlignment.Value = HorizontalAlignment.Right;
-        visual.VerticalAlignment.Value = VerticalAlignment.Bottom;
-        visual.MinimumWidth.Value = 40f;
-        visual.MinimumHeight.Value = 20f;
+        visual.HorizontalAlignment = HorizontalAlignment.Right;
+        visual.VerticalAlignment = VerticalAlignment.Bottom;
+        visual.MinimumWidth = 40f;
+        visual.MinimumHeight = 20f;
 
         visual.Measure(new Size(Width: 200f, Height: 100f));
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 100f));
@@ -282,7 +336,7 @@ public class VisualTests
     [Fact]
     public void Visual_LocalPointToRoot_ShouldAddOffset()
     {
-        MockVisual child = new() {Margin = {Value = new Thickness(uniform: 5f)}};
+        MockVisual child = new() {Margin = new Thickness(uniform: 5f)};
         visual.SetChildVisual(child);
 
         visual.Arrange(new Rectangle(X: 10f, Y: 20f, Width: 200f, Height: 200f));
@@ -296,7 +350,7 @@ public class VisualTests
     [Fact]
     public void Visual_RootPointToLocal_ShouldSubtractOffset()
     {
-        MockVisual child = new() {Margin = {Value = new Thickness(uniform: 5f)}};
+        MockVisual child = new() {Margin = new Thickness(uniform: 5f)};
         visual.SetChildVisual(child);
 
         visual.Arrange(new Rectangle(X: 10f, Y: 20f, Width: 200f, Height: 200f));

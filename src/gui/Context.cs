@@ -42,7 +42,7 @@ public class Context
     private readonly Dictionary<Type, IContentTemplate>? contentTemplates;
 
     /// <summary>
-    ///     Create an inheriting context with the given parent.
+    ///     Creates an inheriting context with the given parent.
     ///     When creating a context for a control, using this is not necessary as the control will automatically parent its
     ///     local context to the context of the parent element when attached.
     /// </summary>
@@ -59,7 +59,7 @@ public class Context
     }
 
     /// <summary>
-    ///     Create a context from a theme.
+    ///     Creates a context from a theme.
     /// </summary>
     /// <param name="theme">The theme to use when creating this context.</param>
     /// <param name="canvas">The root canvas.</param>
@@ -83,24 +83,24 @@ public class Context
     }
 
     /// <summary>
-    ///     Create a new context.
+    ///     Creates a new context.
     ///     While this scope is not parented, that is not an issue as elements will parent their local context when attached.
     /// </summary>
     private Context() {}
 
     /// <summary>
-    ///     Get the keyboard focus for this context.
+    ///     Gets the keyboard focus for this context.
     /// </summary>
     /// <value>The keyboard focus for this context.</value>
     /// <exception cref="InvalidOperationException">Thrown if the context is not attached to a root canvas.</exception>
-    public Focus KeyboardFocus => canvas?.Input.GetValue()?.KeyboardFocus ?? throw Exceptions.InvalidOperation("Cannot access keyboard focus on an unattached context.");
+    public Focus KeyboardFocus => canvas?.Input?.KeyboardFocus ?? throw Exceptions.InvalidOperation("Cannot access keyboard focus on an unattached context.");
 
     /// <summary>
-    ///     Get the pointer (mouse) focus for this context.
+    ///     Gets the pointer (mouse) focus for this context.
     /// </summary>
     /// <value>The pointer focus for this context.</value>
     /// <exception cref="InvalidOperationException">Thrown if the context is not attached to a root canvas.</exception>
-    public Focus PointerFocus => canvas?.Input.GetValue()?.PointerFocus ?? throw Exceptions.InvalidOperation("Cannot access pointer focus on an unattached context.");
+    public Focus PointerFocus => canvas?.Input?.PointerFocus ?? throw Exceptions.InvalidOperation("Cannot access pointer focus on an unattached context.");
 
     /// <summary>
     ///     The default, empty context.
@@ -119,7 +119,7 @@ public class Context
     }
 
     /// <summary>
-    ///     Get the styles for the given element type.
+    ///     Gets the styles for the given element type.
     ///     This will provide a list of styles, starting with the most general and ending with the most specific, that should
     ///     be applied to an element of the given type.
     /// </summary>
@@ -166,7 +166,7 @@ public class Context
     }
 
     /// <summary>
-    ///     Get a content template for the given content type.
+    ///     Gets a content template for the given content type.
     /// </summary>
     /// <param name="type">The content type to get the template for.</param>
     /// <returns>The content template for the given type, or the default template if none is registered.</returns>
@@ -185,7 +185,7 @@ public class Context
     }
 
     /// <summary>
-    ///     Get a content template for the given content object.
+    ///     Gets a content template for the given content object.
     /// </summary>
     /// <param name="content">The content object to get the template for.</param>
     /// <returns>The content template for the given content, or the default template if none is registered.</returns>
@@ -195,7 +195,7 @@ public class Context
     }
 
     /// <summary>
-    ///     Get a content template for the given content type.
+    ///     Gets a content template for the given content type.
     /// </summary>
     /// <typeparam name="TContent">The content type to get the template for.</typeparam>
     /// <returns>The content template for the given type, or the default template if none is registered.</returns>
@@ -205,7 +205,7 @@ public class Context
     }
 
     /// <summary>
-    ///     Create a context with a theme. Use this to create contexts for visuals in a single expression.
+    ///     Creates a context with a theme. Use this to create contexts for controls in a single expression.
     /// </summary>
     /// <param name="build">The action to build the theme for the context.</param>
     /// <returns>A new instance of the <see cref="Context" /> class.</returns>

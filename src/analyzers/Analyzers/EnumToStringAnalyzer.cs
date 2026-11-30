@@ -36,12 +36,12 @@ public class EnumToStringAnalyzer : DiagnosticAnalyzer
     /// <summary>
     ///     The ID of diagnostics produced for <see cref="Enum.ToString()" /> by this analyzer.
     /// </summary>
-    public const String ToStringDiagnosticID = "VG0001";
+    public const String ToStringDiagnosticID = "MVGA0001";
 
     /// <summary>
     ///     The ID of diagnostics produced for string interpolation by this analyzer.
     /// </summary>
-    public const String InterpolationDiagnosticID = "VG0002";
+    public const String InterpolationDiagnosticID = "MVGA0002";
 
     private const String Category = "Usage";
 
@@ -62,8 +62,7 @@ public class EnumToStringAnalyzer : DiagnosticAnalyzer
         "Using Enum.ToStringFast() is significantly faster than Enum.ToString() and should be preferred in performance critical code.");
 
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(toStringRule, interpolationRule);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [toStringRule, interpolationRule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)

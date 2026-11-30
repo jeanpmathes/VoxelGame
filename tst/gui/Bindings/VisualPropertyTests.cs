@@ -19,8 +19,8 @@
 
 using System;
 using JetBrains.Annotations;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
-using VoxelGame.GUI.Tests.Utilities;
 using VoxelGame.GUI.Tests.Visuals;
 using VoxelGame.GUI.Utilities;
 using VoxelGame.GUI.Visuals;
@@ -29,61 +29,65 @@ using Xunit;
 namespace VoxelGame.GUI.Tests.Bindings;
 
 [TestSubject(typeof(VisualProperty))]
-public class VisualPropertyTests
+public partial class VisualPropertyTests
 {
-    private readonly MockVisual visual = new();
-    private readonly EventObserver observer = new();
-
-    private readonly Slot<Int32> source;
-
-    public VisualPropertyTests()
-    {
-        source = new Slot<Int32>(value: 0, this);
-    }
+    private readonly MockInvalidatingVisual visual = new();
 
     [Fact]
-    public void VisualProperty_MeasureInvalidation_ShouldInvalidateMeasure()
+    public void VisualProperty_ShouldInvalidateMeasureWhenConfigured()
     {
-        VisualProperty<Single> property = VisualProperty.Create(visual, defaultValue: 1f, Invalidation.Measure);
-
-        property.Activate();
         visual.Measure(new Size(Width: 100, Height: 100));
         Int32 firstCount = visual.MeasureCalls;
 
-        property.Value = 2f;
+        visual.MeasureTest = 2.0f;
         visual.Measure(new Size(Width: 100, Height: 100));
 
         Assert.Equal(firstCount + 1, visual.MeasureCalls);
     }
 
     [Fact]
-    public void VisualProperty_ArrangeInvalidation_ShouldInvalidateArrange()
+    public void VisualProperty_ShouldInvalidateArrangeWhenConfigured()
     {
-        VisualProperty<Single> property = VisualProperty.Create(visual, defaultValue: 1f, Invalidation.Arrange);
-
-        property.Activate();
         visual.Measure(new Size(Width: 100, Height: 100));
         visual.Arrange(new Rectangle(X: 0, Y: 0, Width: 100, Height: 100));
         Int32 firstCount = visual.ArrangeCalls;
 
-        property.Value = 2f;
+        visual.ArrangeTest = 2.0f;
         visual.Arrange(new Rectangle(X: 0, Y: 0, Width: 100, Height: 100));
 
         Assert.Equal(firstCount + 1, visual.ArrangeCalls);
     }
 
     [Fact]
-    public void VisualProperty_Binding_ShouldRaiseValueChangedEventWhenActive()
+    public void VisualProperty_ShouldNotInvalidateWhenSetToSameLocalConstant()
     {
-        VisualProperty<Int32> property = VisualProperty.Create(visual, Binding.To(source), Invalidation.None);
+        visual.MeasureTest = 2.0f;
+        visual.Measure(new Size(Width: 100, Height: 100));
+        Int32 firstCount = visual.MeasureCalls;
 
-        property.ValueChanged += observer.OnEvent;
+        visual.MeasureTest = 2.0f;
+        visual.Measure(new Size(Width: 100, Height: 100));
 
-        property.Activate();
-        source.SetValue(1);
-        source.SetValue(2);
+        Assert.Equal(firstCount, visual.MeasureCalls);
+    }
 
-        Assert.Equal(expected: 2, property.GetValue());
-        Assert.Equal(expected: 3, observer.InvocationCount);
+    [GeneratePropertyAccessors]
+    private sealed partial class MockInvalidatingVisual : MockVisual
+    {
+        /// <summary>
+        ///     A value whose change invalidates the measure.
+        /// </summary>
+        private static readonly VisualProperty<Single, MockInvalidatingVisual> measureTestProperty = VisualProperty.Declare<Single, MockInvalidatingVisual>(
+            nameof(MeasureTest),
+            defaultValue: 1.0f,
+            Invalidation.Measure);
+
+        /// <summary>
+        ///     A value whose change invalidates the arrangement.
+        /// </summary>
+        private static readonly VisualProperty<Single, MockInvalidatingVisual> arrangeTestProperty = VisualProperty.Declare<Single, MockInvalidatingVisual>(
+            nameof(ArrangeTest),
+            defaultValue: 1.0f,
+            Invalidation.Arrange);
     }
 }

@@ -37,7 +37,7 @@ public class CommandTests
     {
         ICommandExecution execution = Command.Succeeded;
 
-        Assert.Equal(Status.Succeeded, execution.Status.GetValue());
+        Assert.Equal(Status.Succeeded, execution.Status);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class CommandTests
     {
         ICommand<Object> command = Command.FromAction(() => {});
 
-        Assert.True(command.CanExecute.GetValue(placeholder));
+        Assert.True(command.CanExecute(placeholder));
     }
 
     [Fact]

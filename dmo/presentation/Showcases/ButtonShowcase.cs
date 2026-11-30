@@ -1,4 +1,4 @@
-﻿// <copyright file="ButtonShowcase.cs" company="VoxelGame">
+// <copyright file="ButtonShowcase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Commands;
 using VoxelGame.GUI.Controls;
@@ -25,14 +26,10 @@ using VoxelGame.GUI.Controls.Templates;
 
 namespace VoxelGame.Presentation.Demo.Showcases;
 
-internal class ButtonShowcase : Showcase
+[Observable]
+internal partial class ButtonShowcase : Showcase
 {
-    public ButtonShowcase()
-    {
-        Counter = new Slot<Int32>(value: 0, this);
-    }
-
-    private Slot<Int32> Counter { get; }
+    public partial Int32 Counter { get; private set; }
 
     public override String Name => "Buttons";
 
@@ -45,16 +42,16 @@ internal class ButtonShowcase : Showcase
                 {
                     new Button<String>
                     {
-                        Content = {Value = "Click me!"},
-                        Command = {Value = Command.FromAction(showcase.OnButtonClick)}
+                        Content = "Click me!",
+                        Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(showcase.OnButtonClick))
                     },
                     new Text
                     {
-                        Content = {Binding = Binding.To(showcase.Counter).Compute(value => $"Counter: {value}")}
+                        Content = Binding.Observe(showcase, static s => $"Counter: {s.Counter}")
                     },
                     new Button<String>
                     {
-                        Content = {Value = "You can't click me!"}
+                        Content = "You can't click me!"
                     }
 
                     // todo: also needs a showcase that shows buttons can contain any content
@@ -64,6 +61,6 @@ internal class ButtonShowcase : Showcase
 
     private void OnButtonClick()
     {
-        Counter.SetValue(Counter.GetValue() + 1);
+        Counter += 1;
     }
 }

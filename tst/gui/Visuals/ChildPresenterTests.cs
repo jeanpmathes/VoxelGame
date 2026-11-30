@@ -1,4 +1,4 @@
-﻿// <copyright file="ChildPresenterTests.cs" company="VoxelGame">
+// <copyright file="ChildPresenterTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -34,10 +34,34 @@ public class ChildPresenterTests : VisualTestBase<ChildPresenter>
     {
         parent = new MockSingleChildControl
         {
-            Template = {Value = ControlTemplate.Create<MockSingleChildControl>(_ => new ChildPresenter())}
+            Template = ControlTemplate.Create<MockSingleChildControl>(_ => new ChildPresenter())
         };
 
         canvas.Child = parent;
+    }
+
+    [Fact]
+    public void ChildPresenter_ShouldKeepTemplateOwnerOfChildVisualizationWhenMoved()
+    {
+        MockVisual host = new();
+        MockVisual wrapper = new();
+        ChildPresenter presenter = new();
+        wrapper.AddChildVisual(presenter);
+        host.AddChildVisual(wrapper);
+
+        MockControl child = CreateControl("Marker");
+
+        parent.Template = ControlTemplate.Create<MockSingleChildControl>(_ => host);
+        parent.Child = child;
+
+        Visual childVisualization = child.Visualization!;
+
+        MockVisual detachedParent = new();
+        detachedParent.AddChildVisual(wrapper);
+        host.AddChildVisual(wrapper);
+
+        Assert.Same(childVisualization, child.Visualization);
+        Assert.Same(child, childVisualization.TemplateOwner);
     }
 
     [Fact]
@@ -55,7 +79,7 @@ public class ChildPresenterTests : VisualTestBase<ChildPresenter>
 
         parent.Child = child;
 
-        child.Template.Value = CreateTemplate("NewMarker");
+        child.Template = CreateTemplate("NewMarker");
 
         Assert.NotNull(FindVisual("NewMarker"));
         Assert.Null(FindVisual("OldMarker"));

@@ -20,9 +20,8 @@
 using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using VoxelGame.Analyzers.Utilities;
 using VoxelGame.Annotations.Attributes;
 
 namespace VoxelGame.Analyzers.Analyzers;
@@ -31,26 +30,29 @@ namespace VoxelGame.Analyzers.Analyzers;
 ///     Warns if the <see cref="LateInitializationAttribute" /> is used incorrectly.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public class LateInitializationUsageAnalyzer : DiagnosticAnalyzer
+public sealed class LateInitializationUsageAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>
     ///     The ID of diagnostics produced by this analyzer.
     /// </summary>
-    public const String DiagnosticID = "VG0003";
+    public const String DiagnosticID = "MVGA0003";
 
     private const String Category = "Usage";
 
-    private static readonly DiagnosticDescriptor rule = new(
+    /// <summary>
+    ///     The rule for a property with a nullable type.
+    /// </summary>
+    public static readonly DiagnosticDescriptor NullableTypeRule = new(
         DiagnosticID,
-        "Property with LateInitialization must be partial",
-        "Property '{0}' is marked with LateInitialization but is not partial or non-nullable",
+        "Property with LateInitialization must not be nullable",
+        "Property '{0}' is marked with LateInitialization but has a nullable type",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        "Properties marked with LateInitialization must be partial or non-nullable.");
+        "Properties marked with LateInitialization must have a non-nullable type.");
 
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [rule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [NullableTypeRule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -58,33 +60,29 @@ public class LateInitializationUsageAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
 
-        context.RegisterSyntaxNodeAction(AnalyzeProperty, SyntaxKind.PropertyDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            INamedTypeSymbol? attribute = AnalyzerTools.GetAttributeSymbol<LateInitializationAttribute>(start.Compilation);
+
+            if (attribute == null)
+                return;
+
+            start.RegisterSymbolAction(symbolContext => AnalyzeProperty(symbolContext, attribute), SymbolKind.Property);
+        });
     }
 
-    private static void AnalyzeProperty(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeProperty(SymbolAnalysisContext context, INamedTypeSymbol attribute)
     {
-        if (context.Node is not PropertyDeclarationSyntax propertyDeclarationSyntax)
+        if (context.Symbol is not IPropertySymbol propertySymbol || propertySymbol.PartialDefinitionPart != null)
             return;
 
-        if (context.SemanticModel.GetDeclaredSymbol(propertyDeclarationSyntax) is not {} propertySymbol)
+        if (!AnalyzerTools.HasAttribute(propertySymbol, attribute))
             return;
 
-        foreach (AttributeData? attribute in propertySymbol.GetAttributes())
-        {
-            if (attribute.AttributeClass is not {} attributeClass)
-                continue;
+        if (propertySymbol.NullableAnnotation != NullableAnnotation.Annotated
+            && propertySymbol.Type.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
+            return;
 
-            if (attributeClass.Name != nameof(LateInitializationAttribute) && attributeClass.ToDisplayString() != typeof(LateInitializationAttribute).FullName) continue;
-
-            if (!propertyDeclarationSyntax.Modifiers.Any(SyntaxKind.PartialKeyword)
-                || propertyDeclarationSyntax.Type is NullableTypeSyntax
-                || propertySymbol.Type.NullableAnnotation == NullableAnnotation.Annotated)
-            {
-                Diagnostic diagnostic = Diagnostic.Create(rule, propertyDeclarationSyntax.Identifier.GetLocation(), propertySymbol.Name);
-                context.ReportDiagnostic(diagnostic);
-            }
-
-            break;
-        }
+        context.ReportDiagnostic(Diagnostic.Create(NullableTypeRule, propertySymbol.Locations[0], propertySymbol.Name));
     }
 }

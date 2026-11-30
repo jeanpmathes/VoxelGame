@@ -159,4 +159,23 @@ public class ConstructibleGeneratorTests
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
     }
+
+    [Fact]
+    public void ConstructibleGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        const String source = """
+                              using System;
+                              using VoxelGame.Annotations.Attributes;
+
+                              namespace TestNamespace;
+
+                              public partial class SingleParameterConstructible
+                              {
+                                  [Constructible]
+                                  private SingleParameterConstructible(Int32 value) {}
+                              }
+                              """;
+
+        TestTools.AssertCachedAfterUnrelatedEdit<ConstructibleGenerator>(source, typeof(ConstructibleAttribute));
+    }
 }

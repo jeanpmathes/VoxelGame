@@ -18,12 +18,15 @@
 // <author>jeanpmathes</author>
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using VoxelGame.Core.Utilities;
 using VoxelGame.Core.Visuals.Colors;
 using VoxelGame.Graphics.Core;
 using VoxelGame.Graphics.Definition.UserInterface;
 using VoxelGame.Graphics.Objects.UserInterface;
 using VoxelGame.GUI.Drawing;
+using VoxelGame.GUI.Rendering;
 using VoxelGame.GUI.Texts;
 using VoxelGame.GUI.Utilities;
 using Brush = VoxelGame.GUI.Drawing.Brushes.Brush;
@@ -40,10 +43,16 @@ public sealed class Renderer : GUI.Rendering.Renderer, IDisposable
 
     private readonly BrushMap brushes;
 
-    private Int32 skippedClipDepth;
+    private readonly Stack<PushedCommands> pushes = new();
 
     /// <summary>
-    ///     Create a new instance of the <see cref="Renderer" /> class.
+    ///     The number of pushes that recorded nothing because of an empty clipping rectangle. While it is above zero,
+    ///     nothing is recorded.
+    /// </summary>
+    private Int32 suppressedPushes;
+
+    /// <summary>
+    ///     Creates a new instance of the <see cref="Renderer" /> class.
     /// </summary>
     /// <param name="client">The client providing access to the graphics API.</param>
     public Renderer(Client client)
@@ -54,7 +63,7 @@ public sealed class Renderer : GUI.Rendering.Renderer, IDisposable
         brushes = new BrushMap(this);
     }
 
-    private Boolean IsCommandRecordingSuppressed => skippedClipDepth > 0;
+    private Boolean IsCommandRecordingSuppressed => suppressedPushes > 0;
 
     /// <inheritdoc />
     public void Dispose()
@@ -69,87 +78,74 @@ public sealed class Renderer : GUI.Rendering.Renderer, IDisposable
     {
         commands.Clear();
 
-        skippedClipDepth = 0;
+        pushes.Clear();
+        suppressedPushes = 0;
     }
 
     /// <inheritdoc />
     public override void Submit()
     {
-        Debug.Assert(skippedClipDepth == 0);
+        Debug.Assert(pushes.Count == 0);
+        Debug.Assert(suppressedPushes == 0);
 
         renderer.Submit(commands.Commands);
         commands.Clear();
     }
 
     /// <inheritdoc />
-    public override void PushOffset(Point offset)
-    {
-        if (IsCommandRecordingSuppressed)
-            return;
-
-        commands.PushOffset(ApplyScale(offset));
-    }
-
-    /// <inheritdoc />
-    public override void PopOffset()
-    {
-        if (IsCommandRecordingSuppressed)
-            return;
-
-        commands.PopOffset();
-    }
-
-    /// <inheritdoc />
-    public override void PushClip(Rectangle rectangle)
+    public override RenderScope Push(Point offset, Rectangle clip, Single opacity)
     {
         if (IsCommandRecordingSuppressed)
         {
-            skippedClipDepth += 1;
+            suppressedPushes += 1;
+
+            return new RenderScope(this);
+        }
+
+        clip = ApplyScale(clip);
+
+        if (clip.Width <= 0.0f || clip.Height <= 0.0f)
+        {
+            suppressedPushes = 1;
+
+            return new RenderScope(this);
+        }
+
+        Boolean hasOffset = offset != Point.Empty;
+        Boolean hasOpacity = Single.IsFinite(opacity) && !MathTools.NearlyEqual(opacity, b: 1.0f);
+
+        if (hasOffset)
+            commands.PushOffset(ApplyScale(offset));
+
+        commands.PushClip(clip);
+
+        if (hasOpacity)
+            commands.PushOpacity(Math.Clamp(opacity, min: 0.0f, max: 1.0f));
+
+        pushes.Push(new PushedCommands(hasOffset, hasOpacity));
+
+        return new RenderScope(this);
+    }
+
+    /// <inheritdoc />
+    public override void Pop()
+    {
+        if (suppressedPushes > 0)
+        {
+            suppressedPushes -= 1;
 
             return;
         }
 
-        rectangle = ApplyScale(rectangle);
+        PushedCommands pushed = pushes.Pop();
 
-        if (rectangle.Width <= 0.0f || rectangle.Height <= 0.0f)
-        {
-            skippedClipDepth = 1;
-
-            return;
-        }
-
-        commands.PushClip(rectangle);
-    }
-
-    /// <inheritdoc />
-    public override void PopClip()
-    {
-        if (skippedClipDepth > 0)
-        {
-            skippedClipDepth -= 1;
-
-            return;
-        }
+        if (pushed.HasOpacity)
+            commands.PopOpacity();
 
         commands.PopClip();
-    }
 
-    /// <inheritdoc />
-    public override void PushOpacity(Single opacity)
-    {
-        if (IsCommandRecordingSuppressed)
-            return;
-
-        commands.PushOpacity(Math.Clamp(Single.IsFinite(opacity) ? opacity : 1.0f, min: 0.0f, max: 1.0f));
-    }
-
-    /// <inheritdoc />
-    public override void PopOpacity()
-    {
-        if (IsCommandRecordingSuppressed)
-            return;
-
-        commands.PopOpacity();
+        if (pushed.HasOffset)
+            commands.PopOffset();
     }
 
     /// <inheritdoc />
@@ -251,4 +247,9 @@ public sealed class Renderer : GUI.Rendering.Renderer, IDisposable
     {
         return base.ApplyInverseScale(size);
     }
+
+    /// <summary>
+    ///     Whether a push recorded an offset and an opacity. Every recorded push has a clipping rectangle.
+    /// </summary>
+    private readonly record struct PushedCommands(Boolean HasOffset, Boolean HasOpacity);
 }

@@ -34,7 +34,7 @@ public static class ControlInputHelper
 {
     private static Point GetHitPoint(Control control)
     {
-        Visual? visual = control.Visualization.GetValue();
+        Visual? visual = control.Visualization;
 
         Assert.NotNull(visual);
 
@@ -53,8 +53,8 @@ public static class ControlInputHelper
 
             Point point = GetHitPoint(control);
 
-            canvas.Input.GetValue()?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: true, ModifierKeys.None);
-            canvas.Input.GetValue()?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: false, ModifierKeys.None);
+            canvas.Input?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: true, ModifierKeys.None);
+            canvas.Input?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: false, ModifierKeys.None);
         }
 
         /// <summary>
@@ -65,7 +65,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceivePointerButtonEvent(GetHitPoint(control), PointerButton.Left, isDown: true, ModifierKeys.None);
+            canvas.Input?.ReceivePointerButtonEvent(GetHitPoint(control), PointerButton.Left, isDown: true, ModifierKeys.None);
         }
 
         /// <summary>
@@ -76,7 +76,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: true, ModifierKeys.None);
+            canvas.Input?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: true, ModifierKeys.None);
         }
 
         /// <summary>
@@ -87,7 +87,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceivePointerButtonEvent(GetHitPoint(control), PointerButton.Left, isDown: false, ModifierKeys.None);
+            canvas.Input?.ReceivePointerButtonEvent(GetHitPoint(control), PointerButton.Left, isDown: false, ModifierKeys.None);
         }
 
         /// <summary>
@@ -98,7 +98,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: false, ModifierKeys.None);
+            canvas.Input?.ReceivePointerButtonEvent(point, PointerButton.Left, isDown: false, ModifierKeys.None);
         }
 
         /// <summary>
@@ -109,7 +109,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceivePointerMoveEvent(GetHitPoint(control), deltaX: 0, deltaY: 0);
+            canvas.Input?.ReceivePointerMoveEvent(GetHitPoint(control), deltaX: 0, deltaY: 0);
         }
 
         /// <summary>
@@ -120,7 +120,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceivePointerMoveEvent(point, deltaX: 0, deltaY: 0);
+            canvas.Input?.ReceivePointerMoveEvent(point, deltaX: 0, deltaY: 0);
         }
 
         /// <summary>
@@ -133,7 +133,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceiveScrollEvent(point, deltaX, deltaY);
+            canvas.Input?.ReceiveScrollEvent(point, deltaX, deltaY);
         }
 
         /// <summary>
@@ -145,7 +145,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceiveKeyEvent(key, isDown: true, isRepeat: false, modifiers);
+            canvas.Input?.ReceiveKeyEvent(key, isDown: true, isRepeat: false, modifiers);
         }
 
         /// <summary>
@@ -156,7 +156,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceiveKeyEvent(key, isDown: false, isRepeat: false, ModifierKeys.None);
+            canvas.Input?.ReceiveKeyEvent(key, isDown: false, isRepeat: false, ModifierKeys.None);
         }
 
         /// <summary>
@@ -167,7 +167,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.ReceiveTextEvent(text);
+            canvas.Input?.ReceiveTextEvent(text);
         }
 
         /// <summary>
@@ -178,7 +178,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.KeyboardFocus.Set(control);
+            canvas.Input?.KeyboardFocus.Set(control);
         }
 
         /// <summary>
@@ -189,7 +189,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            canvas.Input.GetValue()?.KeyboardFocus.Set(visual);
+            canvas.Input?.KeyboardFocus.Set(visual);
         }
 
         /// <summary>
@@ -200,7 +200,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            return canvas.Input.GetValue()?.KeyboardFocus.GetFocused();
+            return canvas.Input?.KeyboardFocus.GetFocused();
         }
 
         /// <summary>
@@ -211,7 +211,7 @@ public static class ControlInputHelper
         {
             canvas.Render();
 
-            return canvas.Input.GetValue()?.PointerFocus.GetFocused();
+            return canvas.Input?.PointerFocus.GetFocused();
         }
     }
 }

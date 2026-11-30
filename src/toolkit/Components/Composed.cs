@@ -65,25 +65,22 @@ public abstract class Composed : IDisposable
 
 /// <summary>
 ///     Base class for objects that can hold components.
-///     <para>
-///         Components are simple objects that extend the functionality of their
-///         subject. They can be attached and removed at any time, which makes
-///         them ideal for features that should appear or disappear while an
-///         object is alive. Because components are stored in a list and queried
-///         dynamically, access is flexible but not optimized for extremely
-///         frequent checks.
-///     </para>
-///     <para>
-///         The behavior system provides a similar concept but bakes
-///         behaviors into arrays for very fast access. Behaviors therefore
-///         become immutable after baking. Use the component system when
-///         functionality needs to remain mutable at runtime. Use the behavior
-///         system when the set of features of an object is fixed after
-///         creation and when queries about the presence of a feature are
-///         performance-critical. The behavior system also only makes sense
-///         when all objects are created in advance, e.g., with the flyweight
-///         pattern.
-///     </para>
+/// 
+///     Components are simple objects that extend the functionality of their
+///     subject. They can be attached and removed at any time, which makes
+///     them ideal for features that should appear or disappear while an
+///     object is alive. Because components are queried dynamically at runtime,
+///     access is flexible but not optimized for extremely frequent checks.
+///
+///     The behavior system provides a similar concept but bakes
+///     behaviors into arrays for very fast access. Behaviors therefore
+///     become immutable after baking. Use the component system when
+///     functionality needs to remain mutable at runtime. Use the behavior
+///     system when the set of features of an object is fixed after
+///     creation and when queries about the presence of a feature are
+///     performance-critical. The behavior system also only makes sense
+///     when all objects are created in advance, for example with the flyweight
+///     pattern.
 /// </summary>
 /// <typeparam name="TSelf">The type of the container itself.</typeparam>
 /// <typeparam name="TComponent">The base type of components stored in this container.</typeparam>

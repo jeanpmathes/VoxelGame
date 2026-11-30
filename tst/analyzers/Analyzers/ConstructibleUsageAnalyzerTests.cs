@@ -66,9 +66,9 @@ public class ConstructibleUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(ConstructibleUsageAnalyzer.DiagnosticID)
+                Verifier.Diagnostic(ConstructibleUsageAnalyzer.NoParametersRule)
                     .WithLocation(line: 9, column: 12)
-                    .WithArguments("TestNamespace.Sample.Sample()", ConstructibleUsageAnalyzer.ReasonNoParameters)
+                    .WithArguments("TestNamespace.Sample.Sample()")
             }
         }.RunAsync();
     }
@@ -106,9 +106,9 @@ public class ConstructibleUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(ConstructibleUsageAnalyzer.DiagnosticID)
+                Verifier.Diagnostic(ConstructibleUsageAnalyzer.RefInOutParametersRule)
                     .WithLocation(line: 9, column: 12)
-                    .WithArguments("TestNamespace.Sample.Sample(ref int)", ConstructibleUsageAnalyzer.ReasonRefInOutParameters)
+                    .WithArguments("TestNamespace.Sample.Sample(ref int)")
             }
         }.RunAsync();
     }
@@ -146,9 +146,9 @@ public class ConstructibleUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(ConstructibleUsageAnalyzer.DiagnosticID)
+                Verifier.Diagnostic(ConstructibleUsageAnalyzer.DefaultParameterValuesRule)
                     .WithLocation(line: 9, column: 12)
-                    .WithArguments("TestNamespace.Sample.Sample(int)", ConstructibleUsageAnalyzer.ReasonDefaultParameterValues)
+                    .WithArguments("TestNamespace.Sample.Sample(int)")
             }
         }.RunAsync();
     }
@@ -186,9 +186,9 @@ public class ConstructibleUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(ConstructibleUsageAnalyzer.DiagnosticID)
+                Verifier.Diagnostic(ConstructibleUsageAnalyzer.ParamsParameterRule)
                     .WithLocation(line: 9, column: 12)
-                    .WithArguments("TestNamespace.Sample.Sample(params int[])", ConstructibleUsageAnalyzer.ReasonParamsParameter)
+                    .WithArguments("TestNamespace.Sample.Sample(params int[])")
             }
         }.RunAsync();
     }

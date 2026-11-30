@@ -1,4 +1,4 @@
-﻿// <copyright file="PointerEvent.cs" company="VoxelGame">
+// <copyright file="PointerEvent.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -30,7 +30,7 @@ namespace VoxelGame.GUI.Input;
 public abstract class PointerEvent : InputEvent
 {
     /// <summary>
-    ///     Creates a new <seealso cref="PointerEvent" />.
+    ///     Creates a new <see cref="PointerEvent" />.
     /// </summary>
     protected PointerEvent(Visual source, Point position, Boolean isSynthetic) : base(source, isSynthetic)
     {
@@ -48,24 +48,27 @@ public abstract class PointerEvent : InputEvent
     public Point LocalPosition => Target.RootPointToLocal(RootPosition);
 
     /// <summary>
-    ///     Whether the pointer event hits the specified visual.
+    ///     Determines whether the pointer event hits the specified visual.
     /// </summary>
     /// <param name="visual">The visual to test for hit.</param>
-    /// <returns>>True if the pointer event hits the visual; otherwise, false.</returns>
+    /// <returns><see langword="true" /> if the pointer event hits the visual; otherwise, <see langword="false" />.</returns>
     public Boolean Hits(Visual visual)
     {
         return visual.LocalBounds.Contains(visual.RootPointToLocal(RootPosition));
     }
 
     /// <summary>
-    ///     Whether the pointer event hits the specified control. This checks whether the pointer event hits the visualization
-    ///     of the control.
-    ///     If the control does not have a visualization, this will return false.
+    ///     Determines whether the pointer event hits the specified control. This checks whether the pointer event hits the
+    ///     visualization of the control.
+    ///     If the control does not have a visualization, this returns <see langword="false" />.
     /// </summary>
     /// <param name="control">The control to test for hit.</param>
-    /// <returns>True if the pointer event hits the control's visualization; otherwise, false.</returns>
+    /// <returns>
+    ///     <see langword="true" /> if the pointer event hits the control's visualization; otherwise,
+    ///     <see langword="false" />.
+    /// </returns>
     public Boolean Hits(Control control)
     {
-        return control.Visualization.GetValue() is {} visual && Hits(visual);
+        return control.Visualization is {} visual && Hits(visual);
     }
 }

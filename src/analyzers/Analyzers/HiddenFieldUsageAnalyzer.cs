@@ -35,7 +35,7 @@ public class HiddenFieldUsageAnalyzer : DiagnosticAnalyzer
     /// <summary>
     ///     The ID of diagnostics produced by this analyzer.
     /// </summary>
-    public const String DiagnosticID = "VG0004";
+    public const String DiagnosticID = "MVGA0004";
 
     private const String Category = "Usage";
 

@@ -34,7 +34,7 @@ public class NoiseGeneratorTests
     private const Single Frequency = 0.025f;
 
     [Fact]
-    public void NoiseGenerator_GradientNoise_ShouldProduceExpectedValues()
+    public void NoiseGenerator_ShouldProduceExpectedValuesOfGradientNoise()
     {
         using NoiseGenerator generator = NoiseBuilder.Create(Seed)
             .WithType(NoiseType.GradientNoise)
@@ -45,7 +45,7 @@ public class NoiseGeneratorTests
     }
 
     [Fact]
-    public void NoiseGenerator_CellularNoise_ShouldProduceExpectedValues()
+    public void NoiseGenerator_ShouldProduceExpectedValuesOfCellularNoise()
     {
         using NoiseGenerator generator = NoiseBuilder.Create(Seed)
             .WithType(NoiseType.CellularNoise)
@@ -56,7 +56,7 @@ public class NoiseGeneratorTests
     }
 
     [Fact]
-    public void NoiseGenerator_FractalGradientNoise_ShouldProduceExpectedValues()
+    public void NoiseGenerator_ShouldProduceExpectedValuesOfFractalGradientNoise()
     {
         using NoiseGenerator generator = NoiseBuilder.Create(Seed)
             .WithType(NoiseType.GradientNoise)
@@ -72,7 +72,7 @@ public class NoiseGeneratorTests
     }
 
     [Fact]
-    public void NoiseGenerator_Noise2D_ShouldBeInRangeAndSingleNoiseEqualToGridNoise()
+    public void NoiseGenerator_ShouldProduceSingleNoiseEqualToGridNoiseInRangeIn2D()
     {
         using NoiseGenerator generator = NoiseBuilder.Create(seed: 0).Build();
 
@@ -92,7 +92,7 @@ public class NoiseGeneratorTests
     }
 
     [Fact]
-    public void NoiseGenerator_Noise3D_ShouldBeInRangeAndSingleNoiseEqualToGridNoise()
+    public void NoiseGenerator_ShouldProduceSingleNoiseEqualToGridNoiseInRangeIn3D()
     {
         using NoiseGenerator generator = NoiseBuilder.Create(seed: 0).Build();
 

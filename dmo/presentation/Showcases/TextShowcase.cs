@@ -1,4 +1,4 @@
-﻿// <copyright file="TextShowcase.cs" company="VoxelGame">
+// <copyright file="TextShowcase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -31,25 +31,25 @@ internal class TextShowcase : Showcase
     public override ContentTemplate GetTemplate()
     {
         return ContentTemplate.Create<TextShowcase>(nameof(TextShowcase),
-            showcase => new LinearLayout
+            _ => new LinearLayout
             {
                 Children =
                 {
                     new Border
                     {
-                        Child = new Text {Content = {Value = "DEFAULT TEXT\nDEFAULT TEXT"}}
+                        Child = new Text {Content = "DEFAULT TEXT\nDEFAULT TEXT"}
                     },
                     new Border
                     {
                         Child = new Text
                         {
-                            Content = {Value = "Large BOLD Italic EXPANDED\nwith more line height"},
+                            Content = "Large BOLD Italic EXPANDED\nwith more line height",
 
-                            FontSize = {Value = 25},
-                            FontWeight = {Value = Weight.Bold},
-                            FontStyle = {Value = Style.Italic},
-                            FontStretch = {Value = Stretch.Expanded},
-                            LineHeight = {Value = 2.0f}
+                            FontSize = 25,
+                            FontWeight = Weight.Bold,
+                            FontStyle = Style.Italic,
+                            FontStretch = Stretch.Expanded,
+                            LineHeight = 2.0f
                         }
                     }
                 }

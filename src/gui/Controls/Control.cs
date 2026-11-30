@@ -1,17 +1,17 @@
-﻿// <copyright file="Control.cs" company="VoxelGame">
+// <copyright file="Control.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Drawing.Brushes;
@@ -29,219 +30,171 @@ using VoxelGame.GUI.Styles;
 using VoxelGame.GUI.Themes;
 using VoxelGame.GUI.Utilities;
 using VoxelGame.GUI.Visuals;
+using VoxelGame.Toolkit.Collections;
+using VoxelGame.Toolkit.Observable;
 
 namespace VoxelGame.GUI.Controls;
 
 /// <summary>
-///     Non-generic contract for shared control properties.
+///     The property interface of <see cref="Control" />.
 /// </summary>
-public interface IControl
-{
-    /// <inheritdoc cref="Control.Foreground" />
-    public Property<Brush> Foreground { get; }
-
-    /// <inheritdoc cref="Control.Background" />
-    public Property<Brush> Background { get; }
-
-    /// <inheritdoc cref="Control.Opacity" />
-    public Property<Single> Opacity { get; }
-
-    /// <inheritdoc cref="Control.MinimumWidth" />
-    public Property<Single> MinimumWidth { get; }
-
-    /// <inheritdoc cref="Control.MinimumHeight" />
-    public Property<Single> MinimumHeight { get; }
-
-    /// <inheritdoc cref="Control.MaximumWidth" />
-    public Property<Single> MaximumWidth { get; }
-
-    /// <inheritdoc cref="Control.MaximumHeight" />
-    public Property<Single> MaximumHeight { get; }
-
-    /// <inheritdoc cref="Control.Margin" />
-    public Property<Thickness> Margin { get; }
-
-    /// <inheritdoc cref="Control.Padding" />
-    public Property<Thickness> Padding { get; }
-
-    /// <inheritdoc cref="Control.HorizontalAlignment" />
-    public Property<HorizontalAlignment> HorizontalAlignment { get; }
-
-    /// <inheritdoc cref="Control.VerticalAlignment" />
-    public Property<VerticalAlignment> VerticalAlignment { get; }
-
-    /// <inheritdoc cref="Control.IsNavigable" />
-    public Property<Boolean> IsNavigable { get; }
-
-    /// <inheritdoc cref="Control.Visibility" />
-    public Property<Visibility> Visibility { get; }
-
-    /// <inheritdoc cref="Control.Enablement" />
-    public Property<Enablement> Enablement { get; }
-
-    /// <inheritdoc cref="Control.Parent" />
-    public ReadOnlySlot<Control?> Parent { get; }
-
-    /// <inheritdoc cref="Control.Children" />
-    public ReadOnlyListSlot<Control> Children { get; }
-
-    /// <inheritdoc cref="Control.Context" />
-    public Context Context { get; }
-
-    /// <inheritdoc cref="Control.Visualization" />
-    public ReadOnlySlot<Visual?> Visualization { get; }
-
-    /// <inheritdoc cref="Control.IsHovered" />
-    public IValueSource<Boolean> IsHovered { get; }
-
-    /// <inheritdoc cref="Control.IsKeyboardFocused" />
-    public IValueSource<Boolean> IsKeyboardFocused { get; }
-
-    /// <inheritdoc cref="Control.IsPointerFocused" />
-    public IValueSource<Boolean> IsPointerFocused { get; }
-}
+[GeneratePropertyInterface(typeof(Control))]
+public partial interface IControl;
 
 /// <summary>
 ///     The base class of all controls, meaning logical controls.
 /// </summary>
-public abstract class Control : IControl
+[GeneratePropertyAccessors]
+[Observable]
+public abstract partial class Control : PropertyHost, IControl
 {
+    private readonly ObservableList<Control> children = [];
+
     /// <summary>
     ///     Creates a new instance of the <see cref="Control" /> class.
     /// </summary>
-    protected Control()
-    {
-        parent = new Slot<Control?>(value: null, this);
+    protected Control() {}
 
-        Foreground = Property.Create(this, BindToParent(p => p.Foreground, Defaults.ForegroundBrush));
-        Background = Property.Create(this, Brush.Transparent);
+    #region ENABLEMENT
 
-        Opacity = Property.Create(this, defaultValue: 1f);
+    /// <summary>
+    ///     The highest enablement this control allows itself, for example because it cannot do anything in its current
+    ///     state. Override it to disable a control based on its own state. The enablement updates when an observable
+    ///     value read by the override changes.
+    /// </summary>
+    protected virtual Enablement EnablementConstraint => GUI.Enablement.Enabled;
 
-        MinimumWidth = Property.Create(this, defaultValue: 1f);
-        MinimumHeight = Property.Create(this, defaultValue: 1f);
-
-        MaximumWidth = Property.Create(this, Single.PositiveInfinity);
-        MaximumHeight = Property.Create(this, Single.PositiveInfinity);
-
-        Margin = Property.Create(this, Thickness.Zero);
-        Padding = Property.Create(this, Thickness.Zero);
-
-        HorizontalAlignment = Property.Create(this, GUI.HorizontalAlignment.Stretch);
-        VerticalAlignment = Property.Create(this, GUI.VerticalAlignment.Stretch);
-
-        IsNavigable = Property.Create(this, defaultValue: false);
-
-        Visibility = Property.Create(this,
-            GUI.Visibility.Visible,
-            Binding.To(Parent).Select(p => p?.Visibility, GUI.Visibility.Visible).Parametrize<Visibility>(Visibilities.Lower));
-
-        {
-            LocalEnablement = Property.Create(this, GUI.Enablement.Enabled);
-
-            Enablement = Property.Create(this,
-                GUI.Enablement.Enabled,
-                Binding.To(Parent).Select(p => p?.Enablement, GUI.Enablement.Enabled).Combine(LocalEnablement).Compute(Enablements.Lower).Parametrize<Enablement>(Enablements.Lower));
-        }
-    }
+    #endregion ENABLEMENT
 
     #region STYLE
 
     /// <summary>
-    ///     Invalidate styling of this control, causing it to be reapplied.
+    ///     Invalidates styling on this control.
     /// </summary>
     protected abstract void InvalidateStyling();
 
-    #endregion
+    #endregion STYLE
 
     #region PROPERTIES
 
     /// <summary>
     ///     The preferred foreground brush of the control.
+    ///     Inherits the parent control's foreground brush if available; otherwise falls back to the theme default.
     /// </summary>
-    public Property<Brush> Foreground { get; }
+    protected static readonly Property<Brush, Control> ForegroundProperty = Property.Declare<Brush, Control>(
+        nameof(Foreground),
+        static self => self.Parent?.Foreground.Value ?? Defaults.ForegroundBrush);
 
     /// <summary>
     ///     The preferred background brush of the control.
+    ///     Defaults to transparent.
     /// </summary>
-    public Property<Brush> Background { get; }
+    protected static readonly Property<Brush, Control> BackgroundProperty = Property.Declare<Brush, Control>(
+        nameof(Background),
+        Brush.Transparent);
 
     /// <summary>
-    ///     The opacity of the control. Opacity is applied in a multiplicative fashion when traversing the tree and also
-    ///     applied to any used brushes.
+    ///     The opacity of the control, where 0.0 is completely transparent and 1.0 is fully opaque.
+    ///     Defaults to 1.0.
     /// </summary>
-    public Property<Single> Opacity { get; }
+    protected static readonly Property<Single, Control> OpacityProperty = Property.Declare<Single, Control>(
+        nameof(Opacity),
+        defaultValue: 1.0f);
 
     /// <summary>
-    ///     The minimum width of this control. Might not be respected by all layout containers.
+    ///     The minimum width of this control in logical pixels.
+    ///     Defaults to 1.0.
     /// </summary>
-    public Property<Single> MinimumWidth { get; }
+    protected static readonly Property<Single, Control> MinimumWidthProperty = Property.Declare<Single, Control>(
+        nameof(MinimumWidth),
+        defaultValue: 1.0f);
 
     /// <summary>
-    ///     The minimum height of this control. Might not be respected by all layout containers.
+    ///     The minimum height of this control in logical pixels.
+    ///     Defaults to 1.0.
     /// </summary>
-    public Property<Single> MinimumHeight { get; }
+    protected static readonly Property<Single, Control> MinimumHeightProperty = Property.Declare<Single, Control>(
+        nameof(MinimumHeight),
+        defaultValue: 1.0f);
 
     /// <summary>
-    ///     The maximum width of this control. Might not be respected by all layout containers.
+    ///     The maximum width of this control in logical pixels.
+    ///     Defaults to positive infinity (unconstrained).
     /// </summary>
-    public Property<Single> MaximumWidth { get; }
+    protected static readonly Property<Single, Control> MaximumWidthProperty = Property.Declare<Single, Control>(
+        nameof(MaximumWidth),
+        Single.PositiveInfinity);
 
     /// <summary>
-    ///     The maximum height of this control. Might not be respected by all layout containers.
+    ///     The maximum height of this control in logical pixels.
+    ///     Defaults to positive infinity (unconstrained).
     /// </summary>
-    public Property<Single> MaximumHeight { get; }
+    protected static readonly Property<Single, Control> MaximumHeightProperty = Property.Declare<Single, Control>(
+        nameof(MaximumHeight),
+        Single.PositiveInfinity);
 
     /// <summary>
-    ///     The margin of this control, which is space around the control that the layout system should try to respect.
+    ///     The outer margin around this control, specifying the spacing between this control and adjacent elements.
+    ///     Defaults to zero thickness.
     /// </summary>
-    public Property<Thickness> Margin { get; }
+    protected static readonly Property<Thickness, Control> MarginProperty = Property.Declare<Thickness, Control>(
+        nameof(Margin),
+        Thickness.Zero);
 
     /// <summary>
-    ///     The padding of this control, which is space inside the control that the layout system should try to respect.
-    ///     If a control defines custom layout logic, it decides if and how to respect the padding.
-    ///     As such, padding is less strictly enforced than margin.
+    ///     The inner padding of this control, specifying the spacing between this control's bounds and its content.
+    ///     Defaults to zero thickness.
     /// </summary>
-    public Property<Thickness> Padding { get; }
+    protected static readonly Property<Thickness, Control> PaddingProperty = Property.Declare<Thickness, Control>(
+        nameof(Padding),
+        Thickness.Zero);
 
     /// <summary>
-    ///     The horizontal alignment of this control within its parent. Might not be respected by all layout containers.
+    ///     The horizontal alignment of this control within its allocated layout slot.
+    ///     Defaults to <see cref="HorizontalAlignment.Stretch" />.
     /// </summary>
-    public Property<HorizontalAlignment> HorizontalAlignment { get; }
+    protected static readonly Property<HorizontalAlignment, Control> HorizontalAlignmentProperty = Property.Declare<HorizontalAlignment, Control>(
+        nameof(HorizontalAlignment),
+        GUI.HorizontalAlignment.Stretch);
 
     /// <summary>
-    ///     The vertical alignment of this control within its parent. Might not be respected by all layout containers.
+    ///     The vertical alignment of this control within its allocated layout slot.
+    ///     Defaults to <see cref="VerticalAlignment.Stretch" />.
     /// </summary>
-    public Property<VerticalAlignment> VerticalAlignment { get; }
+    protected static readonly Property<VerticalAlignment, Control> VerticalAlignmentProperty = Property.Declare<VerticalAlignment, Control>(
+        nameof(VerticalAlignment),
+        GUI.VerticalAlignment.Stretch);
 
     /// <summary>
-    ///     Whether this control allows to navigate to it, which is used to move the keyboard focus using the keyboard.
+    ///     Indicates whether this control allows keyboard focus and tab navigation.
+    ///     Defaults to <see langword="false" />.
     /// </summary>
-    public Property<Boolean> IsNavigable { get; }
+    protected static readonly Property<Boolean, Control> IsNavigableProperty = Property.Declare<Boolean, Control>(
+        nameof(IsNavigable),
+        defaultValue: false);
 
     /// <summary>
-    ///     The visibility of the control and its visualization.
-    ///     Controls cannot be more visible than their parents.
+    ///     The visibility of this control.
+    ///     Inherits the parent's visibility and is coerced so a child cannot be more visible than its parent.
+    ///     Defaults to <see cref="Visibility.Visible" />.
     /// </summary>
-    public Property<Visibility> Visibility { get; }
+    protected static readonly Property<Visibility, Control> VisibilityProperty = Property.Declare<Visibility, Control>(
+        nameof(Visibility),
+        static self => self.Parent?.Visibility.Value ?? GUI.Visibility.Visible,
+        static (self, val) => Visibilities.Lower(val, self.Parent?.Visibility.Value ?? GUI.Visibility.Visible));
 
     /// <summary>
-    ///     The enablement of the control.
-    ///     Controls cannot be more enabled than their parents.
+    ///     The enablement of this control, determining whether it can interact with user input.
+    ///     Inherits the parent's enablement. A control cannot be more enabled than its parent or its
+    ///     <see cref="EnablementConstraint" />.
+    ///     Defaults to <see cref="Enablement.Enabled" />.
     /// </summary>
-    public Property<Enablement> Enablement { get; }
-
-    /// <summary>
-    ///     Create a property bound to a property of the parent control.
-    /// </summary>
-    /// <param name="selector">The selector function to select the property from the parent control.</param>
-    /// <param name="defaultValue">The default value to use if there is no parent.</param>
-    /// <typeparam name="T">The type of the property.</typeparam>
-    /// <returns>>The created property.</returns>
-    protected Binding<T> BindToParent<T>(Func<Control, IValueSource<T>> selector, T defaultValue)
-    {
-        return Binding.To(Parent).Select(p => p != null ? selector(p) : null, defaultValue);
-    }
+    protected static readonly Property<Enablement, Control> EnablementProperty = Property.Declare<Enablement, Control>(
+        nameof(Enablement),
+        static self => self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled,
+        static (self, value) => Enablements.Lower(
+            Enablements.Lower(value, self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled),
+            self.EnablementConstraint));
 
     #endregion PROPERTIES
 
@@ -257,65 +210,95 @@ public abstract class Control : IControl
     /// </summary>
     private protected Boolean IsRoot { get; set; }
 
-    /// <summary>
-    ///     Set this control as the root of the tree.
-    ///     May only be called by the canvas controls.
-    /// </summary>
-    /// <param name="uiRenderer">The renderer that will be used to render the visuals of this control and its children.</param>
     private protected void SetAsRoot(IRenderer uiRenderer)
     {
         renderer = uiRenderer;
-
         IsRoot = true;
-
         Attach();
     }
-
-    private readonly Slot<Control?> parent;
-    private readonly ListSlot<Control> children = [];
 
     /// <summary>
     ///     The parent of this control.
     /// </summary>
-    public ReadOnlySlot<Control?> Parent => parent;
+    public partial Control? Parent { get; private protected set; }
 
     /// <summary>
     ///     The children of this control.
     /// </summary>
-    public ReadOnlyListSlot<Control> Children => children;
+    public IReadOnlyList<Control> Children => children;
+
+    /// <inheritdoc />
+    internal override Boolean TryGetRelationHeldBy(PropertyID property, out Relation relation, [NotNullWhen(true)] out IObservable? target)
+    {
+        if (property == parentPropertyID && Parent is {} parent)
+        {
+            relation = Relation.Parent;
+            target = parent;
+
+            return true;
+        }
+
+        if (property == visualizationPropertyID && Visualization is {} visualization)
+        {
+            relation = Relation.Visualization;
+            target = visualization;
+
+            return true;
+        }
+
+        return base.TryGetRelationHeldBy(property, out relation, out target);
+    }
+
+    /// <inheritdoc />
+    internal override void CollectDependingHosts(PooledList<(PropertyHost Host, Relation Relation)> hosts)
+    {
+        foreach (Control child in children)
+            hosts.Add((child, Relation.Parent));
+
+        if (Visualization != null)
+            CollectTemplateVisuals(Visualization, hosts);
+    }
+
+    private void CollectTemplateVisuals(Visual visual, PooledList<(PropertyHost Host, Relation Relation)> hosts)
+    {
+        if (!ReferenceEquals(visual.TemplateOwner, this))
+            return;
+
+        hosts.Add((visual, Relation.TemplateOwner));
+
+        foreach (Visual child in visual.Children)
+            CollectTemplateVisuals(child, hosts);
+    }
 
     /// <summary>
-    ///     Set the child of this control.
-    ///     Replaces any existing children.
+    ///     Sets the single child of this control, replacing existing children.
     /// </summary>
-    /// <param name="child">
-    ///     The child to set. Will be removed from its previous parent if any.
-    ///     If <c>null</c>, all existing children will be removed.
-    /// </param>
     protected void SetChild(Control? child)
     {
-        if (child?.Parent.GetValue() == this && children.Count.GetValue() == 1) return;
+        if (child?.Parent == this && children.Count == 1)
+            return;
 
-        child?.Parent.GetValue()?.RemoveChild(child, isReparenting: true);
+        child?.Parent?.RemoveChild(child, isReparenting: true);
 
-        if (children.Count.GetValue() > 0)
+        if (children.Count > 0)
         {
-            List<Control> oldChildren = new(children);
+            using PooledList<Control> oldChildren = PooledList<Control>.Rent(children.Count);
+            oldChildren.AddRange(children);
             children.Clear();
 
             foreach (Control oldChild in oldChildren)
             {
-                oldChild.parent.SetValue(null);
-
+                oldChild.Parent = null;
                 OnChildRemoved(oldChild);
                 oldChild.Detach(isReparenting: false);
             }
         }
 
-        if (child == null) return;
+        if (child == null)
+            return;
 
         children.Add(child);
-        child.parent.SetValue(this);
+        child.Parent = this;
 
         if (IsAttached)
             child.Attach();
@@ -324,17 +307,17 @@ public abstract class Control : IControl
     }
 
     /// <summary>
-    ///     Add a  child to this control.
+    ///     Adds a child to this control.
     /// </summary>
-    /// <param name="child">The child to add. Will be removed from its previous parent if any.</param>
     protected void AddChild(Control child)
     {
-        if (child.Parent.GetValue() == this) return;
+        if (child.Parent == this)
+            return;
 
-        child.Parent.GetValue()?.RemoveChild(child, isReparenting: true);
+        child.Parent?.RemoveChild(child, isReparenting: true);
 
         children.Add(child);
-        child.parent.SetValue(this);
+        child.Parent = this;
 
         if (IsAttached)
             child.Attach();
@@ -343,10 +326,8 @@ public abstract class Control : IControl
     }
 
     /// <summary>
-    ///     Remove a child from this control.
-    ///     If the specified child is not a child of this control, nothing happens.
+    ///     Removes a child from this control.
     /// </summary>
-    /// <param name="child">The child to remove.</param>
     protected void RemoveChild(Control child)
     {
         RemoveChild(child, isReparenting: false);
@@ -354,11 +335,13 @@ public abstract class Control : IControl
 
     private void RemoveChild(Control child, Boolean isReparenting)
     {
-        if (child.Parent.GetValue() != this) return;
+        if (child.Parent != this)
+            return;
 
-        if (!children.Remove(child)) return;
+        if (!children.Remove(child))
+            return;
 
-        child.parent.SetValue(null);
+        child.Parent = null;
 
         OnChildRemoved(child);
         child.Detach(isReparenting);
@@ -386,63 +369,62 @@ public abstract class Control : IControl
 
     private void Attach()
     {
-        if (IsAttached) return;
+        if (IsAttached)
+            return;
+
         IsAttached = true;
 
-        InvalidateContext();
+        // Styling is applied before activation, so that the first styled values are not reported as changes.
+        UpdateCachedContext();
+        InvalidateStyling();
+
+        ActivateProperties();
+
+        OnInvalidateContext();
         OnAttach();
         AttachedToRoot?.Invoke(this, EventArgs.Empty);
 
         foreach (Control child in children)
-        {
             child.Attach();
-        }
     }
 
     /// <summary>
-    ///     Called when the control is attached to a tree with a root control.
-    ///     Note that for example giving this control a parent does not necessarily
-    ///     attach it to a root control, as the parent itself may not be attached to a root.
+    ///     Called when attached to a tree with a root control.
     /// </summary>
     public virtual void OnAttach() {}
 
     /// <summary>
-    ///     Invoked when this control is attached to a tree with a root control.
+    ///     Invoked when this control is attached to a root.
     /// </summary>
     public event EventHandler? AttachedToRoot;
 
     private void Detach(Boolean isReparenting)
     {
-        if (!IsAttached) return;
+        if (!IsAttached)
+            return;
+
         IsAttached = IsRoot;
-        if (IsAttached) return;
+
+        if (IsAttached)
+            return;
+
+        DeactivateProperties();
 
         InvalidateContext();
         OnDetach(isReparenting);
         DetachedFromRoot?.Invoke(this, EventArgs.Empty);
 
         foreach (Control child in children)
-        {
             child.Detach(isReparenting);
-        }
     }
 
     /// <summary>
-    ///     Called when the control is detached from a tree with a root control.
-    ///     Note that being detached in most cases does not mean losing the parent,
-    ///     as it may simply be that the parent or one of its ancestors was detached.
+    ///     Called when detached from a root.
     /// </summary>
-    /// <remarks>
-    ///     Generally, disposable resources must be disposed when being detached,
-    ///     unless the control is being reparented.
-    /// </remarks>
-    /// <param name="isReparenting">
-    ///     Indicates whether the control is being detached because it is being reparented.
-    /// </param>
     public virtual void OnDetach(Boolean isReparenting) {}
 
     /// <summary>
-    ///     Invoked when this control is detached from a tree with a root control.
+    ///     Invoked when this control is detached from a root.
     /// </summary>
     public event EventHandler? DetachedFromRoot;
 
@@ -453,27 +435,22 @@ public abstract class Control : IControl
     private readonly Context? localContext;
     private Context? cachedContext;
 
-    /// <summary>
-    ///     Rebuild the cached context for this control and reapply styling.
-    /// </summary>
     private void InvalidateContext()
     {
         UpdateCachedContext();
-
         InvalidateStyling();
-
         OnInvalidateContext();
     }
 
     /// <summary>
-    ///     Override to react to context changes.
+    ///     Called when the context changes.
     /// </summary>
     protected virtual void OnInvalidateContext() {}
 
     [MemberNotNull(nameof(cachedContext))]
     private void UpdateCachedContext()
     {
-        Context parentContext = Parent.GetValue()?.Context ?? Context.Default;
+        Context parentContext = Parent?.Context ?? Context.Default;
 
         cachedContext = localContext == null
             ? parentContext
@@ -481,7 +458,7 @@ public abstract class Control : IControl
     }
 
     /// <summary>
-    ///     The context of this control, which is used for example to determine styling.
+    ///     The context of this control.
     /// </summary>
     public Context Context
     {
@@ -494,11 +471,9 @@ public abstract class Control : IControl
 
             return cachedContext;
         }
-
         init
         {
             localContext = value;
-
             UpdateCachedContext();
         }
     }
@@ -509,72 +484,43 @@ public abstract class Control : IControl
 
     private protected IRenderer? renderer;
 
-    /// <summary>
-    ///     Build or refresh the visual tree that represents this control.
-    /// </summary>
-    /// <returns>The root visual used to render this control.</returns>
     internal abstract Visual Visualize();
 
     /// <summary>
-    ///     The current root visual that represents this control if it has been visualized.
+    ///     The visual tree representing this control, or <see langword="null" /> if not yet visualized.
     /// </summary>
-    public abstract ReadOnlySlot<Visual?> Visualization { get; }
+    public partial Visual? Visualization { get; private protected set; }
 
     #endregion VISUALIZATION / TEMPLATING
 
     #region INPUT
 
     /// <summary>
-    ///     Whether the pointer (mouse) is currently hovering over the anchor visual of this control.
+    ///     Whether the pointer is currently hovering over this control's anchor visual.
     /// </summary>
-    public abstract IValueSource<Boolean> IsHovered { get; }
+    public abstract Boolean IsHovered { get; }
 
     /// <summary>
-    ///     Whether this control is currently focused for keyboard input, meaning that its anchor visual is the target of the
-    ///     keyboard focus.
+    ///     Whether this control currently has keyboard focus.
     /// </summary>
-    public abstract IValueSource<Boolean> IsKeyboardFocused { get; }
+    public abstract Boolean IsKeyboardFocused { get; }
 
     /// <summary>
-    ///     Whether this control is currently focused for pointer input, meaning that its anchor visual is the target of the
-    ///     pointer focus.
+    ///     Whether this control currently has pointer focus.
     /// </summary>
-    public abstract IValueSource<Boolean> IsPointerFocused { get; }
+    public abstract Boolean IsPointerFocused { get; }
 
     /// <summary>
-    ///     Called when an input event tunnels down the visual tree towards the target visual and reaches the template anchor
-    ///     of this control.
-    ///     Use this to intercept input events before they reach the target visual.
+    ///     Called when an input event tunnels down towards the target visual.
     /// </summary>
-    /// <param name="inputEvent">The input event.</param>
     public virtual void OnInputPreview(InputEvent inputEvent) {}
 
     /// <summary>
-    ///     Called when an input event bubbles up the visual tree from the target visual and reaches the template anchor of
-    ///     this control.
-    ///     Use this to handle inputs.
+    ///     Called when an input event bubbles up from the target visual.
     /// </summary>
-    /// <param name="inputEvent">The input event.</param>
     public virtual void OnInput(InputEvent inputEvent) {}
 
     #endregion INPUT
-
-    #region ENABLEMENT
-
-    private Property<Enablement> LocalEnablement { get; }
-
-    /// <summary>
-    ///     Add a constraint to the (effective) enablement of this control.
-    ///     The constraint will be combined with the existing enablement using <see cref="Enablements.Lower" />.
-    ///     Therefore, additional constraints will not allow the control to be more enabled, only less enabled.
-    /// </summary>
-    /// <param name="constraint">The enablement constraint to add.</param>
-    protected void AddEnablementConstraint(Binding<Enablement> constraint)
-    {
-        LocalEnablement.OverrideDefault(original => Binding.To(original, constraint).Compute(Enablements.Lower));
-    }
-
-    #endregion ENABLEMENT
 }
 
 /// <summary>
@@ -582,58 +528,35 @@ public abstract class Control : IControl
 ///     The generic variant is needed for templating.
 /// </summary>
 /// <typeparam name="TSelf">The type of the control itself.</typeparam>
-public abstract class Control<TSelf> : Control where TSelf : Control<TSelf>
+[GeneratePropertyAccessors]
+public abstract partial class Control<TSelf> : Control where TSelf : Control<TSelf>
 {
-    /// <summary>
-    ///     Creates a new instance of the <see cref="Control{TSelf}" /> class.
-    /// </summary>
-    protected Control()
-    {
-        visualization = new Slot<Visual?>(value: null, this);
+    private static ControlTemplate<TSelf>? defaultTemplate;
 
-        Template = Property.Create(this, Binding.Computed(CreateDefaultTemplate));
-        Template.ValueChanged += OnTemplateChanged;
-
-        Style = Property.Create(this, (Style<TSelf>?) null);
-        Style.ValueChanged += OnStyleChanged;
-
-        IsHovered = Binding.To(visualization).Select(v => v?.IsHovered, defaultValue: false);
-
-        IsKeyboardFocused = Binding.To(visualization).Select(v => v?.IsKeyboardFocused, defaultValue: false);
-        IsPointerFocused = Binding.To(visualization).Select(v => v?.IsPointerFocused, defaultValue: false);
-    }
+    private ControlStyles<TSelf> styles;
 
     /// <summary>
-    ///     Get this control as its own type.
+    ///     Gets this control as its concrete derived type.
     /// </summary>
     protected TSelf Self => (TSelf) this;
 
-    #region VISUALIZATION / TEMPLATING
+    /// <inheritdoc />
+    public override Boolean IsHovered => Visualization?.IsHovered ?? false;
 
-    /// <summary>
-    ///     The template used to visualize this control.
-    /// </summary>
-    public Property<ControlTemplate<TSelf>> Template { get; }
+    /// <inheritdoc />
+    public override Boolean IsKeyboardFocused => Visualization?.IsKeyboardFocused ?? false;
 
-    private readonly Slot<Visual?> visualization;
+    /// <inheritdoc />
+    public override Boolean IsPointerFocused => Visualization?.IsPointerFocused ?? false;
 
-    /// <summary>
-    ///     The current root visual that represents this control if it has been visualized.
-    /// </summary>
-    public override ReadOnlySlot<Visual?> Visualization => visualization;
-
-    /// <summary>
-    ///     Build or refresh the visual tree for this control and apply current styling.
-    /// </summary>
-    /// <returns>The root visual used to render this control.</returns>
     internal override Visual Visualize()
     {
         UnanchorVisualization();
 
         ApplyStyling();
 
-        Visual currentVisualization = Template.GetValue().Apply(Self);
-        visualization.SetValue(currentVisualization);
+        Visual currentVisualization = Template.Value.Apply(Self);
+        Visualization = currentVisualization;
 
         AnchorVisualization();
 
@@ -642,119 +565,80 @@ public abstract class Control<TSelf> : Control where TSelf : Control<TSelf>
 
     private void AnchorVisualization()
     {
-        Visualization.GetValue()?.SetAsAnchor(this);
+        Visualization?.SetAsAnchor(this);
 
-        if (IsRoot)
-            Visualization.GetValue()?.SetAsRoot(renderer!);
+        if (IsRoot && Visualization != null)
+            Visualization.SetAsRoot(renderer!);
     }
 
     private void UnanchorVisualization()
     {
-        if (Visualization.GetValue() is not {} currentVisualization) return;
+        if (Visualization is not {} currentVisualization)
+            return;
 
         if (IsRoot)
             currentVisualization.UnsetAsRoot();
 
         currentVisualization.UnsetAsAnchor();
-
-        visualization.SetValue(null);
+        Visualization = null;
     }
 
     /// <summary>
-    ///     Create a default template for this control, which is used if no style or local template is set.
+    ///     Creates the default template for this control. It is called once per control type, and all controls of the
+    ///     type use the same template, so the template must not depend on the control instance it is created on.
     /// </summary>
-    /// <returns>The default control template.</returns>
     protected abstract ControlTemplate<TSelf> CreateDefaultTemplate();
 
-    private void OnTemplateChanged(Object? sender, EventArgs e)
+    private ControlTemplate<TSelf> GetDefaultTemplate()
     {
-        InvalidateVisualization();
-    }
-
-    private void InvalidateVisualization()
-    {
-        if (Visualization.GetValue() == null) return;
-
-        Visualize();
-    }
-
-    #endregion VISUALIZATION / TEMPLATING
-
-    #region STYLE
-
-    private IReadOnlyList<IStyle<TSelf>>? usedOuterStyles;
-    private Style<TSelf>? usedLocalStyle;
-
-    private Boolean IsStyled => usedOuterStyles != null || usedLocalStyle != null;
-
-    /// <summary>
-    ///     Set a specific style just for this control, which overrides any styling from the context.
-    ///     This style does not affect any other controls.
-    /// </summary>
-    public Property<Style<TSelf>?> Style { get; }
-
-    private void OnStyleChanged(Object? sender, EventArgs e)
-    {
-        InvalidateStyling();
+        return defaultTemplate ??= CreateDefaultTemplate();
     }
 
     /// <inheritdoc />
     protected sealed override void InvalidateStyling()
     {
-        if (!IsStyled) return;
-
         ApplyStyling();
     }
 
     private void ApplyStyling()
     {
-        ClearStyling();
+        if (!IsAttached)
+            return;
 
-        usedOuterStyles = Context.GetStyling<TSelf>();
-
-        if (usedOuterStyles.Count > 0)
-        {
-            foreach (IStyle<TSelf> style in usedOuterStyles)
-            {
-                style.Apply(Self);
-            }
-        }
-
-        usedLocalStyle = Style.GetValue();
-        usedLocalStyle?.Apply(Self);
+        styles.Update(Self, Context.GetStyling<TSelf>(), Style.Value);
     }
 
-    private void ClearStyling()
+    /// <inheritdoc />
+    internal override Boolean TryGetStyledValue<T>(Property<T> property, [MaybeNullWhen(false)] out T value)
     {
-        if (!IsStyled) return;
-
-        usedLocalStyle?.Clear(Self);
-        usedLocalStyle = null;
-
-        if (usedOuterStyles == null) return;
-
-        for (Int32 index = usedOuterStyles.Count - 1; index >= 0; index--)
-        {
-            usedOuterStyles[index].Clear(Self);
-        }
-
-        usedOuterStyles = null;
+        return styles.TryGetValue(Self, property, out value);
     }
 
-    #endregion STYLE
+    #region PROPERTIES
 
-    #region INPUT
+    /// <summary>
+    ///     The template used to visualize this control.
+    /// </summary>
+    protected static readonly Property<ControlTemplate<TSelf>, Control<TSelf>> TemplateProperty =
+        Property.Declare<ControlTemplate<TSelf>, Control<TSelf>>(
+            nameof(Template),
+            static self => self.GetDefaultTemplate(),
+            onChanged: static (self, _, _) =>
+            {
+                if (self.Visualization != null)
+                    self.Visualize();
+            });
 
-    /// <inheritdoc />
-    public sealed override IValueSource<Boolean> IsHovered { get; }
+    /// <summary>
+    ///     The local style of this control.
+    /// </summary>
+    protected static readonly Property<Style<TSelf>?, Control<TSelf>> StyleProperty =
+        Property.Declare<Style<TSelf>?, Control<TSelf>>(
+            nameof(Style),
+            (Style<TSelf>?) null,
+            onChanged: static (self, _, _) => self.InvalidateStyling());
 
-    /// <inheritdoc />
-    public sealed override IValueSource<Boolean> IsKeyboardFocused { get; }
-
-    /// <inheritdoc />
-    public sealed override IValueSource<Boolean> IsPointerFocused { get; }
-
-    #endregion INPUT
+    #endregion PROPERTIES
 }
 
 /// <summary>

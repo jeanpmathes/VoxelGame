@@ -34,41 +34,6 @@ namespace VoxelGame.Analyzers.Tests.Analyzers;
 public class LateInitializationUsageAnalyzerTests
 {
     [Fact]
-    public async Task LateInitializationUsageAnalyzer_ShouldDetectNotPartial()
-    {
-        await new CSharpAnalyzerTest<LateInitializationUsageAnalyzer, DefaultVerifier>
-        {
-            TestCode = """
-                       using System;
-                       using VoxelGame.Annotations.Attributes;
-
-                       public partial class TestClass
-                       {
-                           [LateInitialization]
-                           public Int32 Property { get; set; }
-                       }
-                       """,
-
-            ReferenceAssemblies = TestTools.DefaultAssembly,
-            SolutionTransforms = {TestTools.DefaultSolutionTransform},
-
-            TestState =
-            {
-                AdditionalReferences =
-                {
-                    MetadataReference.CreateFromFile(typeof(LateInitializationAttribute).Assembly.Location)
-                }
-            },
-
-            ExpectedDiagnostics =
-            {
-                Verifier.Diagnostic(LateInitializationUsageAnalyzer.DiagnosticID)
-                    .WithLocation(line: 7, column: 18).WithArguments("Property")
-            }
-        }.RunAsync();
-    }
-
-    [Fact]
     public async Task LateInitializationUsageAnalyzer_ShouldDetectNullable()
     {
         await new CSharpAnalyzerTest<LateInitializationUsageAnalyzer, DefaultVerifier>
@@ -102,11 +67,8 @@ public class LateInitializationUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(LateInitializationUsageAnalyzer.DiagnosticID)
-                    .WithLocation(line: 7, column: 27).WithArguments("Property"),
-
-                Verifier.Diagnostic(LateInitializationUsageAnalyzer.DiagnosticID)
-                    .WithLocation(line: 12, column: 27).WithArguments("Property")
+                Verifier.Diagnostic(LateInitializationUsageAnalyzer.NullableTypeRule)
+                    .WithLocation(line: 7, column: 27).WithArguments("Property")
             }
         }.RunAsync();
     }

@@ -36,6 +36,7 @@ using VoxelGame.Core.Serialization;
 using VoxelGame.Core.Updates;
 using VoxelGame.Core.Utilities;
 using VoxelGame.Logging;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Memory;
 using VoxelGame.Toolkit.Utilities;
 using VoxelGame.Toolkit.Utilities.Constants;
@@ -757,7 +758,7 @@ public partial class Chunk : IDisposable, IEntity
         Guard? access = Acquire(Access.Write);
         Debug.Assert(access != null);
 
-        PooledList<Guard> guards = new(Neighborhood.Count);
+        PooledList<Guard> guards = PooledList<Guard>.Rent(Neighborhood.Count);
 
         foreach (Chunk? chunk in needed)
         {

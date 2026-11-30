@@ -43,19 +43,14 @@ public sealed class ValueSemanticsGenerator : IIncrementalGenerator
     {
         String attributeName = typeof(ValueSemanticsAttribute).FullName ?? nameof(ValueSemanticsAttribute);
 
-        IncrementalValuesProvider<StructModel?> models = context.SyntaxProvider.ForAttributeWithMetadataName(
+        IncrementalValuesProvider<StructModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
                 attributeName,
                 static (s, _) => IsSyntaxTargetForGeneration(s),
                 static (ctx, _) => GetSemanticTargetForGeneration(ctx))
-            .Where(static m => m is not null);
+            .WhereNotNull();
 
         context.RegisterSourceOutput(models,
-            static (spc, model) =>
-            {
-                if (model is null) return;
-
-                Execute(model.Value, spc);
-            });
+            static (spc, model) => Execute(model, spc));
     }
 
     private static Boolean IsSyntaxTargetForGeneration(SyntaxNode node)
@@ -103,7 +98,7 @@ public sealed class ValueSemanticsGenerator : IIncrementalGenerator
             display,
             name,
             accessibility,
-            fieldModelArrayBuilder.ToImmutable()
+            fieldModelArrayBuilder.ToEquatableArray()
         );
     }
 
@@ -116,56 +111,56 @@ public sealed class ValueSemanticsGenerator : IIncrementalGenerator
 
     private static String GenerateSource(StructModel model)
     {
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<ValueSemanticsGenerator>()
+        builder.AppendPreamble<ValueSemanticsGenerator>()
             .AppendNamespace(model.Namespace);
 
-        sb.AppendNestedClass(model.ContainingType,
-            (c, i) =>
+        builder.AppendNestedClass(model.ContainingType,
+            (content, indent) =>
             {
                 (String packTupleType, String packTupleValues) = GetPackStrings(model);
 
-                c.Append($$"""
-                           {{i}}{{model.Accessibility}} partial struct {{model.Name}} : global::System.IEquatable<{{model.Name}}>, global::VoxelGame.Toolkit.Utilities.IDefault<{{model.Name}}>
-                           {{i}}{
-                           {{i}}    /// <inheritdoc />
-                           {{i}}    public static {{model.Name}} DefaultValue => new();
+                content.Append($$"""
+                                 {{indent}}{{model.Accessibility}} partial struct {{model.Name}} : global::System.IEquatable<{{model.Name}}>, global::VoxelGame.Toolkit.Utilities.IDefault<{{model.Name}}>
+                                 {{indent}}{
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    public static {{model.Name}} DefaultValue => new();
 
-                           {{i}}    private {{packTupleType}} Pack => {{packTupleValues}};
+                                 {{indent}}    private {{packTupleType}} Pack => {{packTupleValues}};
 
-                           {{i}}    /// <inheritdoc />
-                           {{i}}    public override global::System.Boolean Equals(global::System.Object? obj)
-                           {{i}}    {
-                           {{i}}        return obj is {{model.Name}} other && Equals(other);
-                           {{i}}    }
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    public override global::System.Boolean Equals(global::System.Object? obj)
+                                 {{indent}}    {
+                                 {{indent}}        return obj is {{model.Name}} other && Equals(other);
+                                 {{indent}}    }
 
-                           {{i}}    /// <inheritdoc />
-                           {{i}}    public global::System.Boolean Equals({{model.Name}} other)
-                           {{i}}    {
-                           {{i}}        return Pack.Equals(other.Pack);
-                           {{i}}    }
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    public global::System.Boolean Equals({{model.Name}} other)
+                                 {{indent}}    {
+                                 {{indent}}        return Pack.Equals(other.Pack);
+                                 {{indent}}    }
 
-                           {{i}}    /// <inheritdoc />
-                           {{i}}    public override global::System.Int32 GetHashCode()
-                           {{i}}    {
-                           {{i}}        return Pack.GetHashCode();
-                           {{i}}    }
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    public override global::System.Int32 GetHashCode()
+                                 {{indent}}    {
+                                 {{indent}}        return Pack.GetHashCode();
+                                 {{indent}}    }
 
-                           {{i}}    /// <summary>
-                           {{i}}    ///     Equality operator.
-                           {{i}}    /// </summary>
-                           {{i}}    public static global::System.Boolean operator ==({{model.Name}} left, {{model.Name}} right) => left.Equals(right);
+                                 {{indent}}    /// <summary>
+                                 {{indent}}    ///     Equality operator.
+                                 {{indent}}    /// </summary>
+                                 {{indent}}    public static global::System.Boolean operator ==({{model.Name}} left, {{model.Name}} right) => left.Equals(right);
 
-                           {{i}}    /// <summary>
-                           {{i}}    ///     Inequality operator.
-                           {{i}}    /// </summary>
-                           {{i}}    public static global::System.Boolean operator !=({{model.Name}} left, {{model.Name}} right) => !(left == right);
-                           {{i}}}
-                           """);
+                                 {{indent}}    /// <summary>
+                                 {{indent}}    ///     Inequality operator.
+                                 {{indent}}    /// </summary>
+                                 {{indent}}    public static global::System.Boolean operator !=({{model.Name}} left, {{model.Name}} right) => !(left == right);
+                                 {{indent}}}
+                                 """);
             });
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
     private static (String, String) GetPackStrings(StructModel model)
@@ -201,13 +196,13 @@ public sealed class ValueSemanticsGenerator : IIncrementalGenerator
         return (packTupleType.ToString(), packTupleValues.ToString());
     }
 
-    private record struct StructModel(
+    private readonly record struct StructModel(
         ContainingType? ContainingType,
         String Namespace,
         String Display,
         String Name,
         String Accessibility,
-        ImmutableArray<FieldModel> Fields);
+        EquatableArray<FieldModel> Fields);
 
-    private record struct FieldModel(String Name, String TypeDisplay);
+    private readonly record struct FieldModel(String Name, String TypeDisplay);
 }

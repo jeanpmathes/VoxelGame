@@ -1,4 +1,4 @@
-﻿// <copyright file="SingleChildControl.cs" company="VoxelGame">
+// <copyright file="SingleChildControl.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -20,7 +20,7 @@
 namespace VoxelGame.GUI.Controls.Internals;
 
 /// <summary>
-///     A control which has at most one child control. Setting the <see cref="Child" /> property will replace any existing
+///     A control that has at most one child control. Setting the <see cref="Child" /> property will replace any existing
 ///     child control.
 /// </summary>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
@@ -31,7 +31,7 @@ public abstract class SingleChildControl<TControl> : Control<TControl> where TCo
     /// </summary>
     public Control? Child
     {
-        get => Children.Count.GetValue() > 0 ? Children[0] : null;
+        get => Children.Count > 0 ? Children[0] : null;
         set => SetChild(value);
     }
 }

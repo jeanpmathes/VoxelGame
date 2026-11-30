@@ -34,7 +34,7 @@ public class ChildrenPresenterTests : VisualTestBase<ChildrenPresenter>
     {
         parent = new MockMultiChildControl
         {
-            Template = {Value = ControlTemplate.Create<MockMultiChildControl>(_ => new MockChildrenPresenter())}
+            Template = ControlTemplate.Create<MockMultiChildControl>(_ => new MockChildrenPresenter())
         };
 
         canvas.Child = parent;
@@ -77,9 +77,9 @@ public class ChildrenPresenterTests : VisualTestBase<ChildrenPresenter>
         parent.Children.Add(child2);
         parent.Children.Add(child3);
 
-        child1.Template.Value = CreateTemplate("NewMarker1");
-        child2.Template.Value = CreateTemplate("NewMarker2");
-        child3.Template.Value = CreateTemplate("NewMarker3");
+        child1.Template = CreateTemplate("NewMarker1");
+        child2.Template = CreateTemplate("NewMarker2");
+        child3.Template = CreateTemplate("NewMarker3");
 
         Assert.NotNull(FindVisual("NewMarker1"));
         Assert.NotNull(FindVisual("NewMarker2"));

@@ -19,13 +19,13 @@
 
 using System;
 using OpenTK.Mathematics;
-using VoxelGame.Core.Collections;
 using VoxelGame.Core.Logic.Voxels;
 using VoxelGame.Core.Physics;
 using VoxelGame.Core.Visuals.Colors;
 using VoxelGame.Graphics.Data;
 using VoxelGame.Graphics.Objects;
 using VoxelGame.Toolkit;
+using VoxelGame.Toolkit.Collections;
 
 namespace VoxelGame.Client.Visuals;
 
@@ -63,7 +63,7 @@ public sealed class TargetingBoxEffect : IDisposable
     {
         effect.Position = boxCollider.Position;
 
-        using PooledList<EffectVertex> vertices = new(boxCollider.Volume.NumberOfBoxes * 6 * 4 * 6);
+        using PooledList<EffectVertex> vertices = PooledList<EffectVertex>.Rent(boxCollider.Volume.NumberOfBoxes * 6 * 4 * 6);
         BuildMeshData(boxCollider.Volume, vertices, targetedColor.Luminance < 0.5f);
 
         effect.SetNewVertices(vertices.AsSpan());

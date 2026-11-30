@@ -41,11 +41,11 @@ public sealed class ConstructibleGenerator : IIncrementalGenerator
     {
         String attributeName = typeof(ConstructibleAttribute).FullName ?? nameof(ConstructibleAttribute);
 
-        IncrementalValuesProvider<ConstructorModel?> models = context.SyntaxProvider.ForAttributeWithMetadataName(
+        IncrementalValuesProvider<ConstructorModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
                 attributeName,
                 static (s, _) => IsSyntaxTargetForGeneration(s),
                 static (ctx, _) => GetSemanticTargetForGeneration(ctx))
-            .Where(static model => model is not null);
+            .WhereNotNull();
 
         context.RegisterSourceOutput(models,
             static (spc, source) => Execute(source, spc));
@@ -79,9 +79,9 @@ public sealed class ConstructibleGenerator : IIncrementalGenerator
         ContainingType? containingType = SyntaxTools.GetContainingType(typeDeclaration, context.SemanticModel);
         String @namespace = SyntaxTools.GetNamespace(typeDeclaration);
 
-        ImmutableArray<ParameterModel> parameters = CreateParameterModels(constructorSymbol);
+        EquatableArray<ParameterModel> parameters = CreateParameterModels(constructorSymbol);
 
-        if (parameters.IsDefaultOrEmpty)
+        if (parameters.Length == 0)
             return null;
 
         return new ConstructorModel(
@@ -105,19 +105,17 @@ public sealed class ConstructibleGenerator : IIncrementalGenerator
         return false;
     }
 
-    private static ImmutableArray<ParameterModel> CreateParameterModels(IMethodSymbol methodSymbol)
+    private static EquatableArray<ParameterModel> CreateParameterModels(IMethodSymbol methodSymbol)
     {
         ImmutableArray<ParameterModel>.Builder parameterBuilder = ImmutableArray.CreateBuilder<ParameterModel>();
 
         foreach (IParameterSymbol parameter in methodSymbol.Parameters) parameterBuilder.Add(new ParameterModel(parameter.Type.ToDisplayString(SourceCodeTools.SymbolDisplayFormat)));
 
-        return parameterBuilder.ToImmutable();
+        return parameterBuilder.ToEquatableArray();
     }
 
-    private static void Execute(ConstructorModel? model, SourceProductionContext context)
+    private static void Execute(ConstructorModel constructorModel, SourceProductionContext context)
     {
-        if (model is not {} constructorModel) return;
-
         ConstructorMethod constructorMethod = ConstructorMethod.Create(constructorModel.Parameters);
 
         String result = GenerateSource(constructorModel, constructorMethod);
@@ -127,37 +125,37 @@ public sealed class ConstructibleGenerator : IIncrementalGenerator
 
     private static String GenerateSource(ConstructorModel constructorModel, ConstructorMethod constructorMethod)
     {
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<ConstructibleGenerator>()
+        builder.AppendPreamble<ConstructibleGenerator>()
             .AppendNamespace(constructorModel.Namespace);
 
-        sb.AppendNestedClass(constructorModel.ContainingType,
-            (builder, i) =>
+        builder.AppendNestedClass(constructorModel.ContainingType,
+            (content, indent) =>
             {
-                builder
-                    .Append($"{i}{constructorModel.TypeAccessibility} partial {constructorModel.TypeKeyword} {constructorModel.TypeName}{constructorModel.TypeParameters}")
+                content
+                    .Append($"{indent}{constructorModel.TypeAccessibility} partial {constructorModel.TypeKeyword} {constructorModel.TypeName}{constructorModel.TypeParameters}")
                     .Append($" : {constructorMethod.GetConstructibleInterface(constructorModel.TypeFullName)}");
 
                 if (!String.IsNullOrWhiteSpace(constructorModel.TypeConstraints))
-                    builder.Append($"{i}{constructorModel.TypeConstraints}");
+                    content.Append($"{indent}{constructorModel.TypeConstraints}");
 
-                builder.Append($$"""
+                content.Append($$"""
 
-                                 {{i}}{
-                                 {{i}}    /// <inheritdoc />
-                                 {{i}}    public static {{constructorModel.TypeFullName}} Construct({{constructorMethod.ParameterList}})
-                                 {{i}}    {
-                                 {{i}}        return new {{constructorModel.TypeFullName}}({{constructorMethod.ArgumentList}});
-                                 {{i}}    }
-                                 {{i}}}
+                                 {{indent}}{
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    public static {{constructorModel.TypeFullName}} Construct({{constructorMethod.ParameterList}})
+                                 {{indent}}    {
+                                 {{indent}}        return new {{constructorModel.TypeFullName}}({{constructorMethod.ArgumentList}});
+                                 {{indent}}    }
+                                 {{indent}}}
                                  """);
             });
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
-    private record struct ConstructorModel(
+    private readonly record struct ConstructorModel(
         ContainingType? ContainingType,
         String Namespace,
         String TypeAccessibility,
@@ -166,19 +164,19 @@ public sealed class ConstructibleGenerator : IIncrementalGenerator
         String TypeFullName,
         String TypeParameters,
         String TypeConstraints,
-        ImmutableArray<ParameterModel> Parameters);
+        EquatableArray<ParameterModel> Parameters);
 
-    private record struct ParameterModel(String TypeName);
+    private readonly record struct ParameterModel(String TypeName);
 
-    private record struct ConstructorMethod(
+    private readonly record struct ConstructorMethod(
         ImmutableArray<String> ParameterTypes,
         String ParameterList,
         String ArgumentList,
         String SignatureHint)
     {
-        public static ConstructorMethod Create(ImmutableArray<ParameterModel> parameters)
+        public static ConstructorMethod Create(EquatableArray<ParameterModel> parameters)
         {
-            ImmutableArray<String> parameterTypes = [..parameters.Select(static model => model.TypeName)];
+            ImmutableArray<String> parameterTypes = [.. parameters.Select(static model => model.TypeName)];
 
             String parameterList;
             String argumentList;
@@ -206,8 +204,8 @@ public sealed class ConstructibleGenerator : IIncrementalGenerator
                     ImmutableArray<String>.Builder builder = ImmutableArray.CreateBuilder<String>(parameterTypes.Length);
                     builder.Add("input1");
 
-                    for (Int32 i = 1; i < parameterTypes.Length; i++)
-                        builder.Add($"input2.Item{i}");
+                    for (Int32 index = 1; index < parameterTypes.Length; index++)
+                        builder.Add($"input2.Item{index}");
 
                     argumentList = String.Join(", ", builder.ToImmutable());
 

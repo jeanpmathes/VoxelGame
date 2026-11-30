@@ -27,6 +27,7 @@ using VoxelGame.Core.Visuals.Colors;
 using VoxelGame.Core.Visuals.Images;
 using VoxelGame.Graphics.Core;
 using VoxelGame.Graphics.Interfaces;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Utilities;
 using Texture = VoxelGame.Graphics.Objects.Texture;
 
@@ -43,10 +44,10 @@ public sealed class TextureList : IDisposable
     private readonly Dictionary<String, Int32> availableTextures = new();
 
     private readonly Client client;
-    private readonly PooledList<Image> images = new();
+    private readonly PooledList<Image> images = PooledList<Image>.Rent();
 
     private readonly Bag<Texture> textures;
-    private readonly PooledList<Int32> usage = new();
+    private readonly PooledList<Int32> usage = PooledList<Int32>.Rent();
 
     /// <summary>
     ///     Contains the indices of textures that were added since the last upload.

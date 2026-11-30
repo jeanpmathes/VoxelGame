@@ -1,4 +1,4 @@
-﻿// <copyright file="ChildPresenter.cs" company="VoxelGame">
+// <copyright file="ChildPresenter.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Internals;
 
@@ -30,18 +31,13 @@ namespace VoxelGame.GUI.Visuals;
 /// </summary>
 public class ChildPresenter : Visual
 {
-    private Control? visualizedChild;
+    private Observation<Control>? visualizedChild;
     private Visual? childVisualization;
-
-    /// <summary>
-    ///     Constructs a new instance of the <see cref="ChildPresenter" /> class.
-    /// </summary>
-    public ChildPresenter() {}
 
     /// <inheritdoc />
     public override void OnAttach()
     {
-        Control? templateOwner = TemplateOwner.GetValue();
+        Control? templateOwner = TemplateOwner;
         if (templateOwner == null) return;
 
         templateOwner.ChildAdded += OnTemplateOwnerChildAdded;
@@ -50,7 +46,7 @@ public class ChildPresenter : Visual
         Boolean isReparenting = childVisualization != null;
         if (isReparenting) return;
 
-        if (templateOwner.Children.Count.GetValue() == 0) return;
+        if (templateOwner.Children.Count == 0) return;
 
         Control child = templateOwner.Children[0];
         UpdateVisualization(child);
@@ -59,7 +55,7 @@ public class ChildPresenter : Visual
     /// <inheritdoc />
     public override void OnDetach(Boolean isReparenting)
     {
-        Control? templateOwner = TemplateOwner.GetValue();
+        Control? templateOwner = TemplateOwner;
         if (templateOwner == null) return;
 
         templateOwner.ChildAdded -= OnTemplateOwnerChildAdded;
@@ -73,7 +69,7 @@ public class ChildPresenter : Visual
     private void OnTemplateOwnerChildAdded(Object? sender, ChildAddedEventArgs e)
     {
         if (sender is not Control templateOwner) return;
-        if (templateOwner.Children.Count.GetValue() == 0) return;
+        if (templateOwner.Children.Count == 0) return;
 
         Control child = templateOwner.Children[0];
         UpdateVisualization(child);
@@ -83,7 +79,7 @@ public class ChildPresenter : Visual
     {
         if (sender is not Control templateOwner) return;
 
-        if (templateOwner.Children.Count.GetValue() > 0)
+        if (templateOwner.Children.Count > 0)
         {
             Control child = templateOwner.Children[0];
             UpdateVisualization(child);
@@ -96,7 +92,7 @@ public class ChildPresenter : Visual
 
     private void UpdateVisualization(Control? child)
     {
-        if (child == visualizedChild) return;
+        if (child == visualizedChild?.Target) return;
 
         RemoveVisualization();
 
@@ -107,32 +103,29 @@ public class ChildPresenter : Visual
 
     private void AddVisualization(Control child)
     {
-        visualizedChild = child;
         childVisualization = child.Visualize();
-
         AddChild(childVisualization);
 
-        visualizedChild.Visualization.ValueChanged += OnVisualizedChildVisualizationChanged;
+        visualizedChild = child.Observe(static c => c.Visualization, OnVisualizedChildVisualizationChanged);
     }
 
     private void RemoveVisualization()
     {
-        if (visualizedChild != null)
-            visualizedChild.Visualization.ValueChanged -= OnVisualizedChildVisualizationChanged;
-
+        visualizedChild?.Dispose();
         visualizedChild = null;
+
         if (childVisualization == null) return;
 
         RemoveChild(childVisualization);
         childVisualization = null;
     }
 
-    private void OnVisualizedChildVisualizationChanged(Object? sender, EventArgs e)
+    private void OnVisualizedChildVisualizationChanged(Visual? oldVisualization, Visual? newVisualization)
     {
         if (childVisualization != null)
             RemoveChild(childVisualization);
 
-        childVisualization = visualizedChild?.Visualization.GetValue();
+        childVisualization = newVisualization;
 
         if (childVisualization != null)
             AddChild(childVisualization);

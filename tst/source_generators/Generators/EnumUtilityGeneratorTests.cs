@@ -80,4 +80,21 @@ public class EnumUtilityGeneratorTests
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
     }
+
+    [Fact]
+    public void EnumUtilityGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        const String source = """
+                              namespace TestNamespace;
+
+                              public enum TestEnum
+                              {
+                                  A = 1,
+                                  B = 2,
+                                  C = 4
+                              }
+                              """;
+
+        TestTools.AssertCachedAfterUnrelatedEdit<EnumUtilityGenerator>(source);
+    }
 }

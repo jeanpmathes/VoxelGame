@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Internals;
 using VoxelGame.GUI.Controls.Templates;
@@ -53,5 +54,18 @@ public sealed class MockSingleChildControl : SingleChildControl<MockSingleChildC
     protected override ControlTemplate<MockSingleChildControl> CreateDefaultTemplate()
     {
         return ControlTemplate.Create<MockSingleChildControl>(_ => new MockVisual());
+    }
+}
+
+[Observable]
+public sealed partial class MockConstrainedControl : Control<MockConstrainedControl>
+{
+    public partial Boolean IsBlocked { get; set; }
+
+    protected override Enablement EnablementConstraint => IsBlocked ? GUI.Enablement.Disabled : GUI.Enablement.Enabled;
+
+    protected override ControlTemplate<MockConstrainedControl> CreateDefaultTemplate()
+    {
+        return ControlTemplate.Create<MockConstrainedControl>(static _ => new MockVisual());
     }
 }

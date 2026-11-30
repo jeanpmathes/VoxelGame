@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -30,7 +31,7 @@ namespace VoxelGame.SourceGenerators.Utilities;
 public static class SyntaxTools
 {
     /// <summary>
-    ///     Determine the namespace a node is contained in.
+    ///     Determines the namespace a node is contained in.
     /// </summary>
     /// <param name="node">The syntax node.</param>
     /// <returns>The namespace the type is contained in, or an empty string if it is in the global namespace.</returns>
@@ -54,7 +55,7 @@ public static class SyntaxTools
             if (namespaceParent.Parent is not NamespaceDeclarationSyntax parent)
                 break;
 
-            @namespace = $"{namespaceParent.Name}.{@namespace}";
+            @namespace = $"{parent.Name}.{@namespace}";
             namespaceParent = parent;
         }
 
@@ -62,34 +63,53 @@ public static class SyntaxTools
     }
 
     /// <summary>
-    ///     Get the containing type chain of a type declaration.
+    ///     Gets the containing type chain of a type declaration.
     ///     This does not include the passed type itself.
     /// </summary>
     /// <param name="node">The type declaration syntax node.</param>
     /// <param name="semanticModel">The semantic model to use for symbol information.</param>
-    /// <returns>The chain of containing type.</returns>
+    /// <returns>The chain of containing types.</returns>
     public static ContainingType? GetContainingType(TypeDeclarationSyntax node, SemanticModel semanticModel)
     {
-        return GetContainingType(node, first: null, semanticModel);
+        return WrapInContainingTypes(node, innermost: null, semanticModel);
     }
 
     /// <summary>
-    ///     Get the containing type chain of a member declaration.
+    ///     Gets the chain of a type declaration and the types that contain it.
+    /// </summary>
+    /// <param name="node">The type declaration syntax node.</param>
+    /// <param name="semanticModel">The semantic model to use for symbol information.</param>
+    /// <returns>
+    ///     The outermost type of the chain. Following <see cref="ContainingType.Child" /> leads to the type of the
+    ///     declaration.
+    /// </returns>
+    public static ContainingType GetTypeChain(TypeDeclarationSyntax node, SemanticModel semanticModel)
+    {
+        return WrapInContainingTypes(node, CreateContainingType(node, child: null, semanticModel), semanticModel);
+    }
+
+    /// <summary>
+    ///     Gets the containing type chain of a member declaration.
     /// </summary>
     /// <param name="node">The member declaration syntax node.</param>
     /// <param name="semanticModel">The semantic model to use for symbol information.</param>
-    /// <returns>The chain of containing type.</returns>
+    /// <returns>The chain of containing types.</returns>
     public static ContainingType? GetContainingType(MemberDeclarationSyntax node, SemanticModel semanticModel)
     {
-        return node.Parent is TypeDeclarationSyntax first ? GetContainingType(first, first, semanticModel) : null;
+        return node.Parent is TypeDeclarationSyntax parent ? GetTypeChain(parent, semanticModel) : null;
     }
 
-    private static ContainingType? GetContainingType(TypeDeclarationSyntax node, TypeDeclarationSyntax? first, SemanticModel semanticModel)
+    [return: NotNullIfNotNull(nameof(innermost))]
+    private static ContainingType? WrapInContainingTypes(TypeDeclarationSyntax node, ContainingType? innermost, SemanticModel semanticModel)
     {
         TypeDeclarationSyntax? parentSyntax = node.Parent as TypeDeclarationSyntax;
-        ContainingType? containingInfo = first != null ? CreateContainingType(first, child: null, semanticModel) : null;
+        ContainingType? containingInfo = innermost;
 
-        while (parentSyntax?.Kind() is SyntaxKind.ClassDeclaration or SyntaxKind.StructDeclaration or SyntaxKind.RecordDeclaration)
+        while (parentSyntax?.Kind() is SyntaxKind.ClassDeclaration
+               or SyntaxKind.StructDeclaration
+               or SyntaxKind.RecordDeclaration
+               or SyntaxKind.RecordStructDeclaration
+               or SyntaxKind.InterfaceDeclaration)
         {
             containingInfo = CreateContainingType(parentSyntax, containingInfo, semanticModel);
             parentSyntax = parentSyntax.Parent as TypeDeclarationSyntax;
@@ -100,9 +120,13 @@ public static class SyntaxTools
 
     private static ContainingType CreateContainingType(TypeDeclarationSyntax node, ContainingType? child, SemanticModel semanticModel)
     {
+        String keyword = node is RecordDeclarationSyntax {ClassOrStructKeyword.RawKind: (Int32) SyntaxKind.StructKeyword}
+            ? "record struct"
+            : node.Keyword.ValueText;
+
         return new ContainingType(
             SyntaxFacts.GetText(semanticModel.GetDeclaredSymbol(node)?.DeclaredAccessibility ?? Accessibility.NotApplicable),
-            node.Keyword.ValueText,
+            keyword,
             node.Identifier.ToString(),
             node.TypeParameterList?.ToString(),
             node.ConstraintClauses.ToString(),

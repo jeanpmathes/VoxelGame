@@ -29,14 +29,35 @@ namespace VoxelGame.Analyzers.Utilities;
 public static class AnalyzerTools
 {
     /// <summary>
-    ///     Check whether a type symbol is of a certain interface type or a type that implements that interface type.
+    ///     Gets the symbol of an attribute class in a compilation.
     /// </summary>
-    /// <param name="typeSymbol">The type symbol to check.</param>
-    /// <param name="interfaceDisplayName">The name of the interface to check against.</param>
-    /// <returns><see langword="true"/> if it matches, <see langword="false"/> if not</returns>
-    public static Boolean IsOrImplementsInterface(ITypeSymbol typeSymbol, String interfaceDisplayName)
+    /// <param name="compilation">The compilation.</param>
+    /// <typeparam name="TAttribute">The attribute class.</typeparam>
+    /// <returns>The symbol, or <see langword="null" /> if the compilation does not reference the attribute class.</returns>
+    public static INamedTypeSymbol? GetAttributeSymbol<TAttribute>(Compilation compilation) where TAttribute : Attribute
     {
-        return typeSymbol.OriginalDefinition.ToDisplayString() == interfaceDisplayName
-               || typeSymbol.AllInterfaces.Any(i => i.OriginalDefinition.ToDisplayString() == interfaceDisplayName);
+        return compilation.GetTypeByMetadataName(typeof(TAttribute).FullName ?? typeof(TAttribute).Name);
+    }
+
+    /// <summary>
+    ///     Gets the data of an attribute applied to a symbol.
+    /// </summary>
+    /// <param name="symbol">The symbol.</param>
+    /// <param name="attribute">The symbol of the attribute class.</param>
+    /// <returns>The data of the first application of the attribute, or <see langword="null" /> if the symbol does not have it.</returns>
+    public static AttributeData? GetAttribute(ISymbol symbol, INamedTypeSymbol attribute)
+    {
+        return symbol.GetAttributes().FirstOrDefault(data => SymbolEqualityComparer.Default.Equals(data.AttributeClass, attribute));
+    }
+
+    /// <summary>
+    ///     Checks whether an attribute is applied to a symbol.
+    /// </summary>
+    /// <param name="symbol">The symbol.</param>
+    /// <param name="attribute">The symbol of the attribute class.</param>
+    /// <returns><see langword="true" /> if the symbol has the attribute.</returns>
+    public static Boolean HasAttribute(ISymbol symbol, INamedTypeSymbol attribute)
+    {
+        return GetAttribute(symbol, attribute) != null;
     }
 }

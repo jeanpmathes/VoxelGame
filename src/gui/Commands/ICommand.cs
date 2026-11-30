@@ -1,4 +1,4 @@
-﻿// <copyright file="ICommand.cs" company="VoxelGame">
+// <copyright file="ICommand.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,7 +18,6 @@
 // <author>jeanpmathes</author>
 
 using System;
-using VoxelGame.GUI.Bindings;
 
 namespace VoxelGame.GUI.Commands;
 
@@ -29,12 +28,16 @@ namespace VoxelGame.GUI.Commands;
 public interface ICommand<in TArgument>
 {
     /// <summary>
-    ///     Whether the command can be executed.
+    ///     Determines whether the command can be executed.
     /// </summary>
-    public IValueSource<TArgument, Boolean> CanExecute { get; }
+    /// <param name="argument">The argument to pass to the command.</param>
+    /// <returns><see langword="true" /> if the command can be executed; otherwise, <see langword="false" />.</returns>
+    public Boolean CanExecute(TArgument argument);
 
     /// <summary>
-    ///     Execute the command.
+    ///     Executes the command.
     /// </summary>
+    /// <param name="argument">The argument to pass to the command.</param>
+    /// <returns>An execution handle representing the running or completed command.</returns>
     public ICommandExecution Execute(TArgument argument);
 }

@@ -1,4 +1,4 @@
-﻿// <copyright file="DemoHarness.cs" company="VoxelGame">
+// <copyright file="DemoHarness.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -20,7 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.Toolkit.Utilities;
 
@@ -29,14 +29,15 @@ namespace VoxelGame.Presentation.Demo;
 /// <summary>
 ///     Hosts all the different showcases.
 /// </summary>
-public class DemoHarness
+[Observable]
+public partial class DemoHarness
 {
     private readonly Showcase[] showcases;
 
     private Int32 currentShowcaseIndex;
 
     /// <summary>
-    ///     Create a new demo harness, which collects all available showcases.
+    ///     Creates a new demo harness, which collects all available showcases.
     /// </summary>
     public DemoHarness()
     {
@@ -46,20 +47,20 @@ public class DemoHarness
     /// <summary>
     ///     The currently calculated rendering cycle frequency.
     /// </summary>
-    public Slot<Double> RenderFrequency => field ??= new Slot<Double>(value: 0.0, this);
+    public partial Double RenderFrequency { get; set; }
 
     /// <summary>
     ///     The currently calculated update cycle frequency.
     /// </summary>
-    public Slot<Double> UpdateFrequency => field ??= new Slot<Double>(value: 0.0, this);
+    public partial Double UpdateFrequency { get; set; }
 
     /// <summary>
     ///     The currently selected showcase.
     /// </summary>
-    public Slot<Showcase?> CurrentShowcase => field ??= new Slot<Showcase?>(value: null, this);
+    public partial Showcase? CurrentShowcase { get; set; }
 
     /// <summary>
-    ///     Get the templates of all showcases.
+    ///     Gets the templates of all showcases.
     /// </summary>
     /// <returns>The templates of all showcases.</returns>
     public IEnumerable<ContentTemplate> GetShowcaseTemplates()
@@ -68,7 +69,7 @@ public class DemoHarness
     }
 
     /// <summary>
-    ///     Move <see cref="CurrentShowcase" /> to the next showcase.
+    ///     Moves <see cref="CurrentShowcase" /> to the next showcase.
     /// </summary>
     public void MoveToNextShowcase()
     {
@@ -79,11 +80,11 @@ public class DemoHarness
         if (currentShowcaseIndex >= showcases.Length)
             currentShowcaseIndex = 0;
 
-        CurrentShowcase.SetValue(showcases[currentShowcaseIndex]);
+        CurrentShowcase = showcases[currentShowcaseIndex];
     }
 
     /// <summary>
-    ///     Move <see cref="CurrentShowcase" /> to the previous showcase.
+    ///     Moves <see cref="CurrentShowcase" /> to the previous showcase.
     /// </summary>
     public void MoveToPreviousShowcase()
     {
@@ -94,11 +95,11 @@ public class DemoHarness
         if (currentShowcaseIndex < 0)
             currentShowcaseIndex = showcases.Length - 1;
 
-        CurrentShowcase.SetValue(showcases[currentShowcaseIndex]);
+        CurrentShowcase = showcases[currentShowcaseIndex];
     }
 
     /// <summary>
-    ///     Write and display a message.
+    ///     Writes and displays a message.
     /// </summary>
     /// <param name="message">The message to display.</param>
     public void Write(String message)

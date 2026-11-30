@@ -1,17 +1,17 @@
-﻿// <copyright file="Style.cs" company="VoxelGame">
+// <copyright file="Style.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
@@ -19,138 +19,23 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using VoxelGame.Core.Utilities.Resources;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
+using VoxelGame.Toolkit.Collections;
+using VoxelGame.Toolkit.Observable;
 
 namespace VoxelGame.GUI.Styles;
 
 /// <summary>
-///     Static helpers for styles.
+///     Base class of all styles.
 /// </summary>
-public static class Styling
-{
-    /// <summary>
-    ///     Create a style for a specific element type.
-    /// </summary>
-    /// <param name="name">The unique name of the created style.</param>
-    /// <param name="build">
-    ///     The action to build the style. The builder is passed as a parameter to the action and can be used
-    ///     to set properties for the style.
-    /// </param>
-    /// <typeparam name="T">The element type this style is for.</typeparam>
-    /// <returns>A new instance of the <see cref="Style{T}" /> class.</returns>
-    public static Style<T> Create<T>(String name, Action<IBuilder<T>> build) where T : IControl
-    {
-        Builder<T> builder = new(name);
-
-        build(builder);
-
-        return builder;
-    }
-
-    // todo: add two kinds of style inheritance - call them BasedOn, and BasedOnContext
-    // todo: first kind is using a directly given style which is just applied first
-    // todo: second kind is just setting a flag in the style, then on apply it is given the context, takes style for same type from context (or if that is the same style then from parent context) and uses that first, same on clear
-
-    /// <summary>
-    ///     The builder interface for styles. This is used to build styles in a fluent way.
-    /// </summary>
-    /// <typeparam name="TControl">The control type this style is for.</typeparam>
-    public interface IBuilder<out TControl> : ITriggerBuilder<TControl> where TControl : IControl
-    {
-        /// <summary>
-        ///     Set a property value for a style.
-        /// </summary>
-        /// <param name="property">The property the style should set.</param>
-        /// <param name="value">The value the style should set for the property.</param>
-        /// <typeparam name="TValue">The type of the property value.</typeparam>
-        /// <returns>The builder instance for chaining.</returns>
-        public IBuilder<TControl> Set<TValue>(Func<TControl, Property<TValue>> property, TValue value);
-
-        /// <summary>
-        ///     Set a property binding for a style.
-        /// </summary>
-        /// <param name="property">The property the style should set.</param>
-        /// <param name="binding">The binding the style should set for the property.</param>
-        /// <typeparam name="TValue">The type of the property value.</typeparam>
-        /// <returns>The builder instance for chaining.</returns>
-        public IBuilder<TControl> Set<TValue>(Func<TControl, Property<TValue>> property, Binding<TValue> binding);
-    }
-
-    /// <summary>
-    ///     Variant of <see cref="IBuilder{TControl}" /> which can only set triggers.
-    /// </summary>
-    /// <typeparam name="TControl">The control type this style is for.</typeparam>
-    public interface ITriggerBuilder<out TControl> where TControl : IControl
-    {
-        /// <summary>
-        ///     Set a trigger for a style. This creates a property setter which uses the passed value only if a condition is met.
-        ///     Otherwise, the previously applied value is used.
-        /// </summary>
-        /// <remarks>
-        ///     Triggers are always applied after all setters, no matter the order of declaration.
-        /// </remarks>
-        /// <param name="condition">The condition which determines whether the style value or the previously applied value is used.</param>
-        /// <param name="property">The property the style should set.</param>
-        /// <param name="value">The value the style should set for the property if the condition is met.</param>
-        /// <typeparam name="TValue">The type of the property value.</typeparam>
-        /// <returns>>The builder instance for chaining.</returns>
-        public ITriggerBuilder<TControl> Trigger<TValue>(Func<TControl, IValueSource<Boolean>> condition, Func<TControl, Property<TValue>> property, TValue value);
-    }
-
-    private class Builder<TControl>(String name) : IBuilder<TControl> where TControl : IControl
-    {
-        private readonly String name = name;
-
-        private readonly List<(Func<TControl, Property>, Object)> setters = [];
-        private readonly List<(Func<TControl, Property>, Func<TControl, Object>)> triggers = [];
-
-        /// <inheritdoc />
-        public IBuilder<TControl> Set<TValue>(Func<TControl, Property<TValue>> property, TValue value)
-        {
-            setters.Add((property, value)!);
-
-            return this;
-        }
-
-        /// <inheritdoc />
-        public IBuilder<TControl> Set<TValue>(Func<TControl, Property<TValue>> property, Binding<TValue> binding)
-        {
-            setters.Add((property, binding));
-
-            return this;
-        }
-
-        /// <inheritdoc />
-        public ITriggerBuilder<TControl> Trigger<TValue>(Func<TControl, IValueSource<Boolean>> condition, Func<TControl, Property<TValue>> property, TValue value)
-        {
-            triggers.Add((property, control =>
-            {
-                return Binding.To(condition(control)).Parametrize<TValue>((original, isConditionMet) => isConditionMet ? value : original);
-            }));
-
-            return this;
-        }
-
-        /// <summary>
-        ///     Convert a builder to a concrete <see cref="Style{T}" /> instance.
-        /// </summary>
-        /// <param name="builder">The builder containing style assignments.</param>
-        public static implicit operator Style<TControl>(Builder<TControl> builder)
-        {
-            return new Style<TControl>(builder.setters, builder.triggers, RID.Named<Style<TControl>>(builder.name));
-        }
-    }
-}
-
-/// <summary>
-///     Non-generic abstract base class for styles.
-/// </summary>
+/// <param name="identifier">The resource identifier of the style.</param>
 public abstract class Style(RID identifier) : IResource
 {
     /// <summary>
-    ///     Get the type of element this style is for.
+    ///     The element type targeted by this style.
     /// </summary>
     public abstract Type StyledType { get; }
 
@@ -186,90 +71,117 @@ public abstract class Style(RID identifier) : IResource
 }
 
 /// <summary>
-///     Interface for styles, allowing applying and clear styles from elements.
+///     A style for controls of type <typeparamref name="T" />, created with <see cref="Styling.Create{T}" />.
+///     Within this style, triggers take precedence over setters, and later setters or triggers over earlier ones. A
+///     setter of a style with higher precedence wins over a trigger of this style.
 /// </summary>
-/// <typeparam name="T">The element type this style is for.</typeparam>
-public interface IStyle<in T> : IResource where T : IControl
-{
-    /// <summary>
-    ///     Apply the style to an element.
-    /// </summary>
-    /// <param name="element">The element to apply the style to.</param>
-    public void Apply(T element);
-
-    /// <summary>
-    ///     Clear the style from an element.
-    /// </summary>
-    /// <param name="element">The element to clear the style from.</param>
-    public void Clear(T element);
-}
-
-/// <summary>
-///     A style for a specific element type.
-///     Styles can be used to set default values for properties of element.
-/// </summary>
-/// <typeparam name="T">The element type this style is for.</typeparam>
+/// <typeparam name="T">The type of the styled controls.</typeparam>
 public sealed class Style<T> : Style, IStyle<T> where T : IControl
 {
-    private readonly (Func<T, Property>, Object)[] setters;
-    private readonly (Func<T, Property>, Func<T, Object>)[] triggers;
+    /// <summary>
+    ///     The setters, then the triggers, each in the order they were added.
+    /// </summary>
+    private readonly StyleContribution<T>[] contributions;
 
     /// <summary>
-    ///     Creates a new instance of the <see cref="Style{T}" /> class.
+    ///     One <see cref="ContributionsByProperty" /> for each runtime type of the styled controls. The types need their
+    ///     own because a property of a generic control has a different identifier for each closed type.
     /// </summary>
-    /// <param name="setters">The setters of the style.</param>
-    /// <param name="triggers">The triggers of the style.</param>
-    /// <param name="identifier">The resource identifier of this style.</param>
-    public Style(List<(Func<T, Property>, Object)> setters, List<(Func<T, Property>, Func<T, Object>)> triggers, RID identifier) : base(identifier)
+    private readonly Dictionary<Type, ContributionsByProperty> contributionsByType = [];
+
+    internal Style(List<StyleContribution<T>> setters, List<StyleContribution<T>> triggers, RID identifier) : base(identifier)
     {
-        this.setters = setters.ToArray();
-        this.triggers = triggers.ToArray();
+        contributions = [.. setters, .. triggers];
     }
 
     /// <inheritdoc />
     public override Type StyledType => typeof(T);
 
-    /// <summary>
-    ///     Apply the style to an element.
-    /// </summary>
-    /// <param name="element">The element to apply the style to.</param>
-    public void Apply(T element)
+    /// <inheritdoc />
+    public void CollectStyledProperties(T element, PooledList<PropertyID> properties)
     {
-        foreach ((Func<T, Property> getProperty, Object value) in setters)
-        {
-            Property property = getProperty(element);
-            property.Style(value);
-        }
-
-        foreach ((Func<T, Property> getProperty, Func<T, Object> getValue) in triggers)
-        {
-            Property property = getProperty(element);
-            property.Style(getValue(element));
-        }
-    }
-
-    /// <summary>
-    ///     Clear the style from an element.
-    /// </summary>
-    /// <param name="element">The element to clear the style from.</param>
-    public void Clear(T element)
-    {
-        foreach ((Func<T, Property> getProperty, _) in setters)
-        {
-            Property property = getProperty(element);
-            property.ClearStyle();
-        }
-
-        foreach ((Func<T, Property> getProperty, _) in triggers)
-        {
-            Property property = getProperty(element);
-            property.ClearStyle();
-        }
+        properties.AddRange(GetContributionsByProperty(element).Properties.AsSpan());
     }
 
     /// <inheritdoc />
-    protected override void Dispose(Boolean disposing)
+    public Boolean TryGetValue<TValue>(T element, Property<TValue> property, [MaybeNullWhen(false)] out TValue value)
     {
-        // Nothing to dispose of.
+        ContributionsByProperty contributionsByProperty = GetContributionsByProperty(element);
+        Int32 index = contributionsByProperty.Properties.AsSpan().BinarySearch(property.ID);
+
+        if (index >= 0)
+            return TryGetValueOfLastActiveContribution(contributionsByProperty.Contributions[index], element, out value);
+
+        value = default;
+
+        return false;
     }
+
+    /// <summary>
+    ///     Gets the value of the last contribution whose condition holds. The conditions of the contributions before it
+    ///     are not evaluated, so they do not become dependencies of the property.
+    /// </summary>
+    private static Boolean TryGetValueOfLastActiveContribution<TValue>(StyleContribution<T>[] candidates, T element, [MaybeNullWhen(false)] out TValue value)
+    {
+        for (Int32 index = candidates.Length - 1; index >= 0; index--)
+        {
+            if (candidates[index] is StyleContribution<T, TValue> typed && typed.TryGetValue(element, out value))
+                return true;
+        }
+
+        value = default;
+
+        return false;
+    }
+
+    private ContributionsByProperty GetContributionsByProperty(T element)
+    {
+        Type type = element.GetType();
+
+        if (contributionsByType.TryGetValue(type, out ContributionsByProperty? existing))
+            return existing;
+
+        ContributionsByProperty created = BuildContributionsByProperty(element);
+        contributionsByType[type] = created;
+
+        return created;
+    }
+
+    private ContributionsByProperty BuildContributionsByProperty(T element)
+    {
+        SortedDictionary<PropertyID, List<StyleContribution<T>>> grouped = [];
+
+        foreach (StyleContribution<T> contribution in contributions)
+        {
+            PropertyID property = contribution.GetPropertyID(element);
+
+            if (!grouped.TryGetValue(property, out List<StyleContribution<T>>? list))
+            {
+                list = [];
+                grouped[property] = list;
+            }
+
+            list.Add(contribution);
+        }
+
+        PropertyID[] properties = new PropertyID[grouped.Count];
+        StyleContribution<T>[][] contributionsOfProperties = new StyleContribution<T>[grouped.Count][];
+        Int32 index = 0;
+
+        foreach ((PropertyID property, List<StyleContribution<T>> list) in grouped)
+        {
+            properties[index] = property;
+            contributionsOfProperties[index] = [.. list];
+            index += 1;
+        }
+
+        return new ContributionsByProperty(properties, contributionsOfProperties);
+    }
+
+    /// <summary>
+    ///     The contributions of a style for one runtime type of the styled controls, grouped by property.
+    /// </summary>
+    /// <param name="Properties">The properties the style contributes to, sorted by identifier.</param>
+    /// <param name="Contributions">For each property, its contributions in the order they were added.</param>
+    private sealed record ContributionsByProperty(PropertyID[] Properties, StyleContribution<T>[][] Contributions);
 }

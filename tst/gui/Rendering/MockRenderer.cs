@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using System.Collections.Generic;
 using VoxelGame.GUI.Drawing;
 using VoxelGame.GUI.Drawing.Brushes;
 using VoxelGame.GUI.Rendering;
@@ -28,25 +29,31 @@ namespace VoxelGame.GUI.Tests.Rendering;
 
 public class MockRenderer : Renderer
 {
+    public MockFormattedText? LastCreatedText { get; private set; }
+
+    public List<String> Calls { get; } = [];
+
     public override void Reset() {}
 
     public override void Submit() {}
 
-    public override void PushOffset(Point offset) {}
+    public override RenderScope Push(Point offset, Rectangle clip, Single opacity)
+    {
+        Calls.Add($"Push {offset} {clip} {opacity}");
 
-    public override void PopOffset() {}
+        return new RenderScope(this);
+    }
 
-    public override void PushClip(Rectangle rectangle) {}
-
-    public override void PopClip() {}
-
-    public override void PushOpacity(Single opacity) {}
-
-    public override void PopOpacity() {}
+    public override void Pop()
+    {
+        Calls.Add("Pop");
+    }
 
     public override IFormattedText CreateFormattedText(String text, TextFormat format)
     {
-        return new MockFormattedText();
+        LastCreatedText = new MockFormattedText(text);
+
+        return LastCreatedText;
     }
 
     public override void DrawFilledRectangle(Rectangle rectangle, Radius corners, Brush brush) {}

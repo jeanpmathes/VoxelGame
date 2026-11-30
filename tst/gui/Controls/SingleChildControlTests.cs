@@ -1,4 +1,4 @@
-﻿// <copyright file="SingleChildControlTests.cs" company="VoxelGame">
+// <copyright file="SingleChildControlTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -46,13 +46,13 @@ public class SingleChildControlTests
 
         Assert.Equal(child1, control.Child);
         Assert.Single(control.Children);
-        Assert.Equal(control, child1.Parent.GetValue());
+        Assert.Equal(control, child1.Parent);
 
         control.Child = child2;
 
         Assert.Equal(child2, control.Child);
         Assert.Single(control.Children);
-        Assert.Equal(control, child2.Parent.GetValue());
-        Assert.Null(child1.Parent.GetValue());
+        Assert.Equal(control, child2.Parent);
+        Assert.Null(child1.Parent);
     }
 }

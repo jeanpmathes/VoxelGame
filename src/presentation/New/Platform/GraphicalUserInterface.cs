@@ -1,4 +1,4 @@
-﻿// <copyright file="GraphicalUserInterface.cs" company="VoxelGame">
+// <copyright file="GraphicalUserInterface.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -21,6 +21,7 @@ using System;
 using OpenTK.Mathematics;
 using VoxelGame.Core.Utilities.Resources;
 using VoxelGame.Graphics.Core;
+using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Input;
 using VoxelGame.GUI.Themes;
@@ -31,7 +32,7 @@ using VoxelGame.Presentation.New.Platform.Input;
 namespace VoxelGame.Presentation.New.Platform;
 
 /// <summary>
-///     An active graphical user interface (GUI) that is rendered and process input.
+///     An active graphical user interface (GUI) that is rendered and processes input.
 ///     This class owns the UI trees and streamlines setup and usage.
 /// </summary>
 public sealed class GraphicalUserInterface : IResource
@@ -73,18 +74,18 @@ public sealed class GraphicalUserInterface : IResource
     }
 
     /// <summary>
-    ///     Create a new graphical user interface.
+    ///     Creates a new graphical user interface.
     /// </summary>
     /// <param name="client">The client that will display this GUI.</param>
     /// <param name="theme">The theme the GUI will use.</param>
-    /// <returns></returns>
+    /// <returns>The created graphical user interface.</returns>
     public static GraphicalUserInterface Create(Client client, Theme theme)
     {
         return new GraphicalUserInterface(client, theme);
     }
 
     /// <summary>
-    ///     Load the GUI, which must be done exactly once before using it.
+    ///     Loads the GUI, which must be done exactly once before using it.
     /// </summary>
     /// <param name="size">The initial screen size.</param>
     public void Load(Vector2i size)
@@ -92,13 +93,13 @@ public sealed class GraphicalUserInterface : IResource
         Renderer = new Renderer(client);
         Root = Canvas.Create(Renderer, theme);
 
-        inputSource.AddReceiver(new InputScaleWithCanvasAdapter(Root, new InputForwardToBindingAdapter(Root.Input)));
+        inputSource.AddReceiver(new InputScaleWithCanvasAdapter(Root, new InputForwardToBindingAdapter(Binding.Observe<Canvas, IInputReceiver?>(Root, static root => root.Input))));
 
         Root.SetRenderingSize(new Size(size.X, size.Y));
     }
 
     /// <summary>
-    ///     Render the GUI.
+    ///     Renders the GUI.
     /// </summary>
     public void Render()
     {
@@ -106,7 +107,7 @@ public sealed class GraphicalUserInterface : IResource
     }
 
     /// <summary>
-    ///     Inform the GUI that the screen has been resized.
+    ///     Informs the GUI that the screen has been resized.
     /// </summary>
     /// <param name="size">The new size of the screen.</param>
     public void Resize(Vector2i size)
@@ -117,6 +118,6 @@ public sealed class GraphicalUserInterface : IResource
     private void OnClientFocusChanged(Object? sender, FocusChangeEventArgs args)
     {
         if (!args.NewFocus)
-            Root?.Input.GetValue()?.HandlePointerFocusLost();
+            Root?.Input?.HandlePointerFocusLost();
     }
 }

@@ -20,10 +20,10 @@
 using System;
 using System.Collections.Generic;
 using JetBrains.Annotations;
-using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Internals;
 using VoxelGame.GUI.Tests.Utilities;
+using VoxelGame.Toolkit.Observable;
 using Xunit;
 
 namespace VoxelGame.GUI.Tests.Controls;
@@ -55,18 +55,18 @@ public class MultiChildControlTests
     }
 
     [Fact]
-    public void MultiChildControl_Add_ShouldSetParentOfChild()
+    public void MultiChildControl_Children_ShouldSetParentOfAddedChild()
     {
         MockMultiChildControl control = new();
         MockControl child = new();
 
         control.Children.Add(child);
 
-        Assert.Equal(control, child.Parent.GetValue());
+        Assert.Equal(control, child.Parent);
     }
 
     [Fact]
-    public void MultiChildControl_Clear_ShouldUnsetParentOfChild()
+    public void MultiChildControl_Children_ShouldUnsetParentOfRemovedChild()
     {
         MockMultiChildControl control = new();
         MockControl child = new();
@@ -74,12 +74,12 @@ public class MultiChildControlTests
         control.Children.Add(child);
         control.Children.Remove(child);
 
-        Assert.Null(child.Parent.GetValue());
+        Assert.Null(child.Parent);
         Assert.Empty(control.Children);
     }
 
     [Fact]
-    public void MultiChildControl_Add_ShouldRaiseChildAddedEvent()
+    public void MultiChildControl_Children_ShouldRaiseChildAddedEvent()
     {
         MockMultiChildControl control = new();
         MockControl child = new();
@@ -94,7 +94,7 @@ public class MultiChildControlTests
     }
 
     [Fact]
-    public void MultiChildControl_Remove_ShouldRaiseChildRemovedEvent()
+    public void MultiChildControl_Children_ShouldRaiseChildRemovedEvent()
     {
         MockMultiChildControl control = new();
         MockControl child = new();
@@ -110,7 +110,7 @@ public class MultiChildControlTests
     }
 
     [Fact]
-    public void MultiChildControl_Set_ShouldReplaceAllChildren()
+    public void MultiChildControl_Children_ShouldReplaceAllChildrenWhenAssigned()
     {
         MockMultiChildControl control = new();
         MockControl oldChild = new();
@@ -123,34 +123,34 @@ public class MultiChildControlTests
         Assert.Equal(expected: 2, control.Children.Count);
         Assert.Contains(newChild1, control.Children);
         Assert.Contains(newChild2, control.Children);
-        Assert.Null(oldChild.Parent.GetValue());
+        Assert.Null(oldChild.Parent);
     }
 
     [Fact]
-    public void MultiChildControl_Set_ShouldBindToAssignedListSlot()
+    public void MultiChildControl_Children_ShouldBindToAssignedObservableList()
     {
         MockMultiChildControl control = new();
 
         MockControl child1 = new();
         MockControl child2 = new();
 
-        ListSlot<Control> externalChildren = [child1];
+        ObservableList<Control> boundChildren = [child1];
 
-        control.Children = externalChildren;
-        externalChildren.Add(child2);
+        control.Children = boundChildren;
+        boundChildren.Add(child2);
 
         Assert.Equal(expected: 2, control.Children.Count);
         Assert.Contains(child1, control.Children);
         Assert.Contains(child2, control.Children);
 
-        externalChildren.Remove(child1);
+        boundChildren.Remove(child1);
 
         Assert.Single(control.Children);
         Assert.Contains(child2, control.Children);
     }
 
     [Fact]
-    public void MultiChildControl_Set_ShouldBeIgnoredWhenPassingCurrentList()
+    public void MultiChildControl_Children_ShouldIgnoreAssignmentOfCurrentList()
     {
         MockMultiChildControl control = new();
         MockControl child = new();
@@ -167,7 +167,7 @@ public class MultiChildControlTests
     }
 
     [Fact]
-    public void MultiChildControl_Set_ShouldCopyNormalListWithoutBindingToIt()
+    public void MultiChildControl_Children_ShouldCopyAssignedNormalListWithoutBindingToIt()
     {
         MockMultiChildControl control = new();
         MockControl child1 = new();
@@ -185,7 +185,7 @@ public class MultiChildControlTests
     }
 
     [Fact]
-    public void MultiChildControl_Add_ShouldReparentChildToNewParent()
+    public void MultiChildControl_Children_ShouldReparentChildAddedToNewParent()
     {
         MockMultiChildControl parent1 = new();
         MockMultiChildControl parent2 = new();
@@ -196,11 +196,11 @@ public class MultiChildControlTests
 
         Assert.Empty(parent1.Children);
         Assert.Single(parent2.Children);
-        Assert.Equal(parent2, child.Parent.GetValue());
+        Assert.Equal(parent2, child.Parent);
     }
 
     [Fact]
-    public void MultiChildControl_Add_ShouldNotHaveAnEffectWhenAddingChildToItsParent()
+    public void MultiChildControl_Children_ShouldNotHaveAnEffectWhenAddingChildToItsParent()
     {
         MockMultiChildControl control = new();
         MockControl child = new();
@@ -212,7 +212,7 @@ public class MultiChildControlTests
 
         control.Children.Add(child);
 
-        Assert.Equal(control, child.Parent.GetValue());
+        Assert.Equal(control, child.Parent);
         Assert.Equal(expected: 0, observer.InvocationCount);
     }
 
@@ -220,7 +220,7 @@ public class MultiChildControlTests
     public void MultiChildControl_ShouldThrowOnSortOfBoundList()
     {
         MockMultiChildControl control = new();
-        ListSlot<Control> list = [new MockControl(), new MockControl()];
+        ObservableList<Control> list = [new MockControl(), new MockControl()];
         control.Children = list;
 
         Assert.Throws<NotSupportedException>(() => list.Sort((_, _) => 0));
@@ -230,7 +230,7 @@ public class MultiChildControlTests
     public void MultiChildControl_ShouldThrowOnMoveInBoundList()
     {
         MockMultiChildControl control = new();
-        ListSlot<Control> list = [new MockControl(), new MockControl()];
+        ObservableList<Control> list = [new MockControl(), new MockControl()];
         control.Children = list;
 
         Assert.Throws<NotSupportedException>(() => list.Move(oldIndex: 0, newIndex: 1));
@@ -240,7 +240,7 @@ public class MultiChildControlTests
     public void MultiChildControl_ShouldThrowOnReplaceInBoundList()
     {
         MockMultiChildControl control = new();
-        ListSlot<Control> list = [new MockControl(), new MockControl()];
+        ObservableList<Control> list = [new MockControl(), new MockControl()];
         control.Children = list;
 
         Assert.Throws<NotSupportedException>(() => list[0] = new MockMultiChildControl());

@@ -19,9 +19,9 @@
 
 using System;
 using System.Collections.Generic;
-using VoxelGame.Core.Collections;
 using VoxelGame.Graphics.Input.Events;
 using VoxelGame.GUI.Input;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.Graphics.Input;
@@ -110,7 +110,7 @@ internal class InputHandlerRegistry
 
     private Registration? Dispatch<T>(T eventArgs, Func<IInputHandler, T, Boolean> handle)
     {
-        using PooledList<Registration> snapshot = new();
+        using PooledList<Registration> snapshot = PooledList<Registration>.Rent();
 
         foreach (InputHandlerLayer layer in layers)
             snapshot.AddRange(handlers[layer]);
@@ -126,7 +126,7 @@ internal class InputHandlerRegistry
 
     private void Broadcast<T>(T value, Action<IInputHandler, T> notify)
     {
-        using PooledList<Registration> snapshot = new();
+        using PooledList<Registration> snapshot = PooledList<Registration>.Rent();
 
         foreach (InputHandlerLayer layer in layers)
             snapshot.AddRange(handlers[layer]);

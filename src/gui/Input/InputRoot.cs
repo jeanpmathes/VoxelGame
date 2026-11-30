@@ -1,4 +1,4 @@
-﻿// <copyright file="InputRoot.cs" company="VoxelGame">
+// <copyright file="InputRoot.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -38,7 +38,7 @@ public sealed class InputRoot : IInputReceiver, IDisposable
     private Point lastPointerPosition;
 
     /// <summary>
-    ///     Creates a new <seealso cref="InputRoot" /> with the specified root visual.
+    ///     Creates a new <see cref="InputRoot" /> with the specified root visual.
     /// </summary>
     /// <param name="root">
     ///     The root visual of the visual tree. Input events will be hit-tested against this visual and its
@@ -123,7 +123,7 @@ public sealed class InputRoot : IInputReceiver, IDisposable
 
     private static Boolean CanReceiveInput(Visual visual)
     {
-        return visual.Enablement.GetValue().CanReceiveInput && visual.Visibility.GetValue().IsVisible;
+        return visual.Enablement.Value.CanReceiveInput && visual.Visibility.Value.IsVisible;
     }
 
     private Visual? GetKeyboardTarget()
@@ -278,7 +278,7 @@ public sealed class InputRoot : IInputReceiver, IDisposable
 
     private static Boolean CanMoveFocusTo(Visual visual)
     {
-        return Focus.CanFocus(visual) && visual.IsNavigable.GetValue();
+        return Focus.CanFocus(visual) && visual.IsNavigable.Value;
     }
 
     #region EVENTS
@@ -340,8 +340,8 @@ public sealed class InputRoot : IInputReceiver, IDisposable
     }
 
     /// <summary>
-    ///     Call when pointer interaction with the visual tree is interrupted by the client losing focus.
-    ///     The captured pointer target is released while keyboard focus is preserved.
+    ///     Releases the captured pointer target when pointer interaction with the visual tree is interrupted by the client
+    ///     losing focus, while preserving keyboard focus.
     /// </summary>
     public void HandlePointerFocusLost()
     {

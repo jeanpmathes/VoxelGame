@@ -1,4 +1,4 @@
-﻿// <copyright file="BorderShowcase.cs" company="VoxelGame">
+// <copyright file="BorderShowcase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -38,36 +38,36 @@ internal class BorderShowcase : Showcase
                 {
                     new Border
                     {
-                        Margin = {Value = Thickness.One},
-                        Child = new Text {Content = {Value = "Normal"}}
+                        Margin = Thickness.One,
+                        Child = new Text {Content = "Normal"}
                     },
                     new Border
                     {
-                        Margin = {Value = Thickness.One},
-                        BorderRadius = {Value = Radius.Zero},
-                        BorderWidth = {Value = new Width(20.0f)},
-                        Child = new Text {Content = {Value = "Sharp & Thick"}}
+                        Margin = Thickness.One,
+                        BorderRadius = Radius.Zero,
+                        BorderWidth = new Width(20.0f),
+                        Child = new Text {Content = "Sharp & Thick"}
                     },
                     new Border
                     {
-                        Margin = {Value = Thickness.One},
-                        BorderStrokeStyle = {Value = StrokeStyle.Dashed},
-                        BorderWidth = {Value = new Width(5.0f)},
-                        Child = new Text {Content = {Value = "Dashed"}}
+                        Margin = Thickness.One,
+                        BorderStrokeStyle = StrokeStyle.Dashed,
+                        BorderWidth = new Width(5.0f),
+                        Child = new Text {Content = "Dashed"}
                     },
                     new Border
                     {
-                        Margin = {Value = Thickness.One},
-                        BorderStrokeStyle = {Value = StrokeStyle.Squared},
-                        BorderWidth = {Value = new Width(5.0f)},
-                        Child = new Text {Content = {Value = "Squared"}}
+                        Margin = Thickness.One,
+                        BorderStrokeStyle = StrokeStyle.Squared,
+                        BorderWidth = new Width(5.0f),
+                        Child = new Text {Content = "Squared"}
                     },
                     new Border
                     {
-                        Margin = {Value = Thickness.One},
-                        BorderStrokeStyle = {Value = StrokeStyle.Dotted},
-                        BorderWidth = {Value = new Width(5.0f)},
-                        Child = new Text {Content = {Value = "Dotted"}}
+                        Margin = Thickness.One,
+                        BorderStrokeStyle = StrokeStyle.Dotted,
+                        BorderWidth = new Width(5.0f),
+                        Child = new Text {Content = "Dotted"}
                     }
                 }
             });

@@ -1,4 +1,4 @@
-﻿// <copyright file="LateInitializationGenerator.cs" company="VoxelGame">
+// <copyright file="LateInitializationGenerator.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -39,10 +39,10 @@ public sealed class LateInitializationGenerator : IIncrementalGenerator
     {
         String attributeName = typeof(LateInitializationAttribute).FullName ?? nameof(LateInitializationAttribute);
 
-        IncrementalValuesProvider<PropertyModel?> models = context.SyntaxProvider.ForAttributeWithMetadataName(attributeName,
+        IncrementalValuesProvider<PropertyModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(attributeName,
                 static (s, _) => IsSyntaxTargetForGeneration(s),
                 static (ctx, _) => GetSemanticTargetForGeneration(ctx))
-            .Where(static m => m is not null);
+            .WhereNotNull();
 
         context.RegisterSourceOutput(models,
             static (spc, source) => Execute(source, spc));
@@ -63,9 +63,6 @@ public sealed class LateInitializationGenerator : IIncrementalGenerator
         if (ModelExtensions.GetDeclaredSymbol(semanticModel, declarationSyntax) is not IPropertySymbol propertySymbol)
             return null;
 
-        if (!declarationSyntax.Modifiers.Any(SyntaxKind.PartialKeyword))
-            return null;
-
         ContainingType? containingType = SyntaxTools.GetContainingType(declarationSyntax, semanticModel);
         String @namespace = SyntaxTools.GetNamespace(declarationSyntax);
         String declaringType = propertySymbol.ContainingType.ToDisplayString(SourceCodeTools.SymbolDisplayFormat);
@@ -81,10 +78,8 @@ public sealed class LateInitializationGenerator : IIncrementalGenerator
         return new PropertyModel(containingType, declaringType, @namespace, accessibility, type, name, isStatic, getAccessibility, setAccessibility);
     }
 
-    private static void Execute(PropertyModel? model, SourceProductionContext context)
+    private static void Execute(PropertyModel value, SourceProductionContext context)
     {
-        if (model is not {} value) return;
-
         String result = GenerateSource(value);
 
         context.AddSource($"{NameTools.SanitizeForIO(value.DeclaringType)}_{NameTools.SanitizeForIO(value.Name)}_LateInitialization.g.cs", SourceText.From(result, Encoding.UTF8));
@@ -92,9 +87,9 @@ public sealed class LateInitializationGenerator : IIncrementalGenerator
 
     private static String GenerateSource(PropertyModel model)
     {
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<LateInitializationGenerator>().AppendNamespace(model.Namespace);
+        builder.AppendPreamble<LateInitializationGenerator>().AppendNamespace(model.Namespace);
 
         String backingFieldName = $"@__{NameTools.ConvertPascalCaseToCamelCase(model.Name)}";
 
@@ -103,32 +98,32 @@ public sealed class LateInitializationGenerator : IIncrementalGenerator
         String getAccessibility = model.GetAccessibility != model.Accessibility ? $"{model.GetAccessibility} " : "";
         String setAccessibility = model.SetAccessibility != model.Accessibility ? $"{model.SetAccessibility} " : "";
 
-        sb.AppendNestedClass(model.ContainingType,
-            (c, i) =>
+        builder.AppendNestedClass(model.ContainingType,
+            (content, indent) =>
             {
-                c.Append($$"""
-                           {{i}}private {{staticModifier}}{{model.Type}}? {{backingFieldName}};
+                content.Append($$"""
+                                 {{indent}}private {{staticModifier}}{{model.Type}}? {{backingFieldName}};
 
-                           {{i}}{{model.Accessibility}} {{staticModifier}}partial {{model.Type}} {{model.Name}}
-                           {{i}}{
-                           {{i}}    {{getAccessibility}}get => {{backingFieldName}} 
-                           {{i}}        ?? throw new global::System.InvalidOperationException($"Property '{nameof({{model.Name}})}' is used before being initialized.");
+                                 {{indent}}{{model.Accessibility}} {{staticModifier}}partial {{model.Type}} {{model.Name}}
+                                 {{indent}}{
+                                 {{indent}}    {{getAccessibility}}get => {{backingFieldName}}
+                                 {{indent}}        ?? throw new global::System.InvalidOperationException($"Property '{nameof({{model.Name}})}' is used before being initialized.");
 
-                           {{i}}    {{setAccessibility}}set
-                           {{i}}    {
-                           {{i}}        if ({{backingFieldName}} is not null)
-                           {{i}}            throw new global::System.InvalidOperationException($"Property '{nameof({{model.Name}})}' is already initialized.");
+                                 {{indent}}    {{setAccessibility}}set
+                                 {{indent}}    {
+                                 {{indent}}        if ({{backingFieldName}} is not null)
+                                 {{indent}}            throw new global::System.InvalidOperationException($"Property '{nameof({{model.Name}})}' is already initialized.");
 
-                           {{i}}        {{backingFieldName}} = value;
-                           {{i}}     }
-                           {{i}}} 
-                           """);
+                                 {{indent}}        {{backingFieldName}} = value;
+                                 {{indent}}    }
+                                 {{indent}}}
+                                 """);
             });
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
-    private record struct PropertyModel(
+    private readonly record struct PropertyModel(
         ContainingType? ContainingType,
         String DeclaringType,
         String Namespace,

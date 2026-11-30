@@ -1,4 +1,4 @@
-﻿// <copyright file="ControlTests.cs" company="VoxelGame">
+// <copyright file="ControlTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -17,10 +17,12 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
 using JetBrains.Annotations;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Styles;
+using VoxelGame.GUI.Tests.Bindings;
 using VoxelGame.GUI.Tests.Input;
 using VoxelGame.GUI.Tests.Rendering;
 using VoxelGame.GUI.Tests.Utilities;
@@ -35,38 +37,143 @@ namespace VoxelGame.GUI.Tests.Controls;
 public class ControlTests
 {
     [Fact]
-    public void Control_ShouldApplyStyleWhenControlGetsVisualized()
+    public void Control_ShouldApplyContextStyleWhenVisualized()
     {
         ThemeBuilder builder = new();
-        builder.AddStyle<Border>("", s => s.Set(c => c.MinimumWidth, value: 25f));
+        builder.AddStyle<Border>("", s => s.Set(static c => c.MinimumWidth, value: 25f));
 
         using Canvas canvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
         Border border = new();
 
         canvas.Child = border;
 
-        Assert.Equal(expected: 25f, border.MinimumWidth.GetValue());
+        Assert.Equal(expected: 25f, border.MinimumWidth.Value);
     }
 
     [Fact]
-    public void Control_ShouldApplyLocalStyleAfterContextStyle()
+    public void Control_Style_ShouldApplyLocalStyleAfterContextStyle()
     {
         ThemeBuilder builder = new();
-        builder.AddStyle<Border>("", s => s.Set(c => c.MinimumWidth, value: 50f));
+        builder.AddStyle<Border>("", s => s.Set(static c => c.MinimumWidth, value: 50f));
 
         using Canvas canvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
 
         Border border = new()
         {
-            Style =
-            {
-                Value = Styling.Create<Border>("", s => s.Set(c => c.MinimumWidth, value: 10f))
-            }
+            Style = Styling.Create<Border>("", s => s.Set(static c => c.MinimumWidth, value: 10f))
         };
 
         canvas.Child = border;
 
-        Assert.Equal(expected: 10f, border.MinimumWidth.GetValue());
+        Assert.Equal(expected: 10f, border.MinimumWidth.Value);
+    }
+
+    [Fact]
+    public void Control_Style_ShouldPreferSetterOfLocalStyleOverTriggerOfContextStyle()
+    {
+        ThemeBuilder builder = new();
+        builder.AddStyle<Border>("", s => s.Trigger(static _ => true, static c => c.MinimumWidth, value: 50f));
+
+        using Canvas canvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
+
+        Border border = new()
+        {
+            Style = Styling.Create<Border>("", s => s.Set(static c => c.MinimumWidth, value: 10f))
+        };
+
+        canvas.Child = border;
+
+        Assert.Equal(expected: 10f, border.MinimumWidth.Value);
+    }
+
+    [Fact]
+    public void Control_ShouldGiveStyleOfDerivedTypePrecedenceOverStyleOfBaseType()
+    {
+        ThemeBuilder builder = new();
+        builder.AddStyle<Border>("", s => s.Set(static c => c.MinimumWidth, value: 50f));
+        builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 25f));
+
+        using Canvas canvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
+        Border border = new();
+
+        canvas.Child = border;
+
+        Assert.Equal(expected: 50f, border.MinimumWidth.Value);
+    }
+
+    [Fact]
+    public void Control_ShouldApplyStyleOfNewContextWhenMovedToOtherCanvas()
+    {
+        ThemeBuilder firstBuilder = new();
+        firstBuilder.AddStyle<Border>("", s => s.Set(static c => c.MinimumWidth, value: 25f));
+
+        ThemeBuilder secondBuilder = new();
+        secondBuilder.AddStyle<Border>("", s => s.Set(static c => c.MinimumWidth, value: 50f));
+
+        using Canvas first = Canvas.Create(new MockRenderer(), firstBuilder.BuildTheme());
+        using Canvas second = Canvas.Create(new MockRenderer(), secondBuilder.BuildTheme());
+
+        Border border = new();
+
+        first.Child = border;
+        first.Child = null;
+        second.Child = border;
+
+        Assert.Equal(expected: 50f, border.MinimumWidth.Value);
+    }
+
+    [Fact]
+    public void Control_Style_ShouldCallChangeHandlerWhenStyleIsReplaced()
+    {
+        Style<MockPropertyControl> first = Styling.Create<MockPropertyControl>("first", static s => s.Set(static c => c.Number, value: 1));
+        Style<MockPropertyControl> second = Styling.Create<MockPropertyControl>("second", static s => s.Set(static c => c.Number, value: 2));
+
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+        MockPropertyControl control = new() {Style = first};
+
+        canvas.Child = control;
+
+        control.Style = second;
+
+        Assert.Equal(expected: 2, control.Number.Value);
+        Assert.Equal([(1, 2)], control.NumberChanges);
+    }
+
+    [Fact]
+    public void Control_Style_ShouldCallChangeHandlerWhenReplacedStyleWasOnlyStyleOfProperty()
+    {
+        Style<MockPropertyControl> first = Styling.Create<MockPropertyControl>("first", static s => s.Set(static c => c.Number, value: 1));
+        Style<MockPropertyControl> second = Styling.Create<MockPropertyControl>("second", static s => s.Set(static c => c.Clamped, value: 1));
+
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+        MockPropertyControl control = new() {Style = first};
+
+        canvas.Child = control;
+
+        control.Style = second;
+
+        Assert.Equal(expected: 0, control.Number.Value);
+        Assert.Equal([(1, 0)], control.NumberChanges);
+    }
+
+    [Fact]
+    public void Control_ShouldApplyInterfaceStyleToEachClosedTypeOfGenericControl()
+    {
+        ThemeBuilder builder = new();
+        builder.AddStyle<IButton>("", s => s.Set(static c => c.BorderWidth, new Width(3f)));
+
+        using Canvas canvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
+
+        Button<String> first = new();
+        Button<Object> second = new();
+
+        canvas.Child = first;
+
+        Assert.Equal(new Width(3f), first.BorderWidth.Value);
+
+        canvas.Child = second;
+
+        Assert.Equal(new Width(3f), second.BorderWidth.Value);
     }
 
     [Fact]
@@ -79,7 +186,7 @@ public class ControlTests
         EventObserver listener1 = new();
         EventObserver listener2 = new();
 
-        control.Template.Value = ControlTemplate.Create<MockControl>(_ =>
+        control.Template = ControlTemplate.Create<MockControl>(_ =>
         {
             listener1.OnAction();
             return new MockVisual();
@@ -87,7 +194,7 @@ public class ControlTests
 
         canvas.Child = control;
 
-        control.Template.Value = ControlTemplate.Create<MockControl>(_ =>
+        control.Template = ControlTemplate.Create<MockControl>(_ =>
         {
             listener2.OnAction();
             return new MockVisual();
@@ -105,9 +212,9 @@ public class ControlTests
         MockControl child = new();
         canvas.Child = child;
 
-        canvas.Visibility.Value = Visibility.Hidden;
+        canvas.Visibility = Visibility.Hidden;
 
-        Assert.Equal(Visibility.Hidden, child.Visibility.GetValue());
+        Assert.Equal(Visibility.Hidden, child.Visibility.Value);
     }
 
     [Fact]
@@ -121,10 +228,64 @@ public class ControlTests
 
         canvas.MovePointerTo(control);
 
-        Assert.True(control.IsHovered.GetValue());
+        Assert.True(control.IsHovered);
 
         canvas.MovePointerTo(new Point(X: -10f, Y: -10f));
 
-        Assert.False(control.IsHovered.GetValue());
+        Assert.False(control.IsHovered);
+    }
+
+    [Fact]
+    public void Control_Enablement_ShouldUpdateWhenValueReadByConstraintChanges()
+    {
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+        MockConstrainedControl control = new();
+        canvas.Child = control;
+
+        Assert.Equal(Enablement.Enabled, control.Enablement.Value);
+
+        control.IsBlocked = true;
+
+        Assert.Equal(Enablement.Disabled, control.Enablement.Value);
+
+        control.IsBlocked = false;
+
+        Assert.Equal(Enablement.Enabled, control.Enablement.Value);
+    }
+
+    [Fact]
+    public void Control_Enablement_ShouldApplyConstraintWhenLocalValueIsSet()
+    {
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+        MockConstrainedControl control = new() {IsBlocked = true};
+        canvas.Child = control;
+
+        control.Enablement = Enablement.Enabled;
+
+        Assert.Equal(Enablement.Disabled, control.Enablement.Value);
+    }
+
+    [Fact]
+    public void Control_Enablement_ShouldNotBeMoreEnabledThanParent()
+    {
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+        MockSingleChildControl parent = new();
+        MockControl child = new();
+        parent.Child = child;
+        canvas.Child = parent;
+
+        parent.Enablement = Enablement.Disabled;
+        child.Enablement = Enablement.Enabled;
+
+        Assert.Equal(Enablement.Disabled, child.Enablement.Value);
+    }
+
+    [Fact]
+    public void Control_Template_ShouldShareDefaultTemplateBetweenControlsOfSameType()
+    {
+        MockControl first = new();
+        MockControl second = new();
+
+        Assert.Same(first.Template.Value, second.Template.Value);
     }
 }

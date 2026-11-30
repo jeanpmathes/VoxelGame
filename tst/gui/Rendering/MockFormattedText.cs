@@ -24,9 +24,16 @@ using VoxelGame.GUI.Utilities;
 
 namespace VoxelGame.GUI.Tests.Rendering;
 
-public sealed class MockFormattedText : IFormattedText
+public sealed class MockFormattedText(String text) : IFormattedText
 {
-    public void SetContent(String content) {}
+    public Boolean IsDisposed { get; private set; }
+
+    public String Content { get; private set; } = text;
+
+    public void SetContent(String content)
+    {
+        Content = content;
+    }
 
     public void SetFormat(TextFormat format) {}
 
@@ -37,5 +44,8 @@ public sealed class MockFormattedText : IFormattedText
 
     public void Draw(Rectangle rectangle, Brush brush) {}
 
-    public void Dispose() {}
+    public void Dispose()
+    {
+        IsDisposed = true;
+    }
 }

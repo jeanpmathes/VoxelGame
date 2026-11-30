@@ -1,17 +1,17 @@
-﻿// <copyright file="DemoWindow.cs" company="VoxelGame">
+// <copyright file="DemoWindow.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-//      
+// 
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-//     
+// 
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-//     
+// 
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
@@ -64,8 +64,8 @@ internal class DemoWindow : Client
 
         gui.Root?.Child = new ContentControl<DemoHarness>
         {
-            Content = {Value = harness},
-            ContentTemplate = {Value = ContentTemplate.Create<DemoHarness>(nameof(DemoHarnessView), DemoHarnessView.Create)}
+            Content = harness,
+            ContentTemplate = ContentTemplate.Create<DemoHarness>(nameof(DemoHarnessView), DemoHarnessView.Create)
         };
 
         gui.Root?.SetDebugOutlines(false);
@@ -74,13 +74,13 @@ internal class DemoWindow : Client
     protected override void OnInputUpdate(Delta delta, Timer? timer)
     {
         updateTimes.Write(delta.RealTime);
-        harness.UpdateFrequency.SetValue(1 / updateTimes.Average);
+        harness.UpdateFrequency = 1 / updateTimes.Average;
     }
 
     protected override void OnRenderUpdate(Delta delta, Timer? timer)
     {
         renderTimes.Write(delta.RealTime);
-        harness.RenderFrequency.SetValue(1 / renderTimes.Average);
+        harness.RenderFrequency = 1 / renderTimes.Average;
 
         gui.Render();
     }

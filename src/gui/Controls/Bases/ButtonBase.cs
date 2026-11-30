@@ -1,23 +1,24 @@
-﻿// <copyright file="ButtonBase.cs" company="VoxelGame">
+// <copyright file="ButtonBase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
 // <author>jeanpmathes</author>
 
 using System;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Commands;
 using VoxelGame.GUI.Input;
@@ -29,45 +30,31 @@ namespace VoxelGame.GUI.Controls.Bases;
 /// </summary>
 /// <typeparam name="TContent">The type of the content displayed on the button.</typeparam>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
-public abstract class ButtonBase<TContent, TControl> : ContentControlBase<TContent, TControl> where TContent : class where TControl : ButtonBase<TContent, TControl>
+[GeneratePropertyAccessors]
+[Observable]
+public abstract partial class ButtonBase<TContent, TControl> : ContentControlBase<TContent, TControl>
+    where TContent : class
+    where TControl : ButtonBase<TContent, TControl>
 {
-    private readonly Slot<Boolean> isPressed;
-
-    private ICommandExecution? currentExecution;
+    private Observation<ICommandExecution>? currentExecution;
 
     /// <summary>
     ///     Creates a new instance of the <see cref="ButtonBase{TContent, TControl}" /> class.
     /// </summary>
-    protected ButtonBase()
-    {
-        isPressed = new Slot<Boolean>(value: false, this);
+    protected ButtonBase() {}
 
-        Command = Property.Create(this, default(ICommand<TContent>?));
-
-        AddEnablementConstraint(Binding.To(Command)
-            .Select(command => command?.CanExecute, defaultValue: false)
-            .ApplyOr(Content, defaultOutput: false)
-            .Compute(Enablements.FromBoolean));
-
-        Content.ValueChanged += OnContentChanged;
-    }
-
-    #region PROPERTIES
-
-    /// <summary>
-    ///     The command to execute when the button is clicked.
-    /// </summary>
-    public Property<ICommand<TContent>?> Command { get; }
-
-    #endregion PROPERTIES
+    /// <inheritdoc />
+    protected override Enablement EnablementConstraint =>
+        Command.Value is {} command && Content.Value is {} content && command.CanExecute(content)
+            ? GUI.Enablement.Enabled
+            : GUI.Enablement.Disabled;
 
     /// <summary>
     ///     Whether the button is currently pressed.
-    ///     The button will be considered pressed
     /// </summary>
-    public ReadOnlySlot<Boolean> IsPressed => isPressed;
+    public partial Boolean IsPressed { get; private set; }
 
-    private Boolean IsExecuting => currentExecution != null && currentExecution.Status.GetValue() == Status.Running;
+    private Boolean IsExecuting => currentExecution?.Target is {Status: Status.Running};
 
     /// <inheritdoc />
     public override void OnInput(InputEvent inputEvent)
@@ -76,7 +63,7 @@ public abstract class ButtonBase<TContent, TControl> : ContentControlBase<TConte
         {
             case PointerButtonEvent {Button: PointerButton.Left, IsDown: true} when !IsExecuting:
             {
-                isPressed.SetValue(true);
+                IsPressed = true;
 
                 Context.PointerFocus.Set(this);
 
@@ -85,7 +72,7 @@ public abstract class ButtonBase<TContent, TControl> : ContentControlBase<TConte
 
             case KeyEvent {Key: Key.Enter, IsDown: true} when !IsExecuting:
             {
-                isPressed.SetValue(true);
+                IsPressed = true;
 
                 ExecuteCommand();
 
@@ -94,7 +81,7 @@ public abstract class ButtonBase<TContent, TControl> : ContentControlBase<TConte
 
             case PointerButtonEvent {Button: PointerButton.Left, IsDown: false} pointerButtonEvent:
             {
-                if (isPressed.GetValue())
+                if (IsPressed)
                 {
                     Boolean executing = false;
 
@@ -104,7 +91,7 @@ public abstract class ButtonBase<TContent, TControl> : ContentControlBase<TConte
                     }
 
                     if (!executing)
-                        isPressed.SetValue(false);
+                        IsPressed = false;
                 }
 
                 Context.PointerFocus.Unset(this);
@@ -123,36 +110,57 @@ public abstract class ButtonBase<TContent, TControl> : ContentControlBase<TConte
     {
         if (IsExecuting) return true;
 
-        if (Content.GetValue() is not {} content) return false;
+        if (Content.Value is not {} content) return false;
 
-        currentExecution = Command.GetValue()?.Execute(content);
+        ICommandExecution? execution = Command.Value?.Execute(content);
 
-        if (currentExecution == null) return false;
+        if (execution == null) return false;
 
-        currentExecution.Status.ValueChanged += OnCurrentExecutionStatusChanged;
+        currentExecution = execution.Observe(static e => e.Status, OnCurrentExecutionStatusChanged);
 
         // Execution might have already completed, e.g. when the command completes synchronously.
-        if (currentExecution.Status.GetValue() != Status.Running)
-        {
-            OnCurrentExecutionStatusChanged(currentExecution.Status, EventArgs.Empty);
-        }
+        if (execution.Status != Status.Running)
+            EndCurrentExecution();
 
         return true;
     }
 
-    private void OnCurrentExecutionStatusChanged(Object? sender, EventArgs e)
+    private void OnCurrentExecutionStatusChanged(Status oldStatus, Status newStatus)
     {
-        if (currentExecution == null || currentExecution.Status.GetValue() == Status.Running) return;
+        if (newStatus != Status.Running)
+            EndCurrentExecution();
+    }
 
-        isPressed.SetValue(false);
+    private void EndCurrentExecution()
+    {
+        if (currentExecution == null) return;
 
-        currentExecution.Status.ValueChanged -= OnCurrentExecutionStatusChanged;
+        IsPressed = false;
+
+        ICommandExecution execution = currentExecution.Target;
         currentExecution.Dispose();
         currentExecution = null;
+        execution.Dispose();
     }
 
-    private void OnContentChanged(Object? sender, EventArgs e)
+    #region PROPERTIES
+
+    /// <summary>
+    ///     The command to execute when the button is clicked.
+    /// </summary>
+    protected static readonly Property<ICommand<TContent>?, ButtonBase<TContent, TControl>> CommandProperty =
+        Property.Declare<ICommand<TContent>?, ButtonBase<TContent, TControl>>(
+            nameof(Command),
+            (ICommand<TContent>?) null);
+
+    static ButtonBase()
     {
-        if (!IsExecuting) isPressed.SetValue(false);
+        ContentProperty.AddChangeCallback<ButtonBase<TContent, TControl>>(static (self, _, _) =>
+        {
+            if (!self.IsExecuting)
+                self.IsPressed = false;
+        });
     }
+
+    #endregion PROPERTIES
 }

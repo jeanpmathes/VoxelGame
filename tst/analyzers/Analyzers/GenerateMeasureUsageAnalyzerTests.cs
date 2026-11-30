@@ -68,9 +68,9 @@ public class GenerateMeasureUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(GenerateMeasureUsageAnalyzer.DiagnosticID)
+                Verifier.Diagnostic(GenerateMeasureUsageAnalyzer.NotStaticRule)
                     .WithLocation(line: 13, column: 48)
-                    .WithArguments("Meter", GenerateMeasureUsageAnalyzer.ReasonNotStatic)
+                    .WithArguments("Meter")
             }
         }.RunAsync();
     }
@@ -105,9 +105,9 @@ public class GenerateMeasureUsageAnalyzerTests
 
             ExpectedDiagnostics =
             {
-                Verifier.Diagnostic(GenerateMeasureUsageAnalyzer.DiagnosticID)
+                Verifier.Diagnostic(GenerateMeasureUsageAnalyzer.WrongTypeRule)
                     .WithLocation(line: 8, column: 25)
-                    .WithArguments("Meter", GenerateMeasureUsageAnalyzer.ReasonWrongType)
+                    .WithArguments("Meter")
             }
         }.RunAsync();
     }

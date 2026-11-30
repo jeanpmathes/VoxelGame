@@ -1,207 +1,318 @@
-﻿// <copyright file="BindingTests.cs" company="VoxelGame">
+// <copyright file="BindingTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
 // <author>jeanpmathes</author>
 
 using System;
+using System.Collections.Generic;
 using JetBrains.Annotations;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
-using VoxelGame.GUI.Tests.Utilities;
+using VoxelGame.Toolkit.Observable;
 using Xunit;
 
 namespace VoxelGame.GUI.Tests.Bindings;
 
 [TestSubject(typeof(Binding))]
-public class BindingTests
+public partial class BindingTests
 {
-    private readonly EventObserver observer = new();
-
-    private readonly Slot<Int32> source1;
-    private readonly Slot<Int32> source2;
-    private readonly Slot<Int32> source3;
-
-    public BindingTests()
-    {
-        source1 = new Slot<Int32>(value: 3, this);
-        source2 = new Slot<Int32>(value: 4, this);
-        source3 = new Slot<Int32>(value: 5, this);
-    }
+    private readonly List<(Int32 OldValue, Int32 NewValue)> changes = [];
 
     [Fact]
-    public void Binding_Constant_ShouldReturnConstantValue()
+    public void Binding_Constant_ShouldReturnConstantValueAndNotNotify()
     {
         Binding<Int32> binding = Binding.Constant(42);
 
         Assert.Equal(expected: 42, binding.GetValue());
+        Assert.False(binding.CanWrite);
+
+        using IDisposable subscription = Subscribe(binding);
+
+        Assert.Empty(changes);
     }
 
     [Fact]
-    public void Binding_To_ShouldRaiseValueChangedEventWhenSourceChanges()
+    public void Binding_ToString_ShouldFormatValueWithoutTrackingDependencies()
     {
-        Binding<Int32> binding = Binding.To(source1).Compute(value => value * 2);
-        binding.ValueChanged += observer.OnEvent;
+        MockState state = new() {A = 7};
+        Binding<Int32> binding = Binding.Observe(state, static s => s.A);
 
-        source1.SetValue(5);
+        using Tracker.Scope scope = Tracker.Begin();
 
-        Assert.Equal(expected: 10, binding.GetValue());
-        Assert.Equal(expected: 1, observer.InvocationCount);
+        Assert.Equal("{7}", binding.ToString());
+        Assert.Equal(expected: 0, scope.Dependencies.Length);
     }
 
     [Fact]
-    public void Binding_To_ShouldRaiseValueChangedEventWhenSourceChanges_WithTwoSources()
+    public void Binding_ShouldSupportCovariantReadOnlyInterface()
     {
-        Binding<Int32> binding = Binding.To(source1, source2).Compute((v1, v2) => v1 * v2);
-        binding.ValueChanged += observer.OnEvent;
+        Binding<String> binding = Binding.Constant("hello");
+        IBinding<Object> covariant = binding;
 
-        source1.SetValue(5);
+        Assert.Equal("hello", covariant.GetValue());
+    }
+
+    [Fact]
+    public void Binding_SetValue_ShouldThrowWhenBindingIsReadOnly()
+    {
+        Binding<Int32> binding = Binding.Constant(42);
+
+        Assert.Throws<InvalidOperationException>(() => binding.SetValue(1));
+    }
+
+    [Fact]
+    public void Binding_Observe_ShouldComputeFromCurrentState()
+    {
+        MockState state = new() {A = 3, B = 4};
+        Binding<Int32> binding = Binding.Observe(state, static s => s.A * s.B);
+
+        Assert.Equal(expected: 12, binding.GetValue());
+
+        state.A = 5;
 
         Assert.Equal(expected: 20, binding.GetValue());
-        Assert.Equal(expected: 1, observer.InvocationCount);
-
-        source2.SetValue(6);
-
-        Assert.Equal(expected: 30, binding.GetValue());
-        Assert.Equal(expected: 2, observer.InvocationCount);
     }
 
     [Fact]
-    public void Binding_To_ShouldRaiseValueChangedEventWhenSourceChanges_WithThreeSources()
+    public void Binding_Subscribe_ShouldCallCallbackWithOldAndNewValue()
     {
-        Binding<Int32> binding = Binding.To(source1, source2, source3).Compute((v1, v2, v3) => v1 * v2 * v3);
-        binding.ValueChanged += observer.OnEvent;
+        MockState state = new() {A = 10};
+        using IDisposable subscription = Subscribe(Binding.Observe(state, static s => s.A));
 
-        source1.SetValue(5);
+        state.A = 25;
 
-        Assert.Equal(expected: 100, binding.GetValue());
-        Assert.Equal(expected: 1, observer.InvocationCount);
-
-        source2.SetValue(6);
-
-        Assert.Equal(expected: 150, binding.GetValue());
-        Assert.Equal(expected: 2, observer.InvocationCount);
-
-        source3.SetValue(7);
-
-        Assert.Equal(expected: 210, binding.GetValue());
-        Assert.Equal(expected: 3, observer.InvocationCount);
+        Assert.Equal([(10, 25)], changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldReturnValueFromSelectedInnerSource()
+    public void Binding_Subscribe_ShouldNotCallCallbackWhenValueDidNotChange()
     {
-        Binding<Int32> binding = Binding.To(source1).Select(_ => source2);
+        MockState state = new() {A = 5, B = 5};
+        using IDisposable subscription = Subscribe(Binding.Observe(state, static s => (s.A + s.B) % 2));
 
-        Assert.Equal(source2.GetValue(), binding.GetValue());
+        state.A = 7;
+        state.B = 3;
+
+        Assert.Empty(changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldReturnValueFromCurrentlySelectedInnerSource()
+    public void Binding_Subscribe_ShouldOnlyReactToPropertiesReadInLatestEvaluation()
     {
-        Binding<Int32> binding = Binding.To(source1).Select(v => v != -1 ? source2 : source3);
+        MockState state = new() {UseA = true, A = 10, B = 20};
+        using IDisposable subscription = Subscribe(Binding.Observe(state, static s => s.UseA ? s.A : s.B));
 
-        Assert.Equal(source2.GetValue(), binding.GetValue());
+        state.B = 30;
 
-        source1.SetValue(-1);
+        Assert.Empty(changes);
 
-        Assert.Equal(source3.GetValue(), binding.GetValue());
+        state.UseA = false;
+        state.A = 50;
+        state.B = 99;
+
+        Assert.Equal([(10, 30), (30, 99)], changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldRaiseValueChangedEventWhenInnerSourceChanges()
+    public void Binding_Subscribe_ShouldCallCallbackOnceAfterTransaction()
     {
-        Binding<Int32> binding = Binding.To(source1).Select(_ => source2);
-        binding.ValueChanged += observer.OnEvent;
+        MockState state = new() {A = 1};
+        using IDisposable subscription = Subscribe(Binding.Observe(state, static s => s.A));
 
-        source2.SetValue(99);
+        using (ObservableTransaction.Begin())
+        {
+            state.A = 2;
+            state.A = 3;
 
-        Assert.Equal(expected: 99, binding.GetValue());
-        Assert.Equal(expected: 1, observer.InvocationCount);
+            Assert.Empty(changes);
+        }
+
+        Assert.Equal([(1, 3)], changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldRaiseValueChangedEventWhenOuterSourceChangesEffectiveValue()
+    public void Binding_Subscribe_ShouldNotCallCallbackWhenTransactionRestoresValue()
     {
-        Binding<Int32> binding = Binding.To(source1).Select(v => v != -1 ? source2 : source3);
-        binding.ValueChanged += observer.OnEvent;
+        MockState state = new() {A = 1};
+        using IDisposable subscription = Subscribe(Binding.Observe(state, static s => s.A));
 
-        source1.SetValue(-1);
+        using (ObservableTransaction.Begin())
+        {
+            state.A = 2;
+            state.A = 1;
+        }
 
-        Assert.Equal(expected: 1, observer.InvocationCount);
+        Assert.Empty(changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldNotRaiseValueChangedEventWhenOuterSourceDoesNotChangesEffectiveValue()
+    public void Binding_Subscribe_ShouldNotCallCallbackAfterDispose()
     {
-        source2.SetValue(99);
-        source3.SetValue(99);
+        MockState state = new() {A = 1};
+        IDisposable subscription = Subscribe(Binding.Observe(state, static s => s.A));
 
-        Binding<Int32> binding = Binding.To(source1).Select(v => v != -1 ? source2 : source3);
-        binding.ValueChanged += observer.OnEvent;
+        subscription.Dispose();
+        state.A = 2;
 
-        source1.SetValue(-1);
-
-        Assert.Equal(expected: 0, observer.InvocationCount);
+        Assert.Empty(changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldNotReactToOldInnerSelectedSource()
+    public void Binding_Subscribe_ShouldNotCallCallbackWhenDisposedBeforeTransactionEnds()
     {
-        Binding<Int32> binding = Binding.To(source1).Select(v => v != -1 ? source2 : source3);
+        MockState state = new() {A = 1};
+        IDisposable subscription = Subscribe(Binding.Observe(state, static s => s.A));
 
-        source1.SetValue(-1);
+        using (ObservableTransaction.Begin())
+        {
+            state.A = 2;
+            subscription.Dispose();
+        }
 
-        binding.ValueChanged += observer.OnEvent;
-        source2.SetValue(20);
-
-        Assert.Equal(expected: 5, binding.GetValue());
-        Assert.Equal(expected: 0, observer.InvocationCount);
+        Assert.Empty(changes);
     }
 
     [Fact]
-    public void Binding_Select_ShouldReactToNewInnerSelectedSource()
+    public void Binding_Subscribe_ShouldSubscribeToSourceOnlyWhileSubscriptionIsNotDisposed()
     {
-        Binding<Int32> binding = Binding.To(source1).Select(v => v != -1 ? source2 : source3);
+        MockCountingObservable observable = new();
+        Binding<Int32> binding = Binding.Observe(observable, static o => o.Value);
 
-        source1.SetValue(-1);
+        binding.GetValue();
 
-        binding.ValueChanged += observer.OnEvent;
-        source3.SetValue(30);
+        Assert.Equal(expected: 0, observable.SubscriptionCount);
 
-        Assert.Equal(expected: 30, binding.GetValue());
-        Assert.Equal(expected: 1, observer.InvocationCount);
+        IDisposable subscription = Subscribe(binding);
+
+        Assert.Equal(expected: 1, observable.SubscriptionCount);
+
+        subscription.Dispose();
+
+        Assert.Equal(expected: 0, observable.SubscriptionCount);
     }
 
     [Fact]
-    public void Binding_Select_ShouldReturnDefaultWhenSelectorReturnsNull()
+    public void Binding_Access_ShouldReadAndWriteProperty()
     {
-        Binding<String> binding = Binding.To(source1).Select(_ => null, "default");
+        MockTarget target = new() {Nested = new MockNestedTarget {Counter = 1}};
+        Binding<Int32> binding = Binding.Access(target, static t => t.Nested.Counter);
 
-        Assert.Equal("default", binding.GetValue());
+        Assert.True(binding.CanWrite);
+        Assert.Equal(expected: 1, binding.GetValue());
+
+        binding.SetValue(5);
+
+        Assert.Equal(expected: 5, target.Nested.Counter);
     }
 
     [Fact]
-    public void Binding_Select_ShouldReturnDefaultWhenSelectorReturnsNullAfterOuterSourceChanges()
+    public void Binding_Access_ShouldUseExplicitSetter()
     {
-        Slot<String> source = new("hello", this);
+        MockTarget target = new() {Nested = new MockNestedTarget {Counter = 1}};
+        Binding<Int32> binding = Binding.Access(target, static t => t.Nested.Counter, static (t, value) => t.Nested.Counter = value * 2);
 
-        Binding<String> binding = Binding.To(source1).Select(v => v != -1 ? source : null, "default");
+        Assert.True(binding.CanWrite);
+        Assert.Equal(expected: 1, binding.GetValue());
 
-        source1.SetValue(-1);
+        binding.SetValue(5);
 
-        Assert.Equal("default", binding.GetValue());
+        Assert.Equal(expected: 10, target.Nested.Counter);
+    }
+
+    [Fact]
+    public void Binding_ShouldWriteThroughPrivateGetterAndSetter()
+    {
+        MockHiddenTarget target = new();
+        Binding<Int32> binding = target.CreateBinding();
+
+        binding.SetValue(5);
+
+        Assert.Equal(expected: 5, target.Counter);
+    }
+
+    private IDisposable Subscribe(Binding<Int32> binding)
+    {
+        return binding.Subscribe(changes, static (list, oldValue, newValue) => list.Add((oldValue, newValue)));
+    }
+
+    [Observable]
+    public partial class MockState
+    {
+        public partial Int32 A { get; set; }
+        public partial Int32 B { get; set; }
+        public partial Boolean UseA { get; set; }
+    }
+
+    public class MockTarget
+    {
+        public MockNestedTarget Nested { get; set; } = new();
+    }
+
+    public class MockNestedTarget
+    {
+        public Int32 Counter { get; set; }
+    }
+
+    public class MockHiddenTarget
+    {
+        public Int32 Counter => Hidden.Value;
+
+        private MockHiddenNestedTarget Hidden { get; } = new();
+
+        public Binding<Int32> CreateBinding()
+        {
+            return Binding.Access(this, static t => t.Hidden.Value);
+        }
+    }
+
+    public class MockHiddenNestedTarget
+    {
+        public Int32 Value
+        {
+            get;
+            [UsedImplicitly]
+            private set;
+        }
+    }
+
+    private sealed class MockCountingObservable : IObservable
+    {
+        private static readonly PropertyID valueProperty = PropertyRegistry.Register<MockCountingObservable>(nameof(Value));
+
+        public Int32 SubscriptionCount { get; private set; }
+
+        public Int32 Value
+        {
+            get
+            {
+                Tracker.Track(this, valueProperty);
+
+                return 0;
+            }
+        }
+
+        public void Subscribe(PropertyID property, IObserver observer)
+        {
+            SubscriptionCount += 1;
+        }
+
+        public void Unsubscribe(PropertyID property, IObserver observer)
+        {
+            SubscriptionCount -= 1;
+        }
     }
 }

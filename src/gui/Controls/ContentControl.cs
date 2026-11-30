@@ -17,6 +17,7 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Controls.Bases;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Visuals;
@@ -24,8 +25,9 @@ using VoxelGame.GUI.Visuals;
 namespace VoxelGame.GUI.Controls;
 
 /// <summary>
-///     Non-generic contract for content controls.
+///     The property interface of <see cref="ContentControl{TContent}" />.
 /// </summary>
+[GeneratePropertyInterface(typeof(ContentControl<>))]
 public interface IContentControl : IControl;
 
 /// <summary>
@@ -34,7 +36,7 @@ public interface IContentControl : IControl;
 ///     or retrieved from the context if no local template is set.
 /// </summary>
 /// <typeparam name="TContent">The type of the content.</typeparam>
-public class ContentControl<TContent> : ContentControlBase<TContent, ContentControl<TContent>>, IContentControl where TContent : class
+public sealed class ContentControl<TContent> : ContentControlBase<TContent, ContentControl<TContent>>, IContentControl where TContent : class
 {
     /// <inheritdoc />
     protected override ControlTemplate<ContentControl<TContent>> CreateDefaultTemplate()

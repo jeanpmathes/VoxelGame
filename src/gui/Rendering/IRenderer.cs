@@ -34,64 +34,45 @@ namespace VoxelGame.GUI.Rendering;
 public interface IRenderer
 {
     /// <summary>
-    ///     Reset the renderer and its current content, allowing to record new content.
+    ///     Resets the renderer and its current content, allowing new content to be recorded.
     ///     Rendering operations must be performed between <see cref="Reset" /> and <see cref="Submit" />.
     /// </summary>
     public void Reset();
 
     /// <summary>
-    ///     End the recording of content.
+    ///     Ends the recording of content.
     ///     Rendering operations must be performed between <see cref="Reset" /> and <see cref="Submit" />.
-    ///     Call reset before recording further content.
+    ///     Call <see cref="Reset" /> before recording further content.
     /// </summary>
     public void Submit();
 
     /// <summary>
-    ///     Push an offset that will be applied to all operations.
-    ///     The offset is additive, meaning the previous offset will be considered.
+    ///     Pushes an offset, a clipping rectangle, and an opacity. They apply to all operations until the returned scope is
+    ///     disposed.
     /// </summary>
-    /// <param name="offset">The offset to push.</param>
-    public void PushOffset(Point offset);
+    /// <param name="offset">The offset, which is added to the current offset.</param>
+    /// <param name="clip">
+    ///     The clipping rectangle, which is intersected with the current one. It uses the coordinates after the offset.
+    /// </param>
+    /// <param name="opacity">The opacity, which is multiplied with the current opacity. It starts at <c>1.0f</c>.</param>
+    /// <returns>The scope. Disposing it pops the push.</returns>
+    public RenderScope Push(Point offset, Rectangle clip, Single opacity);
 
     /// <summary>
-    ///     Pop the last pushed offset. Performs no operation if no offset was previously pushed.
+    ///     Pops the last push. Only <see cref="RenderScope" /> should call this.
     /// </summary>
-    public void PopOffset();
+    public void Pop();
 
     /// <summary>
-    ///     Push a clipping rectangle that will be applied to all operations.
-    ///     The clipping rectangle is intersected with the previous clipping rectangle.
-    /// </summary>
-    /// <param name="rectangle">The clipping rectangle to push.</param>
-    public void PushClip(Rectangle rectangle);
-
-    /// <summary>
-    ///     Pop the last pushed clipping rectangle. Performs no operation if no clipping rectangle was previously pushed.
-    /// </summary>
-    public void PopClip();
-
-    /// <summary>
-    ///     Push an opacity to the renderer, multiplying it with the current opacity.
-    ///     The initial opacity is <c>1.0f</c>.
-    /// </summary>
-    /// <param name="opacity">The opacity to push, between <c>0.0f</c> and <c>1.0f</c>.</param>
-    public void PushOpacity(Single opacity);
-
-    /// <summary>
-    ///     Pop the last pushed opacity. If there is no opacity on the stack, nothing happens.
-    /// </summary>
-    public void PopOpacity();
-
-    /// <summary>
-    ///     Create a formatted text object for the given text and formatting options.
+    ///     Creates a formatted text object for the given text and formatting options.
     /// </summary>
     /// <param name="text">The text to format.</param>
     /// <param name="format">The formatting options such as font, wrapping, alignment, trimming, and line height.</param>
     /// <returns>The formatted text object.</returns>
-    IFormattedText CreateFormattedText(String text, TextFormat format);
+    public IFormattedText CreateFormattedText(String text, TextFormat format);
 
     /// <summary>
-    ///     Draw a filled rectangle.
+    ///     Draws a filled rectangle.
     /// </summary>
     /// <param name="rectangle">The rectangle to draw.</param>
     /// <param name="corners">The radius of the corners to draw.</param>
@@ -99,7 +80,7 @@ public interface IRenderer
     public void DrawFilledRectangle(Rectangle rectangle, Radius corners, Brush brush);
 
     /// <summary>
-    ///     Draw a rectangle with non-rounded corners.
+    ///     Draws a rectangle with non-rounded corners.
     /// </summary>
     /// <param name="rectangle">The rectangle to draw.</param>
     /// <param name="brush">The brush to use.</param>
@@ -109,7 +90,7 @@ public interface IRenderer
     }
 
     /// <summary>
-    ///     Draw a rectangle outline with the specified line thickness.
+    ///     Draws a rectangle outline with the specified line thickness.
     /// </summary>
     /// <param name="rectangle">The rectangle to draw.</param>
     /// <param name="width">The width of the line.</param>
@@ -119,7 +100,7 @@ public interface IRenderer
     public void DrawLinedRectangle(Rectangle rectangle, Width width, Radius corners, StrokeStyle stroke, Brush brush);
 
     /// <summary>
-    ///     Draw a solid rectangle line with a default border thickness of 1 unit and non-rounded corners.
+    ///     Draws a solid rectangle line with a default border thickness of 1 unit and non-rounded corners.
     /// </summary>
     /// <param name="rectangle">The rectangle to draw.</param>
     /// <param name="brush">The brush to use.</param>
@@ -129,7 +110,7 @@ public interface IRenderer
     }
 
     /// <summary>
-    ///     Scale the rendered results by the specified factor.
+    ///     Scales the rendered results by the specified factor.
     ///     This affects all further rendering operations and text measurements.
     ///     This is not a rendering operation and will not be recorded.
     /// </summary>

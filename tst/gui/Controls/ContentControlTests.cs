@@ -40,7 +40,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_Content_ShouldNotHaveChildrenWithNoContent()
+    public void ContentControl_ShouldNotHaveChildrenWithoutContent()
     {
         ContentControl<Object> control = new();
         canvas.Child = control;
@@ -55,8 +55,8 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         ContentControl<String> control = new()
         {
-            Content = {Value = content},
-            ContentTemplate = {Value = template}
+            Content = content,
+            ContentTemplate = template
         };
 
         canvas.Child = control;
@@ -68,7 +68,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ContentTemplate_ShouldUseContextTemplateWhenNoLocalTemplateExists()
+    public void ContentControl_ShouldUseContextTemplateWhenNoLocalTemplateExists()
     {
         const String content = "Content";
 
@@ -79,7 +79,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         ContentControl<String> control = new()
         {
-            Content = {Value = content}
+            Content = content
         };
 
         localCanvas.Child = control;
@@ -102,8 +102,8 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         ContentControl<String> control = new()
         {
-            Content = {Value = content},
-            ContentTemplate = {Value = template}
+            Content = content,
+            ContentTemplate = template
         };
 
         localCanvas.Child = control;
@@ -122,60 +122,60 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         ContentControl<String> control = new()
         {
-            ContentTemplate = {Value = template}
+            ContentTemplate = template
         };
 
         canvas.Child = control;
 
-        control.Content.Value = firstContent;
+        control.Content = firstContent;
 
         Assert.Single(control.Children);
         MockControl mockControl = Assert.IsType<MockControl>(control.Children[0]);
         Assert.Equal(firstContent, mockControl.Tag);
 
-        control.Content.Value = secondContent;
+        control.Content = secondContent;
 
         Assert.Single(control.Children);
         mockControl = Assert.IsType<MockControl>(control.Children[0]);
         Assert.Equal(secondContent, mockControl.Tag);
 
-        control.Content.Value = null;
+        control.Content = (String?) null;
 
         Assert.Empty(control.Children);
     }
 
     [Fact]
-    public void ContentControl_ContentTemplate_ShouldUseTemplateContainingTextForStringsByDefault()
+    public void ContentControl_ShouldUseTemplateContainingTextForStringsByDefault()
     {
         const String content = "Content";
 
         ContentControl<String> control = new()
         {
-            Content = {Value = content}
+            Content = content
         };
 
         canvas.Child = control;
 
         Assert.Single(control.Children);
         Text text = Assert.IsType<Text>(control.Children[0]);
-        Assert.Equal(content, text.Content.GetValue());
+        Assert.Equal(content, text.Content.Value);
     }
 
     [Fact]
-    public void ContentControl_ContentTemplate_ShouldUseTemplateContainingTextFromToStringForAnyObjectsByDefault()
+    public void ContentControl_ShouldUseTemplateContainingTextFromToStringForAnyObjectsByDefault()
     {
         Object content = 123;
 
         ContentControl<Object> control = new()
         {
-            Content = {Value = content}
+            Content = content
         };
 
         canvas.Child = control;
 
         Assert.Single(control.Children);
         Text text = Assert.IsType<Text>(control.Children[0]);
-        Assert.Equal(content.ToString(), text.Content.GetValue());
+        Assert.Equal(content.ToString(), text.Content.Value);
     }
 
     [Fact]
@@ -186,18 +186,18 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         ContentControl<String> control = new()
         {
-            Content = {Value = "Test Content"}
+            Content = "Test Content"
         };
 
         canvas.Child = control;
 
-        control.ContentTemplate.Value = ContentTemplate.Create<String>("", _ => new MockControl(firstContent));
+        control.ContentTemplate = ContentTemplate.Create<String>("", _ => new MockControl(firstContent));
 
         Assert.Single(control.Children);
         MockControl mockControl = Assert.IsType<MockControl>(control.Children[0]);
         Assert.Equal(firstContent, mockControl.Tag);
 
-        control.ContentTemplate.Value = ContentTemplate.Create<String>("", _ => new MockControl(secondContent));
+        control.ContentTemplate = ContentTemplate.Create<String>("", _ => new MockControl(secondContent));
 
         Assert.Single(control.Children);
         mockControl = Assert.IsType<MockControl>(control.Children[0]);
@@ -205,7 +205,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ContentTemplate_ShouldUseSubtypeTemplateFromContext()
+    public void ContentControl_ShouldUseSubtypeTemplateFromContext()
     {
         const String derivedContent = "Derived Content";
 
@@ -216,7 +216,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         ContentControl<Object> control = new()
         {
-            Content = {Value = ""}
+            Content = ""
         };
 
         localCanvas.Child = control;

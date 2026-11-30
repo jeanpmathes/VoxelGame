@@ -19,24 +19,26 @@
 
 using System;
 using System.Collections.Generic;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Commands;
 
 namespace VoxelGame.GUI.Tests.Commands;
 
-public sealed class MockCommand : ICommand<Object>
+[Observable]
+public sealed partial class MockCommand : ICommand<Object>
 {
-    private readonly Slot<Boolean> canExecute;
-
     private Boolean willHoldExecution;
     private List<MockExecution> heldExecutions = [];
 
     public MockCommand()
     {
-        canExecute = new Slot<Boolean>(value: true, this);
-
-        CanExecute = Binding.To(canExecute).Parametrize<Object, Boolean>((_, value) => value);
+        CanExecuteValue = true;
     }
+
+    /// <summary>
+    ///     The observable can-execute value.
+    /// </summary>
+    public partial Boolean CanExecuteValue { get; set; }
 
     /// <summary>
     ///     The number of times <see cref="Execute" /> has been called.
@@ -44,7 +46,10 @@ public sealed class MockCommand : ICommand<Object>
     public Int32 ExecutionCount { get; private set; }
 
     /// <inheritdoc />
-    public IValueSource<Object, Boolean> CanExecute { get; }
+    public Boolean CanExecute(Object argument)
+    {
+        return CanExecuteValue;
+    }
 
     public ICommandExecution Execute(Object argument)
     {
@@ -54,12 +59,13 @@ public sealed class MockCommand : ICommand<Object>
 
         MockExecution execution = new();
         heldExecutions.Add(execution);
+
         return execution;
     }
 
     public void SetCanExecute(Boolean value)
     {
-        canExecute.SetValue(value);
+        CanExecuteValue = value;
     }
 
     public void HoldExecutionCompletion()
@@ -78,23 +84,22 @@ public sealed class MockCommand : ICommand<Object>
     }
 }
 
-public sealed class MockExecution : ICommandExecution
+[Observable]
+public sealed partial class MockExecution : ICommandExecution
 {
-    private readonly Slot<Status> status;
-
     public MockExecution()
     {
-        status = new Slot<Status>(GUI.Commands.Status.Running, this);
+        Status = Status.Running;
     }
 
-    public IValueSource<Status> Status => status;
+    public partial Status Status { get; private set; }
 
-    public IValueSource<Single>? Progress => null;
+    public Single? Progress => null;
 
     public void Dispose() {}
 
     public void Complete(Status completionStatus)
     {
-        status.SetValue(completionStatus);
+        Status = completionStatus;
     }
 }

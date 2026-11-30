@@ -1,23 +1,23 @@
-﻿// <copyright file="Button.cs" company="VoxelGame">
+// <copyright file="Button.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
 // <author>jeanpmathes</author>
 
-using System;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls.Bases;
 using VoxelGame.GUI.Controls.Templates;
@@ -30,79 +30,33 @@ using Brush = VoxelGame.GUI.Drawing.Brushes.Brush;
 namespace VoxelGame.GUI.Controls;
 
 /// <summary>
-///     Non-generic contract for buttons.
+///     The property interface of <see cref="Button{TContent}" />.
 /// </summary>
-public interface IButton : IContentControl
-{
-    /// <inheritdoc cref="Button{TContent}.BorderBrush" />
-    public Property<Brush> BorderBrush { get; }
-
-    /// <inheritdoc cref="Button{TContent}.BorderWidth" />
-    public Property<Width> BorderWidth { get; }
-
-    /// <inheritdoc cref="Button{TContent}.BorderRadius" />
-    public Property<Radius> BorderRadius { get; }
-
-    /// <inheritdoc cref="Button{TContent}.BorderStrokeStyle" />
-    public Property<StrokeStyle> BorderStrokeStyle { get; }
-
-    /// <inheritdoc cref="ButtonBase{TContent,TControl}.IsPressed" />
-    public ReadOnlySlot<Boolean> IsPressed { get; }
-}
+[GeneratePropertyInterface(typeof(Button<>))]
+public partial interface IButton : IContentControl;
 
 /// <summary>
 ///     A content control that can be clicked to perform an action.
 /// </summary>
-public class Button<TContent> : ButtonBase<TContent, Button<TContent>>, IButton where TContent : class
+/// <typeparam name="TContent">The type of the content displayed on the button.</typeparam>
+[GeneratePropertyAccessors]
+public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TContent>>, IButton
+    where TContent : class
 {
     /// <summary>
     ///     Creates a new instance of the <see cref="Button{TContent}" /> class.
     /// </summary>
-    public Button()
-    {
-        BorderBrush = Property.Create(this, Binding.To(Background).Combine(IsKeyboardFocused).Compute((background, isFocused) => isFocused ? Defaults.Button.FocusedBorderBrush : background));
-        BorderWidth = Property.Create(this, new Width(1.0f));
-        BorderRadius = Property.Create(this, Defaults.Radius);
-        BorderStrokeStyle = Property.Create(this, Binding.To(IsKeyboardFocused).Compute(isFocused => isFocused ? StrokeStyle.Squared : StrokeStyle.Solid));
-
-        Foreground.OverrideDefault(old => old
-            .Combine(Enablement)
-            .Compute(ComputeForegroundBrush));
-
-        Background.OverrideDefault(old => old
-            .Combine(Enablement, IsPressed, IsHovered)
-            .Compute(ComputeBackgroundBrush));
-
-        IsNavigable.OverrideDefault(defaultValue: true);
-
-        Padding.OverrideDefault(new Thickness(3.0f));
-    }
-
-    private static Brush ComputeForegroundBrush(Brush foreground, Enablement enablement)
-    {
-        if (enablement.IsDisabled) return Defaults.DisabledForegroundBrush;
-
-        return Defaults.InteractiveForegroundBrush;
-    }
-
-    private static Brush ComputeBackgroundBrush(Brush background, Enablement enablement, Boolean isPressed, Boolean isHovered)
-    {
-        if (enablement.IsDisabled) return Defaults.DisabledBackgroundBrush;
-        if (isPressed) return Defaults.Button.PressedBackgroundBrush;
-        if (isHovered) return Defaults.Button.HoveredBackgroundBrush;
-
-        return Defaults.InteractiveBackgroundBrush;
-    }
+    public Button() {}
 
     /// <inheritdoc />
     protected override ControlTemplate<Button<TContent>> CreateDefaultTemplate()
     {
         return ControlTemplate.Create<Button<TContent>>(static control => new Visuals.Border
         {
-            BorderBrush = {Binding = Binding.To(control.BorderBrush)},
-            BorderWidth = {Binding = Binding.To(control.BorderWidth)},
-            BorderRadius = {Binding = Binding.To(control.BorderRadius)},
-            BorderStrokeStyle = {Binding = Binding.To(control.BorderStrokeStyle)},
+            BorderBrush = Binding.Observe(control, static c => c.BorderBrush.Value),
+            BorderWidth = Binding.Observe(control, static c => c.BorderWidth.Value),
+            BorderRadius = Binding.Observe(control, static c => c.BorderRadius.Value),
+            BorderStrokeStyle = Binding.Observe(control, static c => c.BorderStrokeStyle.Value),
 
             Child = new ChildPresenter()
         });
@@ -111,24 +65,50 @@ public class Button<TContent> : ButtonBase<TContent, Button<TContent>>, IButton 
     #region PROPERTIES
 
     /// <summary>
-    ///     The brush used to draw the border of the button.
+    ///     The brush used to draw the border.
     /// </summary>
-    public Property<Brush> BorderBrush { get; }
+    private static readonly Property<Brush, Button<TContent>> borderBrushProperty = Property.Declare<Brush, Button<TContent>>(
+        nameof(BorderBrush),
+        static self => self.IsKeyboardFocused ? Defaults.Button.FocusedBorderBrush : self.Background.Value);
 
     /// <summary>
-    ///     The width of the button's border.
+    ///     The width of the border.
     /// </summary>
-    public Property<Width> BorderWidth { get; }
+    private static readonly Property<Width, Button<TContent>> borderWidthProperty = Property.Declare<Width, Button<TContent>>(
+        nameof(BorderWidth),
+        new Width(1.0f));
 
     /// <summary>
-    ///     The radius of the corners of the button's border.
+    ///     The corner radius of the border.
     /// </summary>
-    public Property<Radius> BorderRadius { get; }
+    private static readonly Property<Radius, Button<TContent>> borderRadiusProperty = Property.Declare<Radius, Button<TContent>>(
+        nameof(BorderRadius),
+        Defaults.Radius);
 
     /// <summary>
-    ///     The stroke style of the button's border.
+    ///     The stroke style of the border lines.
     /// </summary>
-    public Property<StrokeStyle> BorderStrokeStyle { get; }
+    private static readonly Property<StrokeStyle, Button<TContent>> borderStrokeStyleProperty = Property.Declare<StrokeStyle, Button<TContent>>(
+        nameof(BorderStrokeStyle),
+        static self => self.IsKeyboardFocused ? StrokeStyle.Squared : StrokeStyle.Solid);
+
+    static Button()
+    {
+        IsNavigableProperty.Override<Button<TContent>>(value: true);
+        PaddingProperty.Override<Button<TContent>>(new Thickness(3.0f));
+
+        ForegroundProperty.Override<Button<TContent>>(static self =>
+            self.Enablement.Value.IsDisabled ? Defaults.DisabledForegroundBrush : Defaults.InteractiveForegroundBrush);
+
+        BackgroundProperty.Override<Button<TContent>>(static self =>
+            self.Enablement.Value.IsDisabled
+                ? Defaults.DisabledBackgroundBrush
+                : self.IsPressed
+                    ? Defaults.Button.PressedBackgroundBrush
+                    : self.IsHovered
+                        ? Defaults.Button.HoveredBackgroundBrush
+                        : Defaults.InteractiveBackgroundBrush);
+    }
 
     #endregion PROPERTIES
 }

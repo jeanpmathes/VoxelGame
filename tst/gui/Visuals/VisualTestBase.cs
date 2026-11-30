@@ -1,4 +1,4 @@
-﻿// <copyright file="VisualTestBase.cs" company="VoxelGame">
+// <copyright file="VisualTestBase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -45,7 +45,7 @@ public abstract class VisualTestBase<TVisual> where TVisual : Visual
 
     protected MockVisual? FindVisual(String tag)
     {
-        Visual? root = canvas.Visualization.GetValue();
+        Visual? root = canvas.Visualization;
 
         return root == null ? null : Find(root);
 
@@ -71,7 +71,7 @@ public abstract class VisualTestBase<TVisual> where TVisual : Visual
 
     protected MockControl CreateControl(String tag)
     {
-        return new MockControl(tag) {Template = {Value = CreateTemplate(tag)}};
+        return new MockControl(tag) {Template = CreateTemplate(tag)};
     }
 
     [Fact]

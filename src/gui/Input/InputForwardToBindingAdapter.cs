@@ -1,4 +1,4 @@
-﻿// <copyright file="InputForwardToBindingAdapter.cs" company="VoxelGame">
+// <copyright file="InputForwardToBindingAdapter.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -24,12 +24,22 @@ using VoxelGame.GUI.Utilities;
 namespace VoxelGame.GUI.Input;
 
 /// <summary>
-///     Forward all received input events to the current value of the value source.
-///     If the value source provides <c>null</c>, the input is ignored.
+///     Forwards all received input events to the current value of the binding.
+///     If the binding provides <see langword="null" />, the input is ignored.
 /// </summary>
-/// <param name="receiver">The value source.</param>
-public class InputForwardToBindingAdapter(IValueSource<IInputReceiver?> receiver) : IInputReceiver
+public class InputForwardToBindingAdapter : IInputReceiver
 {
+    private readonly IBinding<IInputReceiver?> receiver;
+
+    /// <summary>
+    ///     Creates a new adapter forwarding to a binding.
+    /// </summary>
+    /// <param name="receiver">The binding providing the receiver.</param>
+    public InputForwardToBindingAdapter(IBinding<IInputReceiver?> receiver)
+    {
+        this.receiver = receiver;
+    }
+
     /// <inheritdoc />
     public Boolean ReceiveKeyEvent(Key key, Boolean isDown, Boolean isRepeat, ModifierKeys modifiers, Boolean isSynthetic = false)
     {

@@ -21,13 +21,13 @@ using System;
 using System.Runtime.InteropServices;
 using OpenTK.Mathematics;
 using VoxelGame.Annotations.Attributes;
-using VoxelGame.Core.Collections;
 using VoxelGame.Core.Visuals.Colors;
 using VoxelGame.Core.Visuals.Meshables;
 using VoxelGame.Core.Visuals.Textures;
 using VoxelGame.Graphics.Definition;
 using VoxelGame.Graphics.Interfaces;
 using VoxelGame.Graphics.Objects;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.Client.Visuals;
@@ -170,7 +170,7 @@ public sealed partial class OverlayPipeline : IDisposable
         {
             firstFluidTextureID = textures.block.Count;
 
-            using PooledList<Texture> list = new();
+            using PooledList<Texture> list = PooledList<Texture>.Rent();
             list.AddRange(textures.block.AsSpan());
             list.AddRange(textures.fluid.AsSpan());
 

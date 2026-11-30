@@ -1,17 +1,17 @@
 // <copyright file="Property.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
@@ -19,313 +19,376 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using VoxelGame.GUI.Controls;
-using VoxelGame.Toolkit.Utilities;
+using VoxelGame.Annotations.Attributes;
+using VoxelGame.GUI.Visuals;
+using VoxelGame.Toolkit.Collections;
+using VoxelGame.Toolkit.Observable;
 
 namespace VoxelGame.GUI.Bindings;
 
 /// <summary>
-///     Non-generic abstract base class for properties.
+///     Delegate for coercing a property value based on host state.
 /// </summary>
-public abstract class Property : IValueSource
-{
-    private readonly Control owner;
-
-    internal Property(Control owner)
-    {
-        this.owner = owner;
-    }
-
-    /// <inheritdoc />
-    public event EventHandler? ValueChanged;
-
-    /// <summary>
-    ///     Create a new property with the given default binding.
-    /// </summary>
-    /// <param name="owner">The owner element of the property.</param>
-    /// <param name="defaultBinding">The default binding for the property.</param>
-    /// <param name="coercionBinding">An optional coercion binding to coerce the bound value.</param>
-    /// <typeparam name="T">The type of value stored in the property.</typeparam>
-    /// <returns>The created property.</returns>
-    public static Property<T> Create<T>(Control owner, Binding<T> defaultBinding, Binding<T, T>? coercionBinding = null)
-    {
-        return new Property<T>(owner, defaultBinding, coercionBinding);
-    }
-
-    /// <summary>
-    ///     Create a new property with a constant default value.
-    /// </summary>
-    /// <param name="owner">The owner element of the property.</param>
-    /// <param name="defaultValue">The default value for the property.</param>
-    /// <param name="coercionBinding">An optional coercion binding to coerce the bound value.</param>
-    /// <typeparam name="T">The type of value stored in the property.</typeparam>
-    /// <returns>The created property.</returns>
-    public static Property<T> Create<T>(Control owner, T defaultValue, Binding<T, T>? coercionBinding = null)
-    {
-        return Create(owner, Binding.Constant(defaultValue), coercionBinding);
-    }
-
-    /// <summary>
-    ///     Style the property with a value or binding.
-    /// </summary>
-    /// <param name="value">The value or binding, must fit the type of the property.</param>
-    internal abstract void Style(Object value);
-
-    /// <summary>
-    ///     Clear the styling of the property.
-    /// </summary>
-    internal abstract void ClearStyle();
-
-    /// <summary>
-    ///     Notifies subscribers that the value of the property has changed.
-    /// </summary>
-    protected void NotifyValueChanged()
-    {
-        ValueChanged?.Invoke(owner, EventArgs.Empty);
-    }
-}
+/// <typeparam name="THost">The host type.</typeparam>
+/// <typeparam name="T">The property value type.</typeparam>
+/// <param name="host">The host object instance.</param>
+/// <param name="baseValue">The raw uncoerced value.</param>
+/// <returns>The coerced property value.</returns>
+public delegate T Coerce<in THost, T>(THost host, T baseValue);
 
 /// <summary>
-///     A property is a value of a <see cref="Control" /> that can be set, styled and bound to a slot.
+///     A property of a <see cref="PropertyHost" />, such as a control or a visual. Unlike a C# property, its value is
+///     not stored in a field. The value comes from the local value or binding, else from a style, else from the default
+///     value, and is then coerced. Hosted properties can be observed and bound, and their values update when the
+///     objects they read change. Declare a property in a static field of its host type, with
+///     <see cref="Declare{TValue, THost}(string, TValue, Coerce{THost, TValue}?, Action{THost,TValue,TValue}?)" /> or
+///     <see cref="VisualProperty.Declare{TValue, TVisual}(String, Func{TVisual, TValue}, Invalidation, Action{TVisual, TValue, TValue}?)" />.
+///     All declarations, overrides and host callbacks of a type must be registered before a host of the type or a
+///     subtype first reads a property, so register them in static field initializers or a static constructor.
 /// </summary>
-/// <typeparam name="T">The type of value stored in the property.</typeparam>
-public sealed class Property<T> : Property, IValueSource<T>
+public abstract class Property
 {
-    private readonly Binding<T, T>? coercionBinding;
-    private Binding<T> defaultBinding;
-
-    private Binding<T>? styleBinding;
-    private Binding<T>? localBinding;
-
-    private Binding<T> selectedBinding;
-    private Binding<T> effectiveBinding;
-    private Boolean isActive;
-
-    private T? cachedValue;
-    private Boolean isCacheValid;
-
-    internal Property(Control owner, Binding<T> defaultBinding, Binding<T, T>? coercionBinding) : base(owner)
+    private protected Property(PropertyID id, String name, Type ownerType, Type valueType)
     {
-        this.defaultBinding = defaultBinding;
-        this.coercionBinding = coercionBinding;
+        ID = id;
+        Name = name;
+        OwnerType = ownerType;
+        ValueType = valueType;
 
-        selectedBinding = defaultBinding;
-        SetEffectiveBinding();
-
-        owner.AttachedToRoot += (_, _) => Activate();
-        owner.DetachedFromRoot += (_, _) => Deactivate();
-    }
-
-    /// <inheritdoc />
-    public T GetValue()
-    {
-        if (!isActive)
-            return effectiveBinding.GetValue();
-
-        if (!isCacheValid)
-            UpdateCachedValue(notify: false);
-
-        return cachedValue!;
-    }
-
-    [MemberNotNull(nameof(effectiveBinding))]
-    private void SetEffectiveBinding()
-    {
-        effectiveBinding = coercionBinding != null
-            ? coercionBinding.Apply(selectedBinding)
-            : selectedBinding;
+        PropertyDeclarations.Declare(this);
     }
 
     /// <summary>
-    ///     Activates the property, causing it to subscribe to changes in its active binding.
+    ///     The global unique identifier of this property.
     /// </summary>
-    public void Activate()
-    {
-        if (isActive) return;
-        isActive = true;
+    public PropertyID ID { get; }
 
-        AttachEffectiveBinding();
-        UpdateCachedValue(notify: true);
+    /// <summary>
+    ///     The name of this property.
+    /// </summary>
+    public String Name { get; }
+
+    /// <summary>
+    ///     The type owning this property declaration.
+    /// </summary>
+    public Type OwnerType { get; }
+
+    /// <summary>
+    ///     The type of the value stored in this property.
+    /// </summary>
+    public Type ValueType { get; }
+
+    /// <summary>
+    ///     Declares a statically registered property with a constant default value.
+    /// </summary>
+    /// <typeparam name="TValue">The type of the property value.</typeparam>
+    /// <typeparam name="THost">The host type.</typeparam>
+    /// <param name="name">The property name.</param>
+    /// <param name="defaultValue">The constant default value.</param>
+    /// <param name="coerce">Optional coercion logic applied to values.</param>
+    /// <param name="onChanged">Optional callback invoked with the old and new value when the property changes.</param>
+    /// <returns>The declared property definition.</returns>
+    [StaticInitializationOnly]
+    public static Property<TValue, THost> Declare<TValue, THost>(
+        String name,
+        TValue defaultValue,
+        [StaticDelegateOnly] Coerce<THost, TValue>? coerce = null,
+        [StaticDelegateOnly] Action<THost, TValue, TValue>? onChanged = null)
+        where THost : PropertyHost
+    {
+        return new Property<TValue, THost>(PropertyRegistry.Register<THost>(name), name, _ => defaultValue, coerce, onChanged);
     }
 
     /// <summary>
-    ///     Deactivates the property, causing it to unsubscribe from changes in its active binding.
+    ///     Declares a statically registered property with a computed default value.
     /// </summary>
-    public void Deactivate()
+    /// <typeparam name="TValue">The type of the property value.</typeparam>
+    /// <typeparam name="THost">The host type.</typeparam>
+    /// <param name="name">The property name.</param>
+    /// <param name="computeDefault">Function computing the default value from host state.</param>
+    /// <param name="coerce">Optional coercion logic applied to values.</param>
+    /// <param name="onChanged">Optional callback invoked with the old and new value when the property changes.</param>
+    /// <returns>The declared property definition.</returns>
+    [StaticInitializationOnly]
+    public static Property<TValue, THost> Declare<TValue, THost>(
+        String name,
+        [StaticDelegateOnly] Func<THost, TValue> computeDefault,
+        [StaticDelegateOnly] Coerce<THost, TValue>? coerce = null,
+        [StaticDelegateOnly] Action<THost, TValue, TValue>? onChanged = null)
+        where THost : PropertyHost
     {
-        if (!isActive) return;
-        isActive = false;
-
-        DetachEffectiveBinding();
-    }
-
-    private void RecomputeSelectedBinding()
-    {
-        Binding<T> newSelectedBinding = localBinding ?? styleBinding ?? defaultBinding;
-
-        if (ReferenceEquals(newSelectedBinding, selectedBinding))
-            return;
-
-        if (isActive)
-        {
-            DetachEffectiveBinding();
-        }
-
-        selectedBinding = newSelectedBinding;
-        SetEffectiveBinding();
-
-        if (isActive)
-        {
-            AttachEffectiveBinding();
-            UpdateCachedValue(notify: true);
-        }
-        else
-        {
-            isCacheValid = false;
-        }
-    }
-
-    private void AttachEffectiveBinding()
-    {
-        effectiveBinding.ValueChanged += OnEffectiveBindingValueChanged;
-    }
-
-    private void DetachEffectiveBinding()
-    {
-        effectiveBinding.ValueChanged -= OnEffectiveBindingValueChanged;
-    }
-
-    private void OnEffectiveBindingValueChanged(Object? sender, EventArgs e)
-    {
-        UpdateCachedValue(notify: true);
-    }
-
-    private void UpdateCachedValue(Boolean notify)
-    {
-        T? oldValue = cachedValue;
-        T newValue = effectiveBinding.GetValue();
-
-        if (isCacheValid && EqualityComparer<T>.Default.Equals(oldValue, newValue))
-            return;
-
-        cachedValue = newValue;
-        isCacheValid = true;
-
-        if (notify)
-            NotifyValueChanged();
+        return new Property<TValue, THost>(PropertyRegistry.Register<THost>(name), name, computeDefault, coerce, onChanged);
     }
 
     /// <inheritdoc />
     public override String ToString()
     {
-        return $"{{{GetValue()?.ToString()}}}";
-    }
-
-    #region DEFAULT
-
-    /// <summary>
-    ///     Overrides the default binding of the property.
-    ///     This is used for child controls to override the default bindings of their parent controls.
-    /// </summary>
-    /// <param name="builder">A function that takes the current default binding and returns the new default binding.</param>
-    internal void OverrideDefault(Func<Binding<T>, Binding<T>> builder)
-    {
-        defaultBinding = builder(defaultBinding);
-        RecomputeSelectedBinding();
+        return ID.ToString();
     }
 
     /// <summary>
-    ///     Overrides the default binding of the property with a constant value.
-    ///     This is a convenience method for <see cref="OverrideDefault(Func{Binding{T}, Binding{T}})" /> when the new default
-    ///     binding is a constant value.
+    ///     Creates the metadata of this property for a host type, applying the overrides and host callbacks of each type
+    ///     in the hierarchy.
     /// </summary>
-    /// <param name="defaultValue">The new default value.</param>
-    internal void OverrideDefault(T defaultValue)
-    {
-        OverrideDefault(_ => Bindings.Binding.Constant(defaultValue));
-    }
+    /// <param name="hierarchy">The host type and its base types that are hosts, starting with the base-most type.</param>
+    /// <returns>The metadata.</returns>
+    internal abstract PropertyMetadata CreateMetadata(IReadOnlyList<Type> hierarchy);
+}
 
-    #endregion DEFAULT
+/// <summary>
+///     A property whose values are of type <typeparamref name="T" />. The shared part of control properties and
+///     visual properties.
+/// </summary>
+/// <typeparam name="T">The type of the property value.</typeparam>
+public abstract class Property<T> : Property
+{
+    private readonly List<(Type Type, Func<Func<PropertyHost, T>, Func<PropertyHost, T>> Apply)> overrides = [];
+    private readonly List<(Type Type, Action<PropertyHost, T, T> Callback)> changeCallbacks = [];
 
-    #region LOCAL
+    private Func<PropertyHost, T> defaultValue = null!;
 
-    private void SetLocal(Binding<T> newLocalBinding)
-    {
-        localBinding = newLocalBinding;
-        RecomputeSelectedBinding();
-    }
+    private protected Property(PropertyID id, String name, Type ownerType)
+        : base(id, name, ownerType, typeof(T)) {}
 
     /// <summary>
-    ///     Binds the property to a constant value locally.
+    ///     Gets the current value of this property on the specified host.
     /// </summary>
-    public T Value
+    /// <param name="host">The host.</param>
+    /// <returns>The value.</returns>
+    public T GetValue(PropertyHost host)
     {
-        set => SetLocal(Bindings.Binding.Constant(value));
+        Tracker.Track(host, ID);
+
+        PropertyInstanceData<T>? data = host.GetInstanceData<T>(ID);
+
+        if (data != null && data.TryGetObservedValue(out T observed))
+            return observed;
+
+        return Evaluate(host, data);
     }
 
-    /// <summary>
-    ///     Binds the property locally.
-    /// </summary>
-    public Binding<T> Binding
+    private T Evaluate(PropertyHost host, PropertyInstanceData<T>? data)
     {
-        set => SetLocal(value);
-    }
+        T value;
+        PooledList<Dependency>? observedDependencies;
 
-    #endregion LOCAL
-
-    #region STYLE
-
-    private void SetStyle(Binding<T>? newStyleBinding)
-    {
-        styleBinding = newStyleBinding;
-        RecomputeSelectedBinding();
-    }
-
-    /// <summary>
-    ///     Style the property with a constant value.
-    /// </summary>
-    /// <param name="value">The constant value.</param>
-    public void Style(T value)
-    {
-        SetStyle(Bindings.Binding.Constant(value));
-    }
-
-    /// <summary>
-    ///     Style the property with a binding.
-    /// </summary>
-    /// <param name="binding">The binding.</param>
-    public void Style(Binding<T> binding)
-    {
-        SetStyle(binding);
-    }
-
-    internal override void Style(Object value)
-    {
-        switch (value)
+        using (Tracker.Scope scope = Tracker.Begin())
         {
-            case T typedValue:
-                Style(typedValue);
-                break;
-            case Binding<T> binding:
-                Style(binding);
-                break;
-            case Binding<T, T> trigger:
-                // The coercion will be applied to the value provided by the trigger, so we do not need to pass the coerced binding.
-                Style(trigger.Apply(selectedBinding));
-                break;
-            default:
-                throw Exceptions.UnsupportedValue(value);
+            value = Compute(host, data);
+            observedDependencies = LearnDependencies(host, scope.Dependencies);
         }
+
+        if (observedDependencies == null)
+        {
+            data?.StopObserving();
+
+            return value;
+        }
+
+        using (observedDependencies)
+        {
+            host.TypeMetadata.AddPropertyWithObservedDependencies(ID);
+
+            if (host.IsActive)
+                host.GetOrCreateInstanceData(this).Observe(value, observedDependencies.AsSpan());
+        }
+
+        return value;
+    }
+
+    private T Compute(PropertyHost host, PropertyInstanceData<T>? data)
+    {
+        T value;
+
+        if (data is {HasLocal: true})
+            value = data.GetLocalValue();
+        else if (!host.TryGetStyledValue(this, out value!))
+            value = host.TypeMetadata.GetDefaultValue(this, host);
+
+        return Coerce(host, value);
     }
 
     /// <summary>
-    ///     Clear the styling of the property.
+    ///     Learns the dependencies of this property from one evaluation. The relation dependencies are added to the
+    ///     <see cref="HostTypeMetadata" /> of the host type, so that a change of the read property notifies this one.
     /// </summary>
-    internal override void ClearStyle()
+    /// <returns>The observed dependencies, which the caller must dispose, or <see langword="null" /> if there are none.</returns>
+    private PooledList<Dependency>? LearnDependencies(PropertyHost host, ReadOnlySpan<Dependency> dependencies)
     {
-        SetStyle(null);
+        if (dependencies.IsEmpty)
+            return null;
+
+        PooledList<Dependency>? observedDependencies = null;
+        HostTypeMetadata metadata = host.TypeMetadata;
+
+        using Tracker.Scope untracked = Tracker.Untracked();
+
+        RelationTargets targets = GetRelationTargets(host, dependencies);
+
+        foreach (Dependency dependency in dependencies)
+        {
+            if (targets.TryGetRelationOf(dependency.Source, out Relation relation))
+            {
+                metadata.AddRelationSource(ID, dependency.Property, relation);
+            }
+            else
+            {
+                observedDependencies ??= PooledList<Dependency>.Rent();
+                observedDependencies.Add(dependency);
+            }
+        }
+
+        return observedDependencies;
     }
 
-    #endregion STYLE
+    private static RelationTargets GetRelationTargets(PropertyHost host, ReadOnlySpan<Dependency> dependencies)
+    {
+        RelationTargets targets = new(host);
+        host.AddFixedRelationTargets(ref targets);
+
+        foreach (Dependency dependency in dependencies)
+        {
+            if (ReferenceEquals(dependency.Source, host) && host.TryGetRelationHeldBy(dependency.Property, out Relation relation, out IObservable? target))
+                targets.Add(relation, target);
+        }
+
+        return targets;
+    }
+
+    /// <summary>
+    ///     Applies the coercion of this property.
+    /// </summary>
+    private protected virtual T Coerce(PropertyHost host, T value)
+    {
+        return value;
+    }
+
+    private protected void SetDefault<THost>(Func<THost, T> computeDefault) where THost : PropertyHost
+    {
+        defaultValue = host => computeDefault((THost) host);
+    }
+
+    private protected void AddOverride<TDerived>(Func<TDerived, T, T> function) where TDerived : PropertyHost
+    {
+        PropertyDeclarations.AddOverride(overrides, typeof(TDerived), baseDefault => host => function((TDerived) host, baseDefault(host)));
+    }
+
+    private protected void AddOverride<TDerived>(Func<TDerived, T> function) where TDerived : PropertyHost
+    {
+        PropertyDeclarations.AddOverride(overrides, typeof(TDerived), _ => host => function((TDerived) host));
+    }
+
+    private protected void AddOverride<TDerived>(T value) where TDerived : PropertyHost
+    {
+        PropertyDeclarations.AddOverride(overrides, typeof(TDerived), _ => _ => value);
+    }
+
+    private protected void AddHostCallback<TDerived>(Action<TDerived, T, T> callback) where TDerived : PropertyHost
+    {
+        PropertyDeclarations.AddHostCallback(changeCallbacks, typeof(TDerived), (host, oldValue, newValue) => callback((TDerived) host, oldValue, newValue));
+    }
+
+    internal override PropertyMetadata CreateMetadata(IReadOnlyList<Type> hierarchy)
+    {
+        return PropertyMetadata<T>.Create(this, defaultValue, overrides, changeCallbacks, hierarchy);
+    }
+}
+
+/// <summary>
+///     A property declared on the host type <typeparamref name="THost" /> with
+///     <see cref="Property.Declare{TValue, THost}(String, TValue, Coerce{THost, TValue}?, Action{THost, TValue, TValue}?)" />
+///     .
+/// </summary>
+/// <typeparam name="TValue">The type of the property value.</typeparam>
+/// <typeparam name="THost">The host type declaring the property.</typeparam>
+public class Property<TValue, THost> : Property<TValue>
+    where THost : PropertyHost
+{
+    private readonly Coerce<THost, TValue>? coerce;
+
+    internal Property(
+        PropertyID id,
+        String name,
+        Func<THost, TValue> computeDefault,
+        Coerce<THost, TValue>? coerce,
+        Action<THost, TValue, TValue>? onChanged)
+        : base(id, name, typeof(THost))
+    {
+        this.coerce = coerce;
+
+        SetDefault(computeDefault);
+
+        if (onChanged != null)
+            AddHostCallback(onChanged);
+    }
+
+    /// <summary>
+    ///     Gets the property value accessor for this property on the specified host instance.
+    /// </summary>
+    /// <param name="host">The host object.</param>
+    /// <returns>A property value accessor bound to the host object.</returns>
+    public PropertyValue<TValue> Get(THost host)
+    {
+        return new PropertyValue<TValue>(this, host);
+    }
+
+    /// <summary>
+    ///     Sets the value or binding of this property on the specified host instance.
+    /// </summary>
+    /// <param name="host">The host object.</param>
+    /// <param name="value">The value or binding to assign.</param>
+    public void Set(THost host, PropertyValue<TValue> value)
+    {
+        host.SetLocal(this, value);
+    }
+
+    /// <summary>
+    ///     Overrides the default value for a derived host type, based on the default value of its base type.
+    /// </summary>
+    /// <param name="function">Computes the default value from the host and the default value of the base type.</param>
+    /// <typeparam name="TDerived">The derived host type.</typeparam>
+    [StaticInitializationOnly]
+    public void Override<TDerived>([StaticDelegateOnly] Func<TDerived, TValue, TValue> function) where TDerived : THost
+    {
+        AddOverride(function);
+    }
+
+    /// <summary>
+    ///     Overrides the default value for a derived host type with a value computed from the host. The default value of
+    ///     the base type is not computed.
+    /// </summary>
+    /// <param name="function">Computes the default value from the host.</param>
+    /// <typeparam name="TDerived">The derived host type.</typeparam>
+    [StaticInitializationOnly]
+    public void Override<TDerived>([StaticDelegateOnly] Func<TDerived, TValue> function) where TDerived : THost
+    {
+        AddOverride(function);
+    }
+
+    /// <summary>
+    ///     Overrides the default value for a derived host type with a constant value.
+    /// </summary>
+    /// <param name="value">The default value.</param>
+    /// <typeparam name="TDerived">The derived host type.</typeparam>
+    [StaticInitializationOnly]
+    public void Override<TDerived>(TValue value) where TDerived : THost
+    {
+        AddOverride<TDerived>(value);
+    }
+
+    /// <summary>
+    ///     Adds a host callback for a derived host type, called after the host callbacks of its base types.
+    /// </summary>
+    /// <param name="callback">The callback, called with the host, the old value and the new value.</param>
+    /// <typeparam name="TDerived">The derived host type.</typeparam>
+    [StaticInitializationOnly]
+    public void AddChangeCallback<TDerived>([StaticDelegateOnly] Action<TDerived, TValue, TValue> callback) where TDerived : THost
+    {
+        AddHostCallback(callback);
+    }
+
+    private protected override TValue Coerce(PropertyHost host, TValue value)
+    {
+        return coerce != null ? coerce((THost) host, value) : value;
+    }
 }

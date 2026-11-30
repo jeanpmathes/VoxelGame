@@ -186,4 +186,24 @@ public class MeasureGeneratorTests
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
     }
+
+    [Fact]
+    public void MeasureGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        const String source = """
+                              using System;
+                              using VoxelGame.Annotations.Attributes;
+                              using VoxelGame.Annotations.Definitions;
+
+                              namespace VoxelGame.Core.Utilities.Units;
+
+                              public record Unit(String Symbol)
+                              {
+                                  [GenerateMeasure("Length", "Meters", AllowedPrefixes.None)]
+                                  public static Unit Meter { get; } = new("m");
+                              }
+                              """;
+
+        TestTools.AssertCachedAfterUnrelatedEdit<MeasureGenerator>(source, typeof(GenerateMeasureAttribute));
+    }
 }

@@ -30,19 +30,19 @@ namespace VoxelGame.GUI.Controls.Templates;
 public abstract class ContentTemplate(RID identifier) : IContentTemplate
 {
     /// <summary>
-    ///     Get the trivial content template for content of type <see cref="Control" />.
+    ///     Gets the trivial content template for content of type <see cref="Control" />.
     ///     This template simply returns the content as the control structure.
     /// </summary>
     public static IContentTemplate<Control> Trivial { get; } = new ContentTemplate<Control>(content => content, RID.Named<ContentTemplate<Control>>(GetBuiltInContentTemplateName(nameof(Trivial))));
 
     /// <summary>
-    ///     Get a sensible content template for content of type <see cref="String" />.
+    ///     Gets a sensible content template for content of type <see cref="String" />.
     ///     It simply displays the string in a text element.
     /// </summary>
     public static IContentTemplate<String> String { get; } = new ContentTemplate<String>(CreateStringContent, RID.Named<ContentTemplate<String>>(GetBuiltInContentTemplateName(nameof(String))));
 
     /// <summary>
-    ///     Get the default content template when no specific template is found for the content type.
+    ///     Gets the default content template when no specific template is found for the content type.
     /// </summary>
     public static IContentTemplate<Object> Default { get; } = new ContentTemplate<Object>(content => CreateStringContent(content.ToString() ?? ""), RID.Named<ContentTemplate<Object>>(GetBuiltInContentTemplateName(nameof(Default))));
 
@@ -69,15 +69,15 @@ public abstract class ContentTemplate(RID identifier) : IContentTemplate
     /// <param name="name">The unique name of this content template.</param>
     /// <param name="function">The function that creates the control structure for the content.</param>
     /// <typeparam name="TContent">The type of the content.</typeparam>
-    /// <returns>>The created content template.</returns>
+    /// <returns>The created content template.</returns>
     public static ContentTemplate<TContent> Create<TContent>(String name, Func<TContent, Control> function) where TContent : class
     {
         return new ContentTemplate<TContent>(function, RID.Named<ContentTemplate<TContent>>(name));
     }
 
-    private static Control CreateStringContent(String content)
+    private static Text CreateStringContent(String content)
     {
-        return new Text {Content = {Value = content}};
+        return new Text {Content = content};
     }
 
     #region DISPOSABLE

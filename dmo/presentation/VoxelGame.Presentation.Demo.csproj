@@ -19,6 +19,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\src\annotations\VoxelGame.Annotations.csproj"/>
+        <ProjectReference Include="..\..\src\annotations\VoxelGame.Annotations.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+        <ProjectReference Include="..\..\src\source_generators\VoxelGame.SourceGenerators.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+        <ProjectReference Include="..\..\src\analyzers\VoxelGame.Analyzers.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\src\graphics\VoxelGame.Graphics.csproj"/>
         <ProjectReference Include="..\..\src\gui\VoxelGame.GUI.csproj"/>
         <ProjectReference Include="..\..\src\presentation\VoxelGame.Presentation.csproj"/>

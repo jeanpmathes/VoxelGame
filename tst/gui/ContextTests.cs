@@ -40,8 +40,8 @@ public class ContextTests
 
         Context context = Context.Create(builder =>
         {
-            style1 = builder.AddStyle<Control>("", s => s.Set(c => c.MinimumWidth, value: 10f));
-            style2 = builder.AddStyle<MockControl>("", s => s.Set(c => c.MinimumWidth, value: 20f));
+            style1 = builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 10f));
+            style2 = builder.AddStyle<MockControl>("", s => s.Set(static c => c.MinimumWidth, value: 20f));
         });
 
         IReadOnlyList<IStyle<MockControl>> styles = context.GetStyling<MockControl>();
@@ -58,7 +58,7 @@ public class ContextTests
 
         Context parentContext = Context.Create(builder =>
         {
-            style = builder.AddStyle<MockControl>("", s => s.Set(c => c.MinimumWidth, value: 20f));
+            style = builder.AddStyle<MockControl>("", s => s.Set(static c => c.MinimumWidth, value: 20f));
         });
 
         Context childContext = Context.Default;
@@ -77,15 +77,15 @@ public class ContextTests
 
         Context parentContext = Context.Create(builder =>
         {
-            builder.AddStyle<Control>("", s => s.Set(c => c.MinimumWidth, value: 10f));
-            style2 = builder.AddStyle<MockControl>("", s => s.Set(c => c.MinimumWidth, value: 20f));
+            builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 10f));
+            style2 = builder.AddStyle<MockControl>("", s => s.Set(static c => c.MinimumWidth, value: 20f));
         });
 
         Style? style1 = null;
 
         Context childContext = Context.Create(builder =>
         {
-            style1 = builder.AddStyle<Control>("", s => s.Set(c => c.MinimumWidth, value: 30f));
+            style1 = builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 30f));
         });
 
         Context context = new(childContext, parentContext);
@@ -103,15 +103,15 @@ public class ContextTests
 
         Context parentContext = Context.Create(builder =>
         {
-            style1 = builder.AddStyle<Control>("", s => s.Set(c => c.MinimumWidth, value: 10f));
-            builder.AddStyle<MockControl>("", s => s.Set(c => c.MinimumWidth, value: 20f));
+            style1 = builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 10f));
+            builder.AddStyle<MockControl>("", s => s.Set(static c => c.MinimumWidth, value: 20f));
         });
 
         Style? style2 = null;
 
         Context childContext = Context.Create(builder =>
         {
-            style2 = builder.AddStyle<MockControl>("", s => s.Set(c => c.MinimumWidth, value: 30f));
+            style2 = builder.AddStyle<MockControl>("", s => s.Set(static c => c.MinimumWidth, value: 30f));
         });
 
         Context context = new(childContext, parentContext);
@@ -129,7 +129,7 @@ public class ContextTests
 
         Context context = Context.Create(builder =>
         {
-            style = builder.AddStyle<IButton>("", s => s.Set(c => c.MinimumWidth, value: 15f));
+            style = builder.AddStyle<IButton>("", s => s.Set(static c => c.MinimumWidth, value: 15f));
         });
 
         IReadOnlyList<IStyle<Button<String>>> styles = context.GetStyling<Button<String>>();
@@ -145,7 +145,7 @@ public class ContextTests
 
         Context context = Context.Create(builder =>
         {
-            style = builder.AddStyle<IContentControl>("", s => s.Set(c => c.MinimumWidth, value: 15f));
+            style = builder.AddStyle<IContentControl>("", s => s.Set(static c => c.MinimumWidth, value: 15f));
         });
 
         IReadOnlyList<IStyle<Button<String>>> styles = context.GetStyling<Button<String>>();
@@ -163,9 +163,9 @@ public class ContextTests
 
         Context context = Context.Create(builder =>
         {
-            style2 = builder.AddStyle<Control>("", s => s.Set(c => c.MinimumWidth, value: 20f));
-            style3 = builder.AddStyle<IButton>("", s => s.Set(c => c.MinimumWidth, value: 30f));
-            style1 = builder.AddStyle<IControl>("", s => s.Set(c => c.MinimumWidth, value: 10f));
+            style2 = builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 20f));
+            style3 = builder.AddStyle<IButton>("", s => s.Set(static c => c.MinimumWidth, value: 30f));
+            style1 = builder.AddStyle<IControl>("", s => s.Set(static c => c.MinimumWidth, value: 10f));
         });
 
         IReadOnlyList<IStyle<Button<String>>> styles = context.GetStyling<Button<String>>();

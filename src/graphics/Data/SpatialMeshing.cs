@@ -19,8 +19,8 @@
 
 using System;
 using OpenTK.Mathematics;
-using VoxelGame.Core.Collections;
 using VoxelGame.Core.Visuals.Meshing;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.Graphics.Data;
@@ -38,7 +38,7 @@ public sealed class SpatialMeshing : IMeshing
     /// <param name="sizeHint">A hint for the expected size of the mesh.</param>
     public SpatialMeshing(Int32 sizeHint)
     {
-        mesh = new PooledList<SpatialVertex>(sizeHint);
+        mesh = PooledList<SpatialVertex>.Rent(sizeHint);
     }
 
     /// <summary>

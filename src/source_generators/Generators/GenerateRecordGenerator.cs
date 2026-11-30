@@ -40,19 +40,14 @@ public sealed class GenerateRecordGenerator : IIncrementalGenerator
     {
         String attributeName = typeof(GenerateRecordAttribute).FullName ?? nameof(GenerateRecordAttribute);
 
-        IncrementalValuesProvider<InterfaceModel?> models = context.SyntaxProvider.ForAttributeWithMetadataName(
+        IncrementalValuesProvider<InterfaceModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
                 attributeName,
                 static (s, _) => IsSyntaxTargetForGeneration(s),
                 static (ctx, _) => GetSemanticTargetForGeneration(ctx))
-            .Where(static m => m is not null);
+            .WhereNotNull();
 
         context.RegisterSourceOutput(models,
-            static (spc, model) =>
-            {
-                if (model is null) return;
-
-                Execute(model.Value, spc);
-            });
+            static (spc, model) => Execute(model, spc));
     }
 
     private static Boolean IsSyntaxTargetForGeneration(SyntaxNode node)
@@ -103,8 +98,7 @@ public sealed class GenerateRecordGenerator : IIncrementalGenerator
 
         AttributeData attribute = ctx.Attributes[index: 0];
 
-        // ReSharper disable once MergeIntoPattern
-        if (attribute.ConstructorArguments is {Length: 1} array && array[index: 0] is {Kind: TypedConstantKind.Type, Value: INamedTypeSymbol baseTypeSymbol})
+        if (attribute.ConstructorArguments is [{Kind: TypedConstantKind.Type, Value: INamedTypeSymbol baseTypeSymbol}])
         {
             if (!baseTypeSymbol.IsGenericType || !baseTypeSymbol.IsUnboundGenericType)
             {
@@ -131,7 +125,7 @@ public sealed class GenerateRecordGenerator : IIncrementalGenerator
             @namespace,
             interfaceDisplay,
             interfaceName,
-            propertyArrayBuilder.ToImmutable(),
+            propertyArrayBuilder.ToEquatableArray(),
             baseType,
             isBaseTypeGeneric
         );
@@ -146,13 +140,13 @@ public sealed class GenerateRecordGenerator : IIncrementalGenerator
 
     private static String GenerateSource(InterfaceModel model)
     {
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<GenerateRecordGenerator>()
+        builder.AppendPreamble<GenerateRecordGenerator>()
             .AppendNamespace(model.Namespace);
 
-        sb.AppendNestedClass(model.ContainingType,
-            (c, i) =>
+        builder.AppendNestedClass(model.ContainingType,
+            (content, indent) =>
             {
                 String recordName = DeriveRecordName(model.InterfaceName);
 
@@ -171,51 +165,50 @@ public sealed class GenerateRecordGenerator : IIncrementalGenerator
 
                 Boolean isNested = model.ContainingType != null;
 
-                c.AppendLine($$"""
-                               {{i}}/// <summary>
-                               {{i}}///     Implementation of <see cref="{{model.InterfaceDisplay}}" />.
-                               {{i}}/// </summary>
-                               {{i}}{{(isNested ? "private" : "public")}} sealed partial record {{recordName}}{{implements}}
-                               {{i}}{
-                               """);
+                content.AppendLine($$"""
+                                     {{indent}}/// <summary>
+                                     {{indent}}///     Implementation of <see cref="{{model.InterfaceDisplay}}" />.
+                                     {{indent}}/// </summary>
+                                     {{indent}}{{(isNested ? "private" : "public")}} sealed partial record {{recordName}}{{implements}}
+                                     {{indent}}{
+                                     """);
 
                 foreach (PropertyModel propertyModel in model.Properties)
                 {
                     Boolean needsNullInitializer = propertyModel is {IsReferenceType: true, IsNullableAnnotated: false};
 
-                    c.Append($"{i}    public {propertyModel.TypeDisplay} {propertyModel.Name} {{ get; set; }}");
+                    content.Append($"{indent}    public {propertyModel.TypeDisplay} {propertyModel.Name} {{ get; set; }}");
 
                     if (needsNullInitializer)
-                        c.Append(" = null!;");
+                        content.Append(" = null!;");
 
-                    c.AppendLine();
+                    content.AppendLine();
                 }
 
-                c.Append($"{i}}}");
+                content.Append($"{indent}}}");
             });
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
     private static String DeriveRecordName(String interfaceName)
     {
-        // ReSharper disable once MergeIntoPattern
-        if (interfaceName.Length >= 2 && interfaceName[index: 0] == 'I' && Char.IsUpper(interfaceName[index: 1]))
-            return interfaceName.Substring(startIndex: 1);
+        if (interfaceName is ['I', var second, ..] && Char.IsUpper(second))
+            return interfaceName[1..];
 
         return interfaceName + "Record";
     }
 
-    private record struct InterfaceModel(
+    private readonly record struct InterfaceModel(
         ContainingType? ContainingType,
         String Namespace,
         String InterfaceDisplay,
         String InterfaceName,
-        ImmutableArray<PropertyModel> Properties,
+        EquatableArray<PropertyModel> Properties,
         String? BaseType,
         Boolean IsBaseTypeGeneric);
 
-    private record struct PropertyModel(
+    private readonly record struct PropertyModel(
         String Name,
         String TypeDisplay,
         Boolean IsReferenceType,

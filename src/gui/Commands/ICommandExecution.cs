@@ -1,4 +1,4 @@
-﻿// <copyright file="ICommandExecution.cs" company="VoxelGame">
+// <copyright file="ICommandExecution.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,22 +18,23 @@
 // <author>jeanpmathes</author>
 
 using System;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Toolkit.Observable;
 
 namespace VoxelGame.GUI.Commands;
 
 /// <summary>
 ///     Represents the execution of a command.
 /// </summary>
-public interface ICommandExecution : IDisposable
+public interface ICommandExecution : IObservable, IDisposable
 {
     /// <summary>
     ///     The status of the command execution.
     /// </summary>
-    public IValueSource<Status> Status { get; }
+    public Status Status { get; }
 
     /// <summary>
-    ///     The progress of the command execution, as a value between 0 and 1. Null if the command does not report progress.
+    ///     The progress of the command execution, as a value between 0 and 1, or <see langword="null" /> if the command does
+    ///     not report progress.
     /// </summary>
-    public IValueSource<Single>? Progress { get; }
+    public Single? Progress { get; }
 }

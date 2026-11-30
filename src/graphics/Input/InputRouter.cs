@@ -19,10 +19,10 @@
 
 using System;
 using OpenTK.Mathematics;
-using VoxelGame.Core.Collections;
 using VoxelGame.Graphics.Definition;
 using VoxelGame.Graphics.Input.Events;
 using VoxelGame.GUI.Input;
+using VoxelGame.Toolkit.Collections;
 
 namespace VoxelGame.Graphics.Input;
 
@@ -60,7 +60,7 @@ internal sealed class InputRouter
 
     private void OnUnregister(InputHandlerRegistry.Registration registration)
     {
-        using PooledList<VirtualKeys> waiting = [];
+        using PooledList<VirtualKeys> waiting = PooledList<VirtualKeys>.Rent();
 
         foreach ((VirtualKeys key, (InputHandlerRegistry.Registration waitingRegistration, Boolean _)) in waitingHandlers)
             if (waitingRegistration == registration)
@@ -226,9 +226,9 @@ internal sealed class InputRouter
     {
         ModifierKeys lostModifiers = state.GetModifiers();
 
-        using PooledList<VirtualKeys> ordinaryKeys = [];
-        using PooledList<VirtualKeys> mouseButtons = [];
-        using PooledList<VirtualKeys> modifierKeys = [];
+        using PooledList<VirtualKeys> ordinaryKeys = PooledList<VirtualKeys>.Rent();
+        using PooledList<VirtualKeys> mouseButtons = PooledList<VirtualKeys>.Rent();
+        using PooledList<VirtualKeys> modifierKeys = PooledList<VirtualKeys>.Rent();
 
         foreach ((VirtualKeys key, (InputHandlerRegistry.Registration registration, Boolean isKey) value) in waitingHandlers)
             if (!value.isKey)

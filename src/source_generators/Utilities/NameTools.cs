@@ -1,4 +1,4 @@
-﻿// <copyright file="NameTools.cs" company="VoxelGame">
+// <copyright file="NameTools.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -82,6 +82,19 @@ public static class NameTools
         if (str.Length == 1)
             return str.ToLowerInvariant();
 
-        return Char.ToLowerInvariant(str[index: 0]) + str.Substring(startIndex: 1);
+        return Char.ToLowerInvariant(str[index: 0]) + str[1..];
+    }
+
+    /// <summary>
+    ///     Convert a <c>camelCase</c> string to <c>PascalCase</c>.
+    /// </summary>
+    /// <param name="str">The string to convert.</param>
+    /// <returns>The converted string.</returns>
+    public static String ConvertCamelCaseToPascalCase(String str)
+    {
+        if (String.IsNullOrEmpty(str) || Char.IsUpper(str, index: 0))
+            return str;
+
+        return Char.ToUpperInvariant(str[index: 0]) + str[1..];
     }
 }

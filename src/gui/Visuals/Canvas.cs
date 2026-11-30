@@ -18,7 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Input;
 using VoxelGame.GUI.Utilities;
 
@@ -28,23 +28,14 @@ namespace VoxelGame.GUI.Visuals;
 ///     The root visual for a user interface.
 /// </summary>
 /// <seealso cref="Controls.Canvas" />
-public class Canvas : Visual
+[Observable]
+public partial class Canvas : Visual
 {
-    private readonly Slot<InputRoot?> input;
-
-    /// <summary>
-    ///     Create a new instance of the <see cref="Canvas" /> class.
-    /// </summary>
-    public Canvas()
-    {
-        input = new Slot<InputRoot?>(value: null, this);
-    }
-
     /// <summary>
     ///     The input handler for this canvas, responsible for processing input events and determining which visual should
     ///     receive them.
     /// </summary>
-    public ReadOnlySlot<InputRoot?> Input => input;
+    public partial InputRoot? Input { get; private set; }
 
     /// <summary>
     ///     Gets or sets the single child visual.
@@ -58,8 +49,7 @@ public class Canvas : Visual
     /// <inheritdoc />
     public override void OnAttach()
     {
-        if (input.GetValue() == null)
-            input.SetValue(new InputRoot(this));
+        Input ??= new InputRoot(this);
     }
 
     /// <inheritdoc />
@@ -68,8 +58,8 @@ public class Canvas : Visual
         if (isReparenting)
             return;
 
-        input.GetValue()?.Dispose();
-        input.SetValue(null);
+        Input?.Dispose();
+        Input = null;
     }
 
     /// <inheritdoc />
@@ -85,13 +75,10 @@ public class Canvas : Visual
 
         Renderer.Reset();
 
-        Renderer.PushOffset(Point.Empty);
-        Renderer.PushClip(Bounds);
-
-        base.Render(clip);
-
-        Renderer.PopClip();
-        Renderer.PopOffset();
+        using (Renderer.Push(Point.Empty, Bounds, opacity: 1.0f))
+        {
+            base.Render(clip);
+        }
 
         Renderer.Submit();
     }

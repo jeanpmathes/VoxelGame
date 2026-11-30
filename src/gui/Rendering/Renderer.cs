@@ -39,22 +39,10 @@ public abstract class Renderer : IRenderer
     public abstract void Submit();
 
     /// <inheritdoc />
-    public abstract void PushOffset(Point offset);
+    public abstract RenderScope Push(Point offset, Rectangle clip, Single opacity);
 
     /// <inheritdoc />
-    public abstract void PopOffset();
-
-    /// <inheritdoc />
-    public abstract void PushClip(Rectangle rectangle);
-
-    /// <inheritdoc />
-    public abstract void PopClip();
-
-    /// <inheritdoc />
-    public abstract void PushOpacity(Single opacity);
-
-    /// <inheritdoc />
-    public abstract void PopOpacity();
+    public abstract void Pop();
 
     /// <inheritdoc />
     public abstract IFormattedText CreateFormattedText(String text, TextFormat format);
@@ -72,17 +60,17 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Scale a point by applying the scale factor.
+    ///     Scales a point by applying the scale factor.
     /// </summary>
     /// <param name="point">The point to scale.</param>
-    /// <returns>>The scaled point.</returns>
+    /// <returns>The scaled point.</returns>
     protected Point ApplyScale(Point point)
     {
         return new Point(point.X * scale, point.Y * scale);
     }
 
     /// <summary>
-    ///     Scale a size by applying the scale factor.
+    ///     Scales a size by applying the scale factor.
     /// </summary>
     /// <param name="size">The size to scale.</param>
     /// <returns>The scaled size.</returns>
@@ -92,7 +80,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Scale a rectangle by applying the scale factor.
+    ///     Scales a rectangle by applying the scale factor.
     /// </summary>
     /// <param name="rectangle">The rectangle to scale.</param>
     /// <returns>The scaled rectangle.</returns>
@@ -102,7 +90,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the scale factor to a thickness, scaling each edge accordingly.
+    ///     Applies the scale factor to a thickness, scaling each edge accordingly.
     /// </summary>
     /// <param name="thickness">The thickness to scale.</param>
     /// <returns>The scaled thickness.</returns>
@@ -116,7 +104,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the scale factor to a radius, scaling both the X and Y values accordingly.
+    ///     Applies the scale factor to a radius, scaling both the X and Y values accordingly.
     /// </summary>
     /// <param name="radius">The radius to scale.</param>
     /// <returns>The scaled radius.</returns>
@@ -126,7 +114,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the scale factor to a width, scaling it accordingly.
+    ///     Applies the scale factor to a width, scaling it accordingly.
     /// </summary>
     /// <param name="width">The width to scale.</param>
     /// <returns>The scaled width.</returns>
@@ -136,7 +124,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the inverse of the scale factor to a point, effectively unscaling it.
+    ///     Applies the inverse of the scale factor to a point, effectively unscaling it.
     /// </summary>
     /// <param name="point">The point to unscale.</param>
     /// <returns>The unscaled point.</returns>
@@ -146,7 +134,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the inverse of the scale factor to a size, effectively unscaling it.
+    ///     Applies the inverse of the scale factor to a size, effectively unscaling it.
     /// </summary>
     /// <param name="size">The size to unscale.</param>
     /// <returns>The unscaled size.</returns>
@@ -156,7 +144,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the inverse of the scale factor to a rectangle, effectively unscaling it.
+    ///     Applies the inverse of the scale factor to a rectangle, effectively unscaling it.
     /// </summary>
     /// <param name="rectangle">The rectangle to unscale.</param>
     /// <returns>The unscaled rectangle.</returns>
@@ -166,7 +154,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the inverse of the scale factor to a thickness, effectively unscaling it.
+    ///     Applies the inverse of the scale factor to a thickness, effectively unscaling it.
     /// </summary>
     /// <param name="thickness">The thickness to unscale.</param>
     /// <returns>The unscaled thickness.</returns>
@@ -180,7 +168,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the inverse of the scale factor to a radius, effectively unscaling it.
+    ///     Applies the inverse of the scale factor to a radius, effectively unscaling it.
     /// </summary>
     /// <param name="radius">The radius to unscale.</param>
     /// <returns>The unscaled radius.</returns>
@@ -190,7 +178,7 @@ public abstract class Renderer : IRenderer
     }
 
     /// <summary>
-    ///     Apply the inverse of the scale factor to a width, effectively unscaling it.
+    ///     Applies the inverse of the scale factor to a width, effectively unscaling it.
     /// </summary>
     /// <param name="width">The width to unscale.</param>
     /// <returns>The unscaled width.</returns>

@@ -41,11 +41,11 @@ public sealed class ComponentGenerator : IIncrementalGenerator
     {
         String attributeName = typeof(ComponentSubjectAttribute).FullName ?? nameof(ConstructibleAttribute);
 
-        IncrementalValuesProvider<ComponentSubjectModel?> models = context.SyntaxProvider.ForAttributeWithMetadataName(
+        IncrementalValuesProvider<ComponentSubjectModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
                 attributeName,
                 static (s, _) => IsSyntaxTargetForGeneration(s),
                 static (ctx, _) => GetSemanticTargetForGeneration(ctx))
-            .Where(static model => model is not null);
+            .WhereNotNull();
 
         context.RegisterSourceOutput(models, static (spc, data) => Execute(spc, data));
     }
@@ -102,7 +102,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             classDeclaration.TypeParameterList?.ToString(),
             classDeclaration.ConstraintClauses.ToString(),
             SyntaxFacts.GetText(subjectSymbol.DeclaredAccessibility),
-            events.ToImmutable(),
+            events.ToEquatableArray(),
             componentModel.Value);
     }
 
@@ -180,7 +180,7 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             subjectMethodName,
             componentMethodName!,
             subjectMethodAccessibility,
-            parameters.ToImmutable());
+            parameters.ToEquatableArray());
     }
 
     private static ComponentModel? CreateComponentModel(ISymbol componentSymbol, SemanticModel semanticModel)
@@ -207,11 +207,8 @@ public sealed class ComponentGenerator : IIncrementalGenerator
             accessibility);
     }
 
-    private static void Execute(SourceProductionContext context, ComponentSubjectModel? model)
+    private static void Execute(SourceProductionContext context, ComponentSubjectModel subjectModel)
     {
-        if (model is not {} subjectModel)
-            return;
-
         String subjectResult = GenerateSubjectSource(subjectModel);
         context.AddSource($"{NameTools.SanitizeForIO(subjectModel.FullName)}_ComponentSubject.g.cs", SourceText.From(subjectResult, Encoding.UTF8));
 
@@ -221,190 +218,189 @@ public sealed class ComponentGenerator : IIncrementalGenerator
 
     private static String GenerateSubjectSource(ComponentSubjectModel subjectModel)
     {
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<ComponentGenerator>().AppendNamespace(subjectModel.Namespace);
+        builder.AppendPreamble<ComponentGenerator>().AppendNamespace(subjectModel.Namespace);
 
-        sb.AppendNestedClass(subjectModel.ContainingType,
-            (builder, i) =>
+        builder.AppendNestedClass(subjectModel.ContainingType,
+            (content, indent) =>
             {
                 String typeParameters = subjectModel.TypeParameters ?? String.Empty;
                 String constraints = String.IsNullOrWhiteSpace(subjectModel.TypeConstraints) ? String.Empty : $" {subjectModel.TypeConstraints}";
 
-                builder.Append($$"""
-                                 {{i}}{{subjectModel.Accessibility}} partial class {{subjectModel.Name}}{{typeParameters}}{{constraints}}
-                                 {{i}}{
-                                 {{i}}    /// <inheritdoc />
-                                 {{i}}    protected override {{subjectModel.Name}} Self => this;
+                content.Append($$"""
+                                 {{indent}}{{subjectModel.Accessibility}} partial class {{subjectModel.Name}}{{typeParameters}}{{constraints}}
+                                 {{indent}}{
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    protected override {{subjectModel.Name}} Self => this;
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($"""
+                    content.Append($"""
 
 
-                                    {i}    private readonly global::System.Collections.Generic.HashSet<{subjectModel.Component.FullName}> {componentEvent.FieldName} = new();
-                                    {i}    private readonly global::System.Collections.Generic.HashSet<{subjectModel.Component.FullName}> {componentEvent.PendingRemovalFieldName} = new();
+                                    {indent}    private readonly global::System.Collections.Generic.HashSet<{subjectModel.Component.FullName}> {componentEvent.FieldName} = new();
+                                    {indent}    private readonly global::System.Collections.Generic.HashSet<{subjectModel.Component.FullName}> {componentEvent.PendingRemovalFieldName} = new();
                                     """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
 
-                                 {{i}}    private global::System.Int32 {{subjectModel.IterationDepthFieldName}};
+                                 {{indent}}    private global::System.Int32 {{subjectModel.IterationDepthFieldName}};
 
-                                 {{i}}    /// <inheritdoc />
-                                 {{i}}    protected override void OnComponentAdded({{subjectModel.Component.FullName}} component)
-                                 {{i}}    {
-                                 {{i}}        RegisterComponentEvents(component);
-                                 {{i}}    }
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    protected override void OnComponentAdded({{subjectModel.Component.FullName}} component)
+                                 {{indent}}    {
+                                 {{indent}}        RegisterComponentEvents(component);
+                                 {{indent}}    }
 
-                                 {{i}}    /// <inheritdoc />
-                                 {{i}}    protected override void OnComponentRemoved({{subjectModel.Component.FullName}} component)
-                                 {{i}}    {
-                                 {{i}}        UnregisterComponentEvents(component);
-                                 {{i}}    }
+                                 {{indent}}    /// <inheritdoc />
+                                 {{indent}}    protected override void OnComponentRemoved({{subjectModel.Component.FullName}} component)
+                                 {{indent}}    {
+                                 {{indent}}        UnregisterComponentEvents(component);
+                                 {{indent}}    }
 
-                                 {{i}}    private void RegisterComponentEvents({{subjectModel.Component.FullName}} component)
-                                 {{i}}    {
+                                 {{indent}}    private void RegisterComponentEvents({{subjectModel.Component.FullName}} component)
+                                 {{indent}}    {
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($"""
+                    content.Append($"""
 
-                                    {i}        {componentEvent.FieldName}.Add(component);
-                                    {i}        {componentEvent.PendingRemovalFieldName}.Remove(component);
+                                    {indent}        {componentEvent.FieldName}.Add(component);
+                                    {indent}        {componentEvent.PendingRemovalFieldName}.Remove(component);
                                     """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
-                                 {{i}}    }
+                                 {{indent}}    }
 
-                                 {{i}}    private void UnregisterComponentEvents({{subjectModel.Component.FullName}} component)
-                                 {{i}}    {
+                                 {{indent}}    private void UnregisterComponentEvents({{subjectModel.Component.FullName}} component)
+                                 {{indent}}    {
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($"""
+                    content.Append($"""
 
-                                    {i}        {componentEvent.DisableMethodName}(component);
+                                    {indent}        {componentEvent.DisableMethodName}(component);
                                     """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
-                                 {{i}}    }
+                                 {{indent}}    }
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($$"""
+                    content.Append($$"""
 
 
-                                     {{i}}    internal void {{componentEvent.DisableMethodName}}({{subjectModel.Component.FullName}} component)
-                                     {{i}}    {
-                                     {{i}}        if ({{subjectModel.IterationDepthFieldName}} > 0)
-                                     {{i}}        {
-                                     {{i}}            {{componentEvent.PendingRemovalFieldName}}.Add(component);
-                                     {{i}}        }
-                                     {{i}}        else
-                                     {{i}}        {
-                                     {{i}}            {{componentEvent.PendingRemovalFieldName}}.Remove(component);
-                                     {{i}}            {{componentEvent.FieldName}}.Remove(component);
-                                     {{i}}        }
-                                     {{i}}    }
+                                     {{indent}}    internal void {{componentEvent.DisableMethodName}}({{subjectModel.Component.FullName}} component)
+                                     {{indent}}    {
+                                     {{indent}}        if ({{subjectModel.IterationDepthFieldName}} > 0)
+                                     {{indent}}        {
+                                     {{indent}}            {{componentEvent.PendingRemovalFieldName}}.Add(component);
+                                     {{indent}}        }
+                                     {{indent}}        else
+                                     {{indent}}        {
+                                     {{indent}}            {{componentEvent.PendingRemovalFieldName}}.Remove(component);
+                                     {{indent}}            {{componentEvent.FieldName}}.Remove(component);
+                                     {{indent}}        }
+                                     {{indent}}    }
                                      """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
 
-                                 {{i}}    private void {{subjectModel.FlushMethodName}}()
-                                 {{i}}    {
+                                 {{indent}}    private void {{subjectModel.FlushMethodName}}()
+                                 {{indent}}    {
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($$"""
+                    content.Append($$"""
 
-                                     {{i}}        foreach (var component in {{componentEvent.PendingRemovalFieldName}})
-                                     {{i}}        {
-                                     {{i}}            {{componentEvent.FieldName}}.Remove(component);
-                                     {{i}}        }
-                                     {{i}}        {{componentEvent.PendingRemovalFieldName}}.Clear();
+                                     {{indent}}        foreach (var component in {{componentEvent.PendingRemovalFieldName}})
+                                     {{indent}}        {
+                                     {{indent}}            {{componentEvent.FieldName}}.Remove(component);
+                                     {{indent}}        }
+                                     {{indent}}        {{componentEvent.PendingRemovalFieldName}}.Clear();
                                      """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
-                                 {{i}}    }
+                                 {{indent}}    }
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($$"""
+                    content.Append($$"""
 
 
-                                     {{i}}    {{componentEvent.SubjectMethodAccessibility}} partial void {{componentEvent.SubjectMethodName}}({{componentEvent.Signature}})
-                                     {{i}}    {
-                                     {{i}}        {{subjectModel.IterationDepthFieldName}} += 1;
-                                     {{i}}        try
-                                     {{i}}        {
-                                     {{i}}            foreach (var component in {{componentEvent.FieldName}})
-                                     {{i}}            {
-                                     {{i}}                component.{{componentEvent.ComponentMethodName}}({{componentEvent.Invocation}});
-                                     {{i}}            }
-                                     {{i}}        }
-                                     {{i}}        finally
-                                     {{i}}        {
-                                     {{i}}            {{subjectModel.IterationDepthFieldName}} -= 1;
-                                     {{i}}            if ({{subjectModel.IterationDepthFieldName}} == 0)
-                                     {{i}}                {{subjectModel.FlushMethodName}}();
-                                     {{i}}        }
-                                     {{i}}    }
+                                     {{indent}}    {{componentEvent.SubjectMethodAccessibility}} partial void {{componentEvent.SubjectMethodName}}({{componentEvent.Signature}})
+                                     {{indent}}    {
+                                     {{indent}}        {{subjectModel.IterationDepthFieldName}} += 1;
+                                     {{indent}}        try
+                                     {{indent}}        {
+                                     {{indent}}            foreach (var component in {{componentEvent.FieldName}})
+                                     {{indent}}            {
+                                     {{indent}}                component.{{componentEvent.ComponentMethodName}}({{componentEvent.Invocation}});
+                                     {{indent}}            }
+                                     {{indent}}        }
+                                     {{indent}}        finally
+                                     {{indent}}        {
+                                     {{indent}}            {{subjectModel.IterationDepthFieldName}} -= 1;
+                                     {{indent}}            if ({{subjectModel.IterationDepthFieldName}} == 0)
+                                     {{indent}}                {{subjectModel.FlushMethodName}}();
+                                     {{indent}}        }
+                                     {{indent}}    }
                                      """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
-                                 {{i}}}
+                                 {{indent}}}
                                  """);
             });
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
     private static String GenerateComponentSource(ComponentSubjectModel subjectModel)
     {
         ComponentModel componentModel = subjectModel.Component;
 
-        StringBuilder sb = new();
+        StringBuilder builder = new();
 
-        sb.AppendPreamble<ComponentGenerator>().AppendNamespace(componentModel.Namespace);
+        builder.AppendPreamble<ComponentGenerator>().AppendNamespace(componentModel.Namespace);
 
-        sb.AppendNestedClass(componentModel.ContainingType,
-            (builder, i) =>
+        builder.AppendNestedClass(componentModel.ContainingType,
+            (content, indent) =>
             {
                 String typeParameters = componentModel.TypeParameters ?? String.Empty;
                 String constraints = String.IsNullOrWhiteSpace(componentModel.TypeConstraints) ? String.Empty : $" {componentModel.TypeConstraints}";
 
-                builder.Append($$"""
-                                 {{i}}{{componentModel.Accessibility}} partial class {{componentModel.Name}}{{typeParameters}}{{constraints}}
-                                 {{i}}{
+                content.Append($$"""
+                                 {{indent}}{{componentModel.Accessibility}} partial class {{componentModel.Name}}{{typeParameters}}{{constraints}}
+                                 {{indent}}{
                                  """);
 
                 foreach (ComponentEventModel componentEvent in subjectModel.Events)
-                    builder.Append($$"""
+                    content.Append($$"""
 
-                                     {{i}}    /// <inheritdoc cref="{{NameTools.SanitizeForDocumentationReference(subjectModel.FullName)}}.{{componentEvent.SubjectMethodName}}" />
-                                     {{i}}    public virtual void {{componentEvent.ComponentMethodName}}({{componentEvent.Signature}})
-                                     {{i}}    {
-                                     {{i}}        Subject.{{componentEvent.DisableMethodName}}(this);
-                                     {{i}}    }
+                                     {{indent}}    /// <inheritdoc cref="{{NameTools.SanitizeForDocumentationReference(subjectModel.FullName)}}.{{componentEvent.SubjectMethodName}}" />
+                                     {{indent}}    public virtual void {{componentEvent.ComponentMethodName}}({{componentEvent.Signature}})
+                                     {{indent}}    {
+                                     {{indent}}        Subject.{{componentEvent.DisableMethodName}}(this);
+                                     {{indent}}    }
                                      """);
 
-                builder.Append($$"""
+                content.Append($$"""
 
-                                 {{i}}}
+                                 {{indent}}}
                                  """);
             });
 
-        return sb.ToString();
+        return builder.ToString();
     }
 
-    // ReSharper disable once StructCanBeMadeReadOnly
-    private record struct ComponentSubjectModel(
+    private readonly record struct ComponentSubjectModel(
         String Namespace,
         ContainingType? ContainingType,
         String Name,
@@ -412,15 +408,14 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         String? TypeParameters,
         String? TypeConstraints,
         String Accessibility,
-        ImmutableArray<ComponentEventModel> Events,
+        EquatableArray<ComponentEventModel> Events,
         ComponentModel Component)
     {
         public String IterationDepthFieldName => $"@__{NameTools.ConvertPascalCaseToCamelCase(Name)}ComponentEventIterationDepth";
         public String FlushMethodName => $"FlushPending{Name}EventRemovals";
     }
 
-    // ReSharper disable once StructCanBeMadeReadOnly
-    private record struct ComponentEventModel(String SubjectMethodName, String ComponentMethodName, String SubjectMethodAccessibility, ImmutableArray<ComponentEventParameterModel> Parameters)
+    private readonly record struct ComponentEventModel(String SubjectMethodName, String ComponentMethodName, String SubjectMethodAccessibility, EquatableArray<ComponentEventParameterModel> Parameters)
     {
         public String FieldName => $"@__{NameTools.ConvertPascalCaseToCamelCase(ComponentMethodName)}Components";
         public String PendingRemovalFieldName => $"@__{NameTools.ConvertPascalCaseToCamelCase(ComponentMethodName)}PendingRemoval";
@@ -430,13 +425,13 @@ public sealed class ComponentGenerator : IIncrementalGenerator
         public String Invocation => String.Join(", ", Parameters.Select(p => $"{p.UsagePrefix}{p.Name}"));
     }
 
-    private record struct ComponentEventParameterModel(
+    private readonly record struct ComponentEventParameterModel(
         String Type,
         String Name,
         String DeclarationPrefix,
         String UsagePrefix);
 
-    private record struct ComponentModel(
+    private readonly record struct ComponentModel(
         String Namespace,
         ContainingType? ContainingType,
         String Name,

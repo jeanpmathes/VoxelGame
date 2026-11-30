@@ -1,4 +1,4 @@
-﻿// <copyright file="Text.cs" company="VoxelGame">
+// <copyright file="Text.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -17,6 +17,7 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls.Bases;
 using VoxelGame.GUI.Controls.Templates;
@@ -24,28 +25,34 @@ using VoxelGame.GUI.Controls.Templates;
 namespace VoxelGame.GUI.Controls;
 
 /// <summary>
+///     The property interface of <see cref="Text" />.
+/// </summary>
+[GeneratePropertyInterface(typeof(Text))]
+public partial interface IText : IControl;
+
+/// <summary>
 ///     Displays read-only text content.
 /// </summary>
 /// <seealso cref="Visuals.Text" />
-public class Text : TextBase<Text>
+public sealed class Text : TextBase<Text>, IText
 {
     /// <inheritdoc />
     protected override ControlTemplate<Text> CreateDefaultTemplate()
     {
-        return ControlTemplate.Create<Text>(control => new Visuals.Text
+        return ControlTemplate.Create<Text>(static control => new Visuals.Text
         {
-            FontFamily = {Binding = Binding.To(control.FontFamily)},
-            FontSize = {Binding = Binding.To(control.FontSize)},
-            FontStyle = {Binding = Binding.To(control.FontStyle)},
-            FontWeight = {Binding = Binding.To(control.FontWeight)},
-            FontStretch = {Binding = Binding.To(control.FontStretch)},
+            FontFamily = Binding.Observe(control, static c => c.FontFamily.Value),
+            FontSize = Binding.Observe(control, static c => c.FontSize.Value),
+            FontStyle = Binding.Observe(control, static c => c.FontStyle.Value),
+            FontWeight = Binding.Observe(control, static c => c.FontWeight.Value),
+            FontStretch = Binding.Observe(control, static c => c.FontStretch.Value),
 
-            Wrapping = {Binding = Binding.To(control.TextWrapping)},
-            Alignment = {Binding = Binding.To(control.TextAlignment)},
-            Trimming = {Binding = Binding.To(control.TextTrimming)},
-            LineHeight = {Binding = Binding.To(control.LineHeight)},
+            Wrapping = Binding.Observe(control, static c => c.TextWrapping.Value),
+            Alignment = Binding.Observe(control, static c => c.TextAlignment.Value),
+            Trimming = Binding.Observe(control, static c => c.TextTrimming.Value),
+            LineHeight = Binding.Observe(control, static c => c.LineHeight.Value),
 
-            Content = {Binding = Binding.To(control.Content)}
+            Content = Binding.Observe(control, static c => c.Content.Value)
         });
     }
 }

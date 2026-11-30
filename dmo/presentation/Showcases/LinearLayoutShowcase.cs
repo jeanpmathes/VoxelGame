@@ -1,4 +1,4 @@
-﻿// <copyright file="LinearLayoutShowcase.cs" company="VoxelGame">
+// <copyright file="LinearLayoutShowcase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -35,14 +35,14 @@ internal class LinearLayoutShowcase : Showcase
         return ContentTemplate.Create<LinearLayoutShowcase>(nameof(LinearLayoutShowcase),
             _ => new LinearLayout
             {
-                Orientation = {Value = Orientation.Vertical},
+                Orientation = Orientation.Vertical,
 
                 Children =
                 {
-                    new Text {Content = {Value = "Horizontal:"}},
+                    new Text {Content = "Horizontal:"},
                     new LinearLayout
                     {
-                        Orientation = {Value = Orientation.Horizontal},
+                        Orientation = Orientation.Horizontal,
 
                         Children =
                         {
@@ -51,10 +51,10 @@ internal class LinearLayoutShowcase : Showcase
                             CreateBlock()
                         }
                     },
-                    new Text {Content = {Value = "Vertical:"}},
+                    new Text {Content = "Vertical:"},
                     new LinearLayout
                     {
-                        Orientation = {Value = Orientation.Vertical},
+                        Orientation = Orientation.Vertical,
 
                         Children =
                         {
@@ -71,13 +71,13 @@ internal class LinearLayoutShowcase : Showcase
     {
         return new Border
         {
-            Foreground = {Value = Brush.Black},
-            Background = {Value = Brush.White},
+            Foreground = Brush.Black,
+            Background = Brush.White,
 
-            MinimumWidth = {Value = 25},
-            MinimumHeight = {Value = 25},
+            MinimumWidth = 25,
+            MinimumHeight = 25,
 
-            Margin = {Value = Thickness.One}
+            Margin = Thickness.One
         };
     }
 }

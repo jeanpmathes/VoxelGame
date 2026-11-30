@@ -27,7 +27,7 @@ namespace VoxelGame.GUI.Tests.Visuals;
 [TestSubject(typeof(LinearLayout))]
 public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new LinearLayout())
 {
-    private readonly MockLinearLayout layout = new() {Visibility = {Value = Visibility.Visible}};
+    private readonly MockLinearLayout layout = new() {Visibility = Visibility.Visible};
 
     [Fact]
     public void LinearLayout_Measure_NoChildren_ShouldSetSizeToMinimumSize()
@@ -41,7 +41,7 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     [Fact]
     public void LinearLayout_Measure_OneChild_ShouldFitChildSize()
     {
-        layout.Add(new MockVisual {MinimumWidth = {Value = 50f}, MinimumHeight = {Value = 30f}});
+        layout.Add(new MockVisual {MinimumWidth = 50f, MinimumHeight = 30f});
         layout.Measure(new Size(Width: 200f, Height: 200f));
 
         Assert.Equal(expected: 50f, layout.MeasuredSize.Width);
@@ -51,9 +51,9 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     [Fact]
     public void LinearLayout_Measure_MultipleChildrenHorizontal_ShouldSumWidthAndUseMaximumHeight()
     {
-        layout.Add(new MockVisual {MinimumWidth = {Value = 40f}, MinimumHeight = {Value = 20f}});
-        layout.Add(new MockVisual {MinimumWidth = {Value = 60f}, MinimumHeight = {Value = 50f}});
-        layout.Add(new MockVisual {MinimumWidth = {Value = 30f}, MinimumHeight = {Value = 10f}});
+        layout.Add(new MockVisual {MinimumWidth = 40f, MinimumHeight = 20f});
+        layout.Add(new MockVisual {MinimumWidth = 60f, MinimumHeight = 50f});
+        layout.Add(new MockVisual {MinimumWidth = 30f, MinimumHeight = 10f});
 
         layout.Measure(new Size(Width: 500f, Height: 500f));
 
@@ -64,8 +64,8 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     [Fact]
     public void LinearLayout_Measure_WithPadding_ShouldIncludePaddingInFinalSize()
     {
-        layout.Padding.Value = new Thickness(left: 10f, top: 5f, right: 10f, bottom: 5f);
-        layout.Add(new MockVisual {MinimumWidth = {Value = 50f}, MinimumHeight = {Value = 30f}});
+        layout.Padding = new Thickness(left: 10f, top: 5f, right: 10f, bottom: 5f);
+        layout.Add(new MockVisual {MinimumWidth = 50f, MinimumHeight = 30f});
 
         layout.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -76,11 +76,11 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     [Fact]
     public void LinearLayout_Measure_MultipleChildrenVertical_ShouldSumHeightAndUseMaximumWidth()
     {
-        layout.Orientation.Value = Orientation.Vertical;
+        layout.Orientation = Orientation.Vertical;
 
-        layout.Add(new MockVisual {MinimumWidth = {Value = 40f}, MinimumHeight = {Value = 20f}});
-        layout.Add(new MockVisual {MinimumWidth = {Value = 60f}, MinimumHeight = {Value = 50f}});
-        layout.Add(new MockVisual {MinimumWidth = {Value = 30f}, MinimumHeight = {Value = 10f}});
+        layout.Add(new MockVisual {MinimumWidth = 40f, MinimumHeight = 20f});
+        layout.Add(new MockVisual {MinimumWidth = 60f, MinimumHeight = 50f});
+        layout.Add(new MockVisual {MinimumWidth = 30f, MinimumHeight = 10f});
 
         layout.Measure(new Size(Width: 500f, Height: 500f));
 
@@ -91,8 +91,8 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     [Fact]
     public void LinearLayout_Arrange_Horizontal_ShouldArrangeChildrenLeftToRight()
     {
-        MockVisual child1 = new() {MinimumWidth = {Value = 40f}, MinimumHeight = {Value = 20f}};
-        MockVisual child2 = new() {MinimumWidth = {Value = 60f}, MinimumHeight = {Value = 30f}};
+        MockVisual child1 = new() {MinimumWidth = 40f, MinimumHeight = 20f};
+        MockVisual child2 = new() {MinimumWidth = 60f, MinimumHeight = 30f};
 
         layout.Add(child1);
         layout.Add(child2);
@@ -113,10 +113,10 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     [Fact]
     public void LinearLayout_Arrange_Vertical_ShouldArrangeChildrenTopToBottom()
     {
-        layout.Orientation.Value = Orientation.Vertical;
+        layout.Orientation = Orientation.Vertical;
 
-        MockVisual child1 = new() {MinimumWidth = {Value = 40f}, MinimumHeight = {Value = 20f}};
-        MockVisual child2 = new() {MinimumWidth = {Value = 60f}, MinimumHeight = {Value = 30f}};
+        MockVisual child1 = new() {MinimumWidth = 40f, MinimumHeight = 20f};
+        MockVisual child2 = new() {MinimumWidth = 60f, MinimumHeight = 30f};
 
         layout.Add(child1);
         layout.Add(child2);

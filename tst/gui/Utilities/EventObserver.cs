@@ -1,4 +1,4 @@
-﻿// <copyright file="EventObserver.cs" company="VoxelGame">
+// <copyright file="EventObserver.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,28 +18,36 @@
 // <author>jeanpmathes</author>
 
 using System;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Toolkit.Observable;
 using Xunit;
 
 namespace VoxelGame.GUI.Tests.Utilities;
 
-public sealed class EventObserver
+public sealed class EventObserver : IObserver
 {
     public Int32 InvocationCount { get; private set; }
 
     public Object? LastSender { get; private set; }
     public Object? LastArgs { get; private set; }
 
-    public static EventObserver Observe(IValueSource source)
+    public void OnChanged(IObservable source, PropertyID property)
+    {
+        LastSender = source;
+        LastArgs = property;
+
+        InvocationCount++;
+    }
+
+    public static EventObserver Observe(IObservable observable, PropertyID property)
     {
         EventObserver observer = new();
 
-        source.ValueChanged += observer.OnEvent;
+        observable.Subscribe(property, observer);
 
         return observer;
     }
 
-    public static EventObserver Observe<TItem>(ICollectionSource<TItem> source)
+    public static EventObserver Observe<TItem>(ObservableList<TItem> source)
     {
         EventObserver observer = new();
 

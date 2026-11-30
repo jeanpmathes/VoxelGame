@@ -1,4 +1,4 @@
-﻿// <copyright file="Focus.cs" company="VoxelGame">
+// <copyright file="Focus.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -18,7 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
-using System.Diagnostics;
+using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Visuals;
 
@@ -32,11 +32,11 @@ public sealed class Focus
 {
     private readonly Action<Visual?, Visual?> onFocusChanged;
 
-    private Control? focusedControl;
-    private Visual? focusedVisual;
+    private Observation<Control>? focusedControl;
+    private Observation<Visual>? focusedVisual;
 
     /// <summary>
-    ///     Create a new <seealso cref="Focus" /> instance with the specified callback for when the focus changes. The callback
+    ///     Creates a new <see cref="Focus" /> instance with the specified callback for when the focus changes. The callback
     ///     will be invoked whenever the focused visual or control changes, including when it is cleared.
     /// </summary>
     /// <param name="onFocusChanged">Callback to invoke when the focus changes, either the control or visual.</param>
@@ -46,12 +46,12 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Set the focused visual.
+    ///     Sets the focused visual.
     /// </summary>
     /// <param name="visual">The visual to set as focused.</param>
     public void Set(Visual visual)
     {
-        Visual? previousFocusedVisual = focusedVisual;
+        Visual? previousFocusedVisual = focusedVisual?.Target;
 
         ClearFocusedControl();
         SetFocusedVisual(visual);
@@ -60,12 +60,12 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Set the focused control. This will focus the template anchor of the control.
+    ///     Sets the focused control. This will focus the template anchor of the control.
     /// </summary>
     /// <param name="control">The control to set as focused.</param>
     public void Set(Control control)
     {
-        Visual? previousFocusedVisual = focusedVisual;
+        Visual? previousFocusedVisual = focusedVisual?.Target;
 
         ClearFocusedControl();
         SetFocusedControl(control);
@@ -74,12 +74,12 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Clear the focused visual only if it is the given visual.
+    ///     Clears the focused visual only if it is the given visual.
     /// </summary>
     /// <param name="visual">The visual to clear focus from if it is currently focused.</param>
     public void Unset(Visual visual)
     {
-        if (focusedVisual != visual)
+        if (focusedVisual?.Target != visual)
             return;
 
         Clear();
@@ -88,12 +88,12 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Clear the focused control only if it is the given control.
+    ///     Clears the focused control only if it is the given control.
     /// </summary>
     /// <param name="control">The control to clear focus from if it is currently focused.</param>
     public void Unset(Control control)
     {
-        if (focusedControl != control)
+        if (focusedControl?.Target != control)
             return;
 
         Clear();
@@ -102,11 +102,11 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Clear the focused visual and control. This will unfocus any currently focused element.
+    ///     Clears the focused visual and control. This will unfocus any currently focused element.
     /// </summary>
     public void Clear()
     {
-        Visual? previousFocusedVisual = focusedVisual;
+        Visual? previousFocusedVisual = focusedVisual?.Target;
 
         ClearFocusedControl();
 
@@ -114,83 +114,68 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Get the currently focused visual.
+    ///     Gets the currently focused visual.
     /// </summary>
-    /// <returns>The currently focused visual, or <c>null</c> if no visual is focused.</returns>
+    /// <returns>The currently focused visual, or <see langword="null" /> if no visual is focused.</returns>
     public Visual? GetFocused()
     {
-        return focusedVisual;
+        return focusedVisual?.Target;
     }
 
     private void SetFocusedControl(Control control)
     {
-        focusedControl = control;
+        focusedControl = control.Observe(static c => c.Visualization, OnVisualizationChanged);
 
-        focusedControl.Visualization.ValueChanged += OnVisualizationChanged;
-
-        SetFocusedVisual(control.Visualization.GetValue());
+        SetFocusedVisual(control.Visualization);
     }
 
     private void ClearFocusedControl()
     {
-        if (focusedControl != null)
-            focusedControl.Visualization.ValueChanged -= OnVisualizationChanged;
-
+        focusedControl?.Dispose();
         focusedControl = null;
+
         ClearFocusedVisual();
     }
 
     private void SetFocusedVisual(Visual? visual)
     {
-        focusedVisual = visual;
-
-        if (focusedVisual == null)
+        if (visual == null)
             return;
 
-        if (!CanFocus(focusedVisual))
+        if (!CanFocus(visual))
         {
-            focusedVisual = null;
-
             ClearFocusedControl();
+            return;
         }
-        else
-        {
-            focusedVisual.Visibility.ValueChanged += OnVisibilityOrEnablementChanged;
-            focusedVisual.Enablement.ValueChanged += OnVisibilityOrEnablementChanged;
-        }
+
+        focusedVisual = visual.Observe(static v => CanFocus(v), OnCanFocusChanged);
     }
 
     private void ClearFocusedVisual()
     {
-        if (focusedVisual != null)
-        {
-            focusedVisual.Visibility.ValueChanged -= OnVisibilityOrEnablementChanged;
-            focusedVisual.Enablement.ValueChanged -= OnVisibilityOrEnablementChanged;
-        }
-
+        focusedVisual?.Dispose();
         focusedVisual = null;
     }
 
-    private void OnVisualizationChanged(Object? sender, EventArgs e)
+    private void OnVisualizationChanged(Visual? oldVisualization, Visual? newVisualization)
     {
-        Visual? previousFocusedVisual = focusedVisual;
+        Visual? previousFocusedVisual = focusedVisual?.Target;
 
         ClearFocusedVisual();
-        SetFocusedVisual(focusedControl?.Visualization.GetValue());
+        SetFocusedVisual(newVisualization);
 
         InvokeFocusChanged(previousFocusedVisual);
     }
 
-    private void OnVisibilityOrEnablementChanged(Object? sender, EventArgs e)
+    private void OnCanFocusChanged(Boolean couldFocus, Boolean canFocus)
     {
-        Debug.Assert(focusedVisual != null);
-
-        if (!CanFocus(focusedVisual)) Clear();
+        if (!canFocus)
+            Clear();
     }
 
     private void InvokeFocusChanged(Visual? previousFocusedVisual)
     {
-        Visual? newFocusedVisual = focusedVisual;
+        Visual? newFocusedVisual = focusedVisual?.Target;
 
         if (previousFocusedVisual == newFocusedVisual)
             return;
@@ -199,13 +184,13 @@ public sealed class Focus
     }
 
     /// <summary>
-    ///     Check whether a visual can currently receive focus.
+    ///     Checks whether a visual can currently receive focus.
     ///     Note that this can change dynamically.
     /// </summary>
     /// <param name="visual">The visual to check.</param>
-    /// <returns><see langword="true"/> if the visual can receive focus, <see langword="false"/> otherwise.</returns>
+    /// <returns><see langword="true" /> if the visual can receive focus; otherwise, <see langword="false" />.</returns>
     public static Boolean CanFocus(Visual visual)
     {
-        return visual.Enablement.GetValue().IsFocusable && visual.Visibility.GetValue().IsVisible;
+        return visual.Enablement.Value.IsFocusable && visual.Visibility.Value.IsVisible;
     }
 }

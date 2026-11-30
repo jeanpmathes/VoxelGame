@@ -17,13 +17,11 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
-using System;
 using JetBrains.Annotations;
-using VoxelGame.GUI.Drawing.Brushes;
+using VoxelGame.GUI.Controls.Templates;
+using VoxelGame.GUI.Tests.Controls;
 using VoxelGame.GUI.Tests.Rendering;
-using VoxelGame.GUI.Texts;
 using VoxelGame.GUI.Themes;
-using VoxelGame.GUI.Utilities;
 using VoxelGame.GUI.Visuals;
 using Xunit;
 using Canvas = VoxelGame.GUI.Controls.Canvas;
@@ -33,7 +31,7 @@ namespace VoxelGame.GUI.Tests.Visuals;
 [TestSubject(typeof(Text))]
 public class TextTests : VisualTestBase<Text>
 {
-    private readonly TrackingRenderer renderer = new();
+    private readonly MockRenderer renderer = new();
     private new readonly Canvas canvas;
 
     public TextTests() : base(() => new Text())
@@ -42,7 +40,7 @@ public class TextTests : VisualTestBase<Text>
     }
 
     [Fact]
-    public void Text_ShouldCreateFormattedTextOnAttach()
+    public void Text_ShouldCreateFormattedTextWhenAttached()
     {
         canvas.Child = new GUI.Controls.Text();
 
@@ -51,11 +49,11 @@ public class TextTests : VisualTestBase<Text>
     }
 
     [Fact]
-    public void Text_ShouldDisposeFormattedTextOnDetach()
+    public void Text_ShouldDisposeFormattedTextWhenDetached()
     {
         canvas.Child = new GUI.Controls.Text();
 
-        TrackableFormattedText formattedText = renderer.LastCreatedText!;
+        MockFormattedText formattedText = renderer.LastCreatedText!;
 
         canvas.Child = null;
 
@@ -68,60 +66,38 @@ public class TextTests : VisualTestBase<Text>
         GUI.Controls.Text control = new();
         canvas.Child = control;
 
-        control.Content.Value = "Initial";
+        control.Content = "Initial";
 
-        TrackableFormattedText first = renderer.LastCreatedText!;
+        MockFormattedText first = renderer.LastCreatedText!;
         Assert.Equal("Initial", first.Content);
 
-        control.Content.Value = "Updated";
+        control.Content = "Updated";
 
         Assert.False(first.IsDisposed);
         Assert.Same(first, renderer.LastCreatedText);
         Assert.Equal("Updated", first.Content);
     }
 
-    // todo: merge TrackableFormattedText and TrackingRenderer with the Mock versions
-
-    private sealed class TrackableFormattedText(String text, TextFormat format) : IFormattedText
+    [Fact]
+    public void Text_ShouldUpdateKeptFormattedTextWhenContentChangedWhileDetached()
     {
-        public Boolean IsDisposed { get; private set; }
+        Text text = new() {Content = "Initial"};
+        MockVisual host = new();
+        host.AddChildVisual(text);
 
-        public String Content { get; private set; } = text;
+        canvas.Child = new MockControl {Template = ControlTemplate.Create<MockControl>(_ => host)};
 
-        public TextFormat Format { get; private set; } = format;
+        MockFormattedText formattedText = renderer.LastCreatedText!;
 
-        public void SetContent(String content)
-        {
-            Content = content;
-        }
+        MockVisual detachedParent = new();
+        detachedParent.AddChildVisual(text);
 
-        public void SetFormat(TextFormat format)
-        {
-            Format = format;
-        }
+        text.Content = "Updated";
 
-        public Size Measure(Size availableSize)
-        {
-            return availableSize;
-        }
+        host.AddChildVisual(text);
 
-        public void Draw(Rectangle rectangle, Brush brush) {}
-
-        public void Dispose()
-        {
-            IsDisposed = true;
-        }
-    }
-
-    private sealed class TrackingRenderer : MockRenderer
-    {
-        public TrackableFormattedText? LastCreatedText { get; private set; }
-
-        public override IFormattedText CreateFormattedText(String text, TextFormat format)
-        {
-            LastCreatedText = new TrackableFormattedText(text, format);
-
-            return LastCreatedText;
-        }
+        Assert.Same(formattedText, renderer.LastCreatedText);
+        Assert.False(formattedText.IsDisposed);
+        Assert.Equal("Updated", formattedText.Content);
     }
 }

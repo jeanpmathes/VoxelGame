@@ -20,9 +20,8 @@
 using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using VoxelGame.Analyzers.Utilities;
 using VoxelGame.Annotations.Attributes;
 
 namespace VoxelGame.Analyzers.Analyzers;
@@ -36,32 +35,39 @@ public sealed class GenerateMeasureUsageAnalyzer : DiagnosticAnalyzer
     /// <summary>
     ///     The diagnostic identifier for invalid attribute usage.
     /// </summary>
-    public const String DiagnosticID = "VG0007";
+    public const String DiagnosticID = "MVGA0007";
+
+    private const String Category = "Usage";
+    private const String Title = "GenerateMeasure can only be applied to unit properties";
+    private const String Description = "Properties marked with GenerateMeasure must be static properties of type Unit.";
+    private const String UnitMetadataName = "VoxelGame.Core.Utilities.Units.Unit";
 
     /// <summary>
-    ///     Reason message for the property not being static.
+    ///     The rule for a property that is not static.
     /// </summary>
-    public const String ReasonNotStatic = "it is not static";
-
-    /// <summary>
-    ///     Reason message for the property having an incorrect type.
-    /// </summary>
-    public const String ReasonWrongType = "its type is not VoxelGame.Core.Utilities.Units.Unit";
-
-    /// <summary>
-    ///     Diagnostic message for attribute misuse.
-    /// </summary>
-    private static readonly DiagnosticDescriptor rule = new(
+    public static readonly DiagnosticDescriptor NotStaticRule = new(
         DiagnosticID,
-        "GenerateMeasure can only be applied to unit properties",
-        "Property '{0}' is marked with GenerateMeasure but {1}",
-        "Usage",
+        Title,
+        "Property '{0}' is marked with GenerateMeasure but is not static",
+        Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        "Properties marked with GenerateMeasure must be static properties of type Unit.");
+        Description);
+
+    /// <summary>
+    ///     The rule for a property whose type is not a unit.
+    /// </summary>
+    public static readonly DiagnosticDescriptor WrongTypeRule = new(
+        DiagnosticID,
+        Title,
+        "Property '{0}' is marked with GenerateMeasure but its type is not VoxelGame.Core.Utilities.Units.Unit",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        Description);
 
     /// <inheritdoc />
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [rule];
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [NotStaticRule, WrongTypeRule];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -69,46 +75,30 @@ public sealed class GenerateMeasureUsageAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
 
-        context.RegisterSyntaxNodeAction(AnalyzeProperty, SyntaxKind.PropertyDeclaration);
-    }
-
-    private static void AnalyzeProperty(SyntaxNodeAnalysisContext context)
-    {
-        if (context.Node is not PropertyDeclarationSyntax propertyDeclaration)
-            return;
-
-        if (context.SemanticModel.GetDeclaredSymbol(propertyDeclaration) is not {} propertySymbol)
-            return;
-
-        AttributeData? attribute = null;
-
-        foreach (AttributeData? attributeData in propertySymbol.GetAttributes())
+        context.RegisterCompilationStartAction(static start =>
         {
-            if (attributeData?.AttributeClass is not {} attributeClass)
-                continue;
+            INamedTypeSymbol? attribute = AnalyzerTools.GetAttributeSymbol<GenerateMeasureAttribute>(start.Compilation);
 
-            if (attributeClass.Name != nameof(GenerateMeasureAttribute)
-                && attributeClass.ToDisplayString() != typeof(GenerateMeasureAttribute).FullName)
-                continue;
+            if (attribute == null)
+                return;
 
-            attribute = attributeData;
+            INamedTypeSymbol? unitType = start.Compilation.GetTypeByMetadataName(UnitMetadataName);
 
-            break;
-        }
-
-        if (attribute is null)
-            return;
-
-        Location location = propertyDeclaration.Identifier.GetLocation();
-
-        if (!propertySymbol.IsStatic) context.ReportDiagnostic(Diagnostic.Create(rule, location, propertySymbol.Name, ReasonNotStatic));
-
-        if (!IsUnitType(propertySymbol.Type)) context.ReportDiagnostic(Diagnostic.Create(rule, location, propertySymbol.Name, ReasonWrongType));
+            start.RegisterSymbolAction(symbolContext => AnalyzeProperty(symbolContext, attribute, unitType), SymbolKind.Property);
+        });
     }
 
-    private static Boolean IsUnitType(ISymbol symbol)
+    private static void AnalyzeProperty(SymbolAnalysisContext context, INamedTypeSymbol attribute, INamedTypeSymbol? unitType)
     {
-        return symbol.Name == "Unit"
-               && symbol.ContainingNamespace.ToDisplayString() == "VoxelGame.Core.Utilities.Units";
+        if (context.Symbol is not IPropertySymbol propertySymbol || !AnalyzerTools.HasAttribute(propertySymbol, attribute))
+            return;
+
+        Location location = propertySymbol.Locations[0];
+
+        if (!propertySymbol.IsStatic)
+            context.ReportDiagnostic(Diagnostic.Create(NotStaticRule, location, propertySymbol.Name));
+
+        if (unitType == null || !SymbolEqualityComparer.Default.Equals(propertySymbol.Type, unitType))
+            context.ReportDiagnostic(Diagnostic.Create(WrongTypeRule, location, propertySymbol.Name));
     }
 }

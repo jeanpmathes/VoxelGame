@@ -19,6 +19,8 @@
 
 using System;
 using JetBrains.Annotations;
+using VoxelGame.GUI.Bindings;
+using VoxelGame.GUI.Commands;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Input;
 using VoxelGame.GUI.Tests.Commands;
@@ -45,8 +47,8 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
 
         button = new Button<String>
         {
-            Command = {Value = command},
-            Content = {Value = "Click me"}
+            Command = command,
+            Content = "Click me"
         };
 
         canvas.Child = button;
@@ -91,7 +93,7 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     {
         canvas.Press(button);
 
-        Assert.True(button.IsPressed.GetValue());
+        Assert.True(button.IsPressed);
     }
 
     [Fact]
@@ -100,7 +102,7 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
         canvas.Press(button);
         canvas.Release(button);
 
-        Assert.False(button.IsPressed.GetValue());
+        Assert.False(button.IsPressed);
     }
 
     [Fact]
@@ -108,7 +110,7 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     {
         canvas.Press(button);
 
-        Assert.Equal(button.Visualization.GetValue(), canvas.GetPointerFocused());
+        Assert.Equal(button.Visualization, canvas.GetPointerFocused());
     }
 
     [Fact]
@@ -117,7 +119,7 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
         canvas.Press(button);
         canvas.Release(button);
 
-        Assert.Null(canvas.GetKeyboardFocused());
+        Assert.Null(canvas.GetPointerFocused());
     }
 
     [Fact]
@@ -132,7 +134,7 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     [Fact]
     public void Button_ShouldNotThrowIfCommandIsNull()
     {
-        button.Command.Value = null;
+        button.Command = PropertyValue.From<ICommand<String>?>(null);
 
         Exception? ex = Record.Exception(() => canvas.Click(button));
 
@@ -144,14 +146,14 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     {
         command.SetCanExecute(false);
 
-        Assert.Equal(Enablement.Disabled, button.Enablement.GetValue());
+        Assert.Equal(Enablement.Disabled, button.Enablement.Value);
         Assert.Equal(expected: 0, command.ExecutionCount);
     }
 
     [Fact]
     public void Button_ShouldNotExecuteIfDisabled()
     {
-        button.Enablement.Value = Enablement.Disabled;
+        button.Enablement = Enablement.Disabled;
 
         canvas.Click(button);
 
@@ -162,9 +164,9 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     public void Button_ShouldClearIsPressedIfContentIsRemoved()
     {
         canvas.Press(button);
-        button.Content.Value = null;
+        button.Content = PropertyValue.From<String?>(null);
 
-        Assert.False(button.IsPressed.GetValue());
+        Assert.False(button.IsPressed);
         Assert.Equal(expected: 0, command.ExecutionCount);
     }
 
@@ -175,11 +177,11 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
 
         canvas.Click(button);
 
-        Assert.True(button.IsPressed.GetValue());
+        Assert.True(button.IsPressed);
 
         command.CompleteExecution();
 
-        Assert.False(button.IsPressed.GetValue());
+        Assert.False(button.IsPressed);
     }
 
     [Fact]

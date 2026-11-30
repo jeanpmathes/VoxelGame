@@ -18,7 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
-using VoxelGame.GUI.Bindings;
+using VoxelGame.Toolkit.Observable;
 
 namespace VoxelGame.GUI.Commands;
 
@@ -28,12 +28,12 @@ namespace VoxelGame.GUI.Commands;
 public static class Command
 {
     /// <summary>
-    ///     Get a successful command execution. This can be used for commands that execute synchronously and always succeed.
+    ///     Gets a successful command execution. This can be used for commands that execute synchronously and always succeed.
     /// </summary>
     public static ICommandExecution Succeeded { get; } = new SucceededExecution();
 
     /// <summary>
-    ///     Create a command from an action. The command will always be executable and will return a successful execution when
+    ///     Creates a command from an action. The command will always be executable and will return a successful execution when
     ///     executed.
     /// </summary>
     /// <param name="action">The action to execute when the command is executed.</param>
@@ -44,7 +44,7 @@ public static class Command
     }
 
     /// <summary>
-    ///     Create a command from an action with an argument. The command will always be executable and will return a
+    ///     Creates a command from an action with an argument. The command will always be executable and will return a
     ///     successful execution when executed.
     /// </summary>
     /// <param name="action">
@@ -58,11 +58,15 @@ public static class Command
         return new ActionCommand<TArgument>(action);
     }
 
-    private class SucceededExecution : ICommandExecution
+    private sealed class SucceededExecution : ICommandExecution
     {
-        public IValueSource<Status> Status => field ??= new Slot<Status>(Commands.Status.Succeeded, this);
+        public Status Status => Status.Succeeded;
 
-        public IValueSource<Single>? Progress => null;
+        public Single? Progress => null;
+
+        public void Subscribe(PropertyID property, IObserver observer) {}
+
+        public void Unsubscribe(PropertyID property, IObserver observer) {}
 
         public void Dispose()
         {
@@ -70,9 +74,12 @@ public static class Command
         }
     }
 
-    private class ActionCommand(Action action) : ICommand<Object>
+    private sealed class ActionCommand(Action action) : ICommand<Object>
     {
-        public IValueSource<Object, Boolean> CanExecute { get; } = Binding.Constant<Object, Boolean>(true);
+        public Boolean CanExecute(Object argument)
+        {
+            return true;
+        }
 
         public ICommandExecution Execute(Object argument)
         {
@@ -82,9 +89,12 @@ public static class Command
         }
     }
 
-    private class ActionCommand<TArgument>(Action<TArgument> action) : ICommand<TArgument>
+    private sealed class ActionCommand<TArgument>(Action<TArgument> action) : ICommand<TArgument>
     {
-        public IValueSource<TArgument, Boolean> CanExecute { get; } = Binding.Constant<TArgument, Boolean>(true);
+        public Boolean CanExecute(TArgument argument)
+        {
+            return true;
+        }
 
         public ICommandExecution Execute(TArgument argument)
         {

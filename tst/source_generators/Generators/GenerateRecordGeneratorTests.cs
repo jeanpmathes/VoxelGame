@@ -359,4 +359,26 @@ public class GenerateRecordGeneratorTests
             ignoreLineEndingDifferences: true,
             ignoreWhiteSpaceDifferences: true);
     }
+
+    [Fact]
+    public void GenerateRecordGenerator_ShouldCacheOutputAfterUnrelatedEdit()
+    {
+        const String source = """
+                              using System;
+                              using VoxelGame.Annotations.Attributes;
+
+                              namespace TestNamespace;
+
+                              public partial class Container
+                              {
+                                  [GenerateRecord]
+                                  public interface INested
+                                  {
+                                      public Int32 X { get; set; }
+                                  }
+                              }
+                              """;
+
+        TestTools.AssertCachedAfterUnrelatedEdit<GenerateRecordGenerator>(source, typeof(GenerateRecordAttribute));
+    }
 }

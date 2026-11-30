@@ -19,7 +19,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Internals;
 
@@ -34,17 +34,12 @@ namespace VoxelGame.GUI.Visuals;
 /// </summary>
 public abstract class ChildrenPresenter : Visual
 {
-    private readonly Dictionary<Control, Visual> visualizedChildren = [];
-
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="ChildrenPresenter" /> class.
-    /// </summary>
-    protected ChildrenPresenter() {}
+    private readonly Dictionary<Control, VisualizedChild> visualizedChildren = [];
 
     /// <inheritdoc />
     public override void OnAttach()
     {
-        Control? templateOwner = TemplateOwner.GetValue();
+        Control? templateOwner = TemplateOwner;
         if (templateOwner == null) return;
 
         templateOwner.ChildAdded += OnTemplateOwnerChildAdded;
@@ -62,7 +57,7 @@ public abstract class ChildrenPresenter : Visual
     /// <inheritdoc />
     public override void OnDetach(Boolean isReparenting)
     {
-        Control? templateOwner = TemplateOwner.GetValue();
+        Control? templateOwner = TemplateOwner;
         if (templateOwner == null) return;
 
         templateOwner.ChildAdded -= OnTemplateOwnerChildAdded;
@@ -70,9 +65,12 @@ public abstract class ChildrenPresenter : Visual
 
         if (isReparenting) return;
 
-        foreach (Visual childVisualization in visualizedChildren.Values)
+        foreach (VisualizedChild visualizedChild in visualizedChildren.Values)
         {
-            RemoveChild(childVisualization);
+            visualizedChild.VisualizationObservation.Dispose();
+
+            if (visualizedChild.Visual != null)
+                RemoveChild(visualizedChild.Visual);
         }
 
         visualizedChildren.Clear();
@@ -93,33 +91,34 @@ public abstract class ChildrenPresenter : Visual
         if (visualizedChildren.ContainsKey(child)) return;
 
         Visual childVisualization = child.Visualize();
-        visualizedChildren[child] = childVisualization;
         AddChild(childVisualization);
 
-        child.Visualization.ValueChanged += OnVisualizedChildVisualizationChanged;
+        IDisposable visualizationObservation = child.Observe(static c => c.Visualization, (_, newVisualization) => OnVisualizedChildVisualizationChanged(child, newVisualization));
+        visualizedChildren[child] = new VisualizedChild(childVisualization, visualizationObservation);
     }
 
     private void RemoveVisualization(Control child)
     {
-        if (visualizedChildren.Remove(child, out Visual? childVisualization))
-        {
-            RemoveChild(childVisualization);
-        }
+        if (!visualizedChildren.Remove(child, out VisualizedChild visualizedChild)) return;
+
+        visualizedChild.VisualizationObservation.Dispose();
+
+        if (visualizedChild.Visual != null)
+            RemoveChild(visualizedChild.Visual);
     }
 
-    private void OnVisualizedChildVisualizationChanged(Object? sender, EventArgs e)
+    private void OnVisualizedChildVisualizationChanged(Control child, Visual? newVisualization)
     {
-        Control? visualizedChild = sender as Control;
-        Debug.Assert(visualizedChild != null);
+        if (!visualizedChildren.TryGetValue(child, out VisualizedChild visualizedChild)) return;
 
-        if (visualizedChildren.TryGetValue(visualizedChild, out Visual? childVisualization))
-            RemoveChild(childVisualization);
+        if (visualizedChild.Visual != null)
+            RemoveChild(visualizedChild.Visual);
 
-        childVisualization = visualizedChild.Visualization.GetValue();
+        visualizedChildren[child] = visualizedChild with {Visual = newVisualization};
 
-        if (childVisualization == null) return;
-
-        visualizedChildren[visualizedChild] = childVisualization;
-        AddChild(childVisualization);
+        if (newVisualization != null)
+            AddChild(newVisualization);
     }
+
+    private readonly record struct VisualizedChild(Visual? Visual, IDisposable VisualizationObservation);
 }

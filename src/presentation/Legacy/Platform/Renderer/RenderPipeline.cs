@@ -34,6 +34,7 @@ using VoxelGame.Graphics.Definition;
 using VoxelGame.Graphics.Interfaces;
 using VoxelGame.Graphics.Objects;
 using VoxelGame.Logging;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Utilities;
 using Timer = VoxelGame.Core.Profiling.Timer;
 
@@ -49,13 +50,13 @@ public sealed partial class RenderPipeline : IDisposable
 
     private readonly IDisposable disposable;
 
-    private readonly PooledList<DrawCall> drawCalls = new();
+    private readonly PooledList<DrawCall> drawCalls = PooledList<DrawCall>.Rent();
     private readonly RasterPipeline pipeline;
     private readonly Action preDraw;
 
     private readonly RendererBase renderer;
 
-    private readonly PooledList<Draw2D.Vertex> vertexBuffer = new();
+    private readonly PooledList<Draw2D.Vertex> vertexBuffer = PooledList<Draw2D.Vertex>.Rent();
 
     private UInt32 currentVertexCount;
     private UInt32 totalVertexCount;

@@ -108,7 +108,7 @@ public sealed class FocusTests : IDisposable
 
         focus.Set(control);
 
-        Assert.Same(control.Visualization.GetValue(), focus.GetFocused());
+        Assert.Same(control.Visualization, focus.GetFocused());
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class FocusTests : IDisposable
         MockControl control = new();
         canvas.Child = control;
 
-        control.Visibility.Value = Visibility.Hidden;
+        control.Visibility = Visibility.Hidden;
 
         Exception? exception = Record.Exception(() => focus.Set(control));
 
@@ -131,7 +131,7 @@ public sealed class FocusTests : IDisposable
         MockControl control = new();
         canvas.Child = control;
 
-        control.Enablement.Value = Enablement.Disabled;
+        control.Enablement = Enablement.Disabled;
 
         focus.Set(control);
 
@@ -143,7 +143,7 @@ public sealed class FocusTests : IDisposable
     {
         MockVisual visual = new()
         {
-            Visibility = {Value = Visibility.Hidden}
+            Visibility = Visibility.Hidden
         };
 
         focus.Set(visual);
@@ -156,7 +156,7 @@ public sealed class FocusTests : IDisposable
     {
         MockVisual visual = new()
         {
-            Enablement = {Value = Enablement.Disabled}
+            Enablement = Enablement.Disabled
         };
 
         focus.Set(visual);
@@ -188,7 +188,7 @@ public sealed class FocusTests : IDisposable
         focus.Unset(other);
 
         Assert.NotNull(focus.GetFocused());
-        Assert.Same(focused.Visualization.GetValue(), focus.GetFocused());
+        Assert.Same(focused.Visualization, focus.GetFocused());
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public sealed class FocusTests : IDisposable
         localFocus.Set(control);
         observer.Reset();
 
-        control.Template.Value = ControlTemplate.Create<MockControl>(_ => new MockVisual());
+        control.Template = ControlTemplate.Create<MockControl>(_ => new MockVisual());
 
         Assert.True(observer.InvocationCount >= 1);
     }
@@ -279,7 +279,7 @@ public sealed class FocusTests : IDisposable
 
         Assert.NotNull(focus.GetFocused());
 
-        control.Visibility.Value = Visibility.Hidden;
+        control.Visibility = Visibility.Hidden;
 
         Assert.Null(focus.GetFocused());
     }
@@ -294,7 +294,8 @@ public sealed class FocusTests : IDisposable
 
         Assert.NotNull(focus.GetFocused());
 
-        control.Visualization.GetValue()?.Visibility.Value = Visibility.Hidden;
+        if (control.Visualization != null)
+            control.Visualization.Visibility = Visibility.Hidden;
 
         Assert.Null(focus.GetFocused());
     }
@@ -309,7 +310,7 @@ public sealed class FocusTests : IDisposable
 
         Assert.NotNull(focus.GetFocused());
 
-        control.Enablement.Value = Enablement.Disabled;
+        control.Enablement = Enablement.Disabled;
 
         Assert.Null(focus.GetFocused());
     }
@@ -324,7 +325,8 @@ public sealed class FocusTests : IDisposable
 
         Assert.NotNull(focus.GetFocused());
 
-        control.Visualization.GetValue()?.Enablement.Value = Enablement.Disabled;
+        if (control.Visualization != null)
+            control.Visualization.Enablement = Enablement.Disabled;
 
         Assert.Null(focus.GetFocused());
     }

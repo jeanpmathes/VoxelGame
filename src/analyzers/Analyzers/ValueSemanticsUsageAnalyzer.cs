@@ -20,9 +20,8 @@
 using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using VoxelGame.Analyzers.Utilities;
 using VoxelGame.Annotations.Attributes;
 
 namespace VoxelGame.Analyzers.Analyzers;
@@ -36,7 +35,7 @@ public sealed class ValueSemanticsUsageAnalyzer : DiagnosticAnalyzer
     /// <summary>
     ///     The ID of diagnostics produced by this analyzer.
     /// </summary>
-    public const String DiagnosticID = "VG0008";
+    public const String DiagnosticID = "MVGA0008";
 
     private const String Category = "Usage";
 
@@ -58,27 +57,23 @@ public sealed class ValueSemanticsUsageAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
 
-        context.RegisterSyntaxNodeAction(AnalyzeStructDeclaration, SyntaxKind.StructDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            INamedTypeSymbol? attribute = AnalyzerTools.GetAttributeSymbol<ValueSemanticsAttribute>(start.Compilation);
+
+            if (attribute == null)
+                return;
+
+            start.RegisterSymbolAction(symbolContext => AnalyzeStruct(symbolContext, attribute), SymbolKind.NamedType);
+        });
     }
 
-    private static void AnalyzeStructDeclaration(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeStruct(SymbolAnalysisContext context, INamedTypeSymbol attribute)
     {
-        if (context.Node is not TypeDeclarationSyntax typeDeclaration) return;
-        if (context.SemanticModel.GetDeclaredSymbol(typeDeclaration) is not {} typeSymbol) return;
+        if (context.Symbol is not INamedTypeSymbol {TypeKind: TypeKind.Struct, IsRecord: false} typeSymbol || !AnalyzerTools.HasAttribute(typeSymbol, attribute))
+            return;
 
-        foreach (AttributeData attribute in typeSymbol.GetAttributes())
-        {
-            if (attribute.AttributeClass?.ToDisplayString() != typeof(ValueSemanticsAttribute).FullName)
-                continue;
-
-            foreach (IPropertySymbol member in typeSymbol.GetMembers().OfType<IPropertySymbol>())
-            {
-                context.ReportDiagnostic(Diagnostic.Create(
-                    rule,
-                    member.Locations[0],
-                    typeSymbol.Name,
-                    member.Name));
-            }
-        }
+        foreach (IPropertySymbol member in typeSymbol.GetMembers().OfType<IPropertySymbol>())
+            context.ReportDiagnostic(Diagnostic.Create(rule, member.Locations[0], typeSymbol.Name, member.Name));
     }
 }

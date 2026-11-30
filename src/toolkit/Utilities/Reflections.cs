@@ -34,7 +34,7 @@ public static class Reflections
 {
     private static readonly ConcurrentDictionary<Type, Type[]> interfacesCache = new();
 
-    private static readonly ConcurrentDictionary<Type, Type[]> typeHierarchyCache = new();
+    private static readonly ConcurrentDictionary<(Type, Boolean), Type[]> typeHierarchyCache = new();
 
     /// <summary>
     ///     Get the long name of a type.
@@ -224,21 +224,24 @@ public static class Reflections
     }
 
     /// <summary>
-    ///     Get the specified type and all types in its inheritance and interface hierarchy.
-    ///     This includes the type itself, base classes (excluding <see cref="Object" />), implemented interfaces, and finally
-    ///     <see cref="Object" />.
+    ///     Gets the specified type and all types in its inheritance hierarchy, optionally including implemented interfaces.
+    ///     This includes the type itself, base classes (excluding <see cref="Object" />), implemented interfaces when
+    ///     <paramref name="includeInterfaces" /> is <see langword="true" />, and finally <see cref="Object" />.
     ///     The order of the returned types is deterministic across application runs.
     /// </summary>
     /// <param name="type">The type to get the hierarchy for.</param>
+    /// <param name="includeInterfaces">Whether to include interfaces in the hierarchy.</param>
     /// <returns>The specified type and its type hierarchy.</returns>
-    public static IReadOnlyList<Type> GetTypeHierarchy(Type type)
+    public static IReadOnlyList<Type> GetTypeHierarchy(Type type, Boolean includeInterfaces = true)
     {
-        return typeHierarchyCache.GetOrAdd(type,
-            static t =>
+        return typeHierarchyCache.GetOrAdd((type, includeInterfaces),
+            static key =>
             {
-                List<Type> types = [t];
+                (Type type, Boolean includeInterfaces) = key;
 
-                Type? baseType = t.BaseType;
+                List<Type> types = [type];
+
+                Type? baseType = type.BaseType;
 
                 while (baseType != null && baseType != typeof(Object))
                 {
@@ -246,9 +249,10 @@ public static class Reflections
                     baseType = baseType.BaseType;
                 }
 
-                types.AddRange(GetInterfaces(t));
+                if (includeInterfaces)
+                    types.AddRange(GetInterfaces(type));
 
-                if (t != typeof(Object))
+                if (type != typeof(Object))
                     types.Add(typeof(Object));
 
                 return [.. types];

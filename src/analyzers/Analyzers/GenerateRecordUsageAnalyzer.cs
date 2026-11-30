@@ -20,9 +20,8 @@
 using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using VoxelGame.Analyzers.Utilities;
 using VoxelGame.Annotations.Attributes;
 
 namespace VoxelGame.Analyzers.Analyzers;
@@ -36,18 +35,18 @@ public sealed class GenerateRecordUsageAnalyzer : DiagnosticAnalyzer
     /// <summary>
     ///     The ID of diagnostics produced by this analyzer.
     /// </summary>
-    public const String DiagnosticID = "VG0005";
+    public const String DiagnosticID = "MVGA0005";
 
     private const String Category = "Usage";
 
     private static readonly DiagnosticDescriptor rule = new(
         DiagnosticID,
         "GenerateRecord usage prevents generation",
-        "Type '{0}' is marked with GenerateRecord but is either a generic interface or the passed attribute is unsupported",
+        "Type '{0}' is marked with GenerateRecord but is either a generic interface or the passed base type is unsupported",
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        "The GenerateRecord attribute can only be applied to non-generic interfaces. If a base type is passed, it must be a non-generic type or a generic type with one type parameter.");
+        "The GenerateRecord attribute can only be applied to non-generic interfaces. If a base type is passed, it must be a non-generic type, a closed generic type, or an unbound generic type with one type parameter.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [rule];
@@ -58,32 +57,29 @@ public sealed class GenerateRecordUsageAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
 
-        context.RegisterSyntaxNodeAction(AnalyzeInterfaceDeclaration, SyntaxKind.InterfaceDeclaration);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            INamedTypeSymbol? attribute = AnalyzerTools.GetAttributeSymbol<GenerateRecordAttribute>(start.Compilation);
+
+            if (attribute == null)
+                return;
+
+            start.RegisterSymbolAction(symbolContext => AnalyzeInterface(symbolContext, attribute), SymbolKind.NamedType);
+        });
     }
 
-    private static void AnalyzeInterfaceDeclaration(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeInterface(SymbolAnalysisContext context, INamedTypeSymbol attribute)
     {
-        if (context.Node is not TypeDeclarationSyntax typeDeclaration) return;
-        if (context.SemanticModel.GetDeclaredSymbol(typeDeclaration) is not {} typeSymbol) return;
+        if (context.Symbol is not INamedTypeSymbol {TypeKind: TypeKind.Interface} typeSymbol)
+            return;
 
-        foreach (AttributeData attribute in typeSymbol.GetAttributes())
-        {
-            if (attribute.AttributeClass is null) continue;
+        if (AnalyzerTools.GetAttribute(typeSymbol, attribute) is not {} data)
+            return;
 
-            if (attribute.AttributeClass.Name != nameof(GenerateRecordAttribute) &&
-                attribute.AttributeClass.ToDisplayString() != typeof(GenerateRecordAttribute).FullName)
-                continue;
+        if (!typeSymbol.IsGenericType && AttributeArgumentsFit(data))
+            return;
 
-            Boolean ok = !typeSymbol.IsGenericType && AttributeArgumentsFit(attribute);
-
-            if (ok) continue;
-
-            Location location = typeDeclaration.Identifier.GetLocation();
-            Diagnostic diagnostic = Diagnostic.Create(rule, location, typeSymbol.Name);
-            context.ReportDiagnostic(diagnostic);
-
-            break;
-        }
+        context.ReportDiagnostic(Diagnostic.Create(rule, typeSymbol.Locations[0], typeSymbol.Name));
     }
 
     private static Boolean AttributeArgumentsFit(AttributeData attribute)

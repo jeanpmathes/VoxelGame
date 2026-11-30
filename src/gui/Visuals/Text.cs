@@ -1,23 +1,24 @@
 // <copyright file="Text.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
-// 
+//
 //     This program is free software: you can redistribute it and/or modify
 //     it under the terms of the GNU General Public License as published by
 //     the Free Software Foundation, either version 3 of the License, or
 //     (at your option) any later version.
-// 
+//
 //     This program is distributed in the hope that it will be useful,
 //     but WITHOUT ANY WARRANTY; without even the implied warranty of
 //     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 //     GNU General Public License for more details.
-// 
+//
 //     You should have received a copy of the GNU General Public License
 //     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // </copyright>
 // <author>jeanpmathes</author>
 
 using System;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Drawing.Brushes;
 using VoxelGame.GUI.Texts;
@@ -30,88 +31,112 @@ namespace VoxelGame.GUI.Visuals;
 ///     Displays text.
 /// </summary>
 /// <seealso cref="Controls.Text" />
-public class Text : Visual
+[GeneratePropertyAccessors]
+public partial class Text : Visual
 {
     private IFormattedText? formattedText;
-
-    /// <summary>
-    ///     Creates a new instance of the <see cref="Text" /> class.
-    /// </summary>
-    public Text()
-    {
-        FontFamily = VisualProperty.Create(this, "", _ => OnFormatChanged());
-        FontSize = VisualProperty.Create(this, Defaults.Text.Size, _ => OnFormatChanged());
-        FontStyle = VisualProperty.Create(this, Style.Normal, _ => OnFormatChanged());
-        FontWeight = VisualProperty.Create(this, Weight.Normal, _ => OnFormatChanged());
-        FontStretch = VisualProperty.Create(this, Stretch.Normal, _ => OnFormatChanged());
-
-        Wrapping = VisualProperty.Create(this, TextWrapping.Wrap, _ => OnFormatChanged());
-        Alignment = VisualProperty.Create(this, TextAlignment.Leading, _ => OnFormatChanged());
-        Trimming = VisualProperty.Create(this, TextTrimming.None, _ => OnFormatChanged());
-        LineHeight = VisualProperty.Create(this, Defaults.Text.LineHeight, _ => OnFormatChanged());
-
-        Content = VisualProperty.Create(this, "", _ => OnContentChanged());
-
-        TextBrush = VisualProperty.Create(this, BindToOwnerForeground(), Invalidation.Render);
-    }
 
     #region PROPERTIES
 
     /// <summary>
-    ///     The family of the font used to display the text content.
+    ///     The font family.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<String> FontFamily { get; }
+    protected static readonly VisualProperty<String, Text> FontFamilyProperty = VisualProperty.Declare<String, Text>(
+        nameof(FontFamily),
+        "",
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The size of the font used to display the text content.
+    ///     The font size.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<Single> FontSize { get; }
+    protected static readonly VisualProperty<Single, Text> FontSizeProperty = VisualProperty.Declare<Single, Text>(
+        nameof(FontSize),
+        Defaults.Text.Size,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The style of the font used to display the text content, such as normal, italic, or oblique.
+    ///     The font style, such as normal or italic.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<Style> FontStyle { get; }
+    protected static readonly VisualProperty<Style, Text> FontStyleProperty = VisualProperty.Declare<Style, Text>(
+        nameof(FontStyle),
+        Style.Normal,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The weight of the font used to display the text content, such as normal, bold, or light.
+    ///     The font weight, such as normal or bold.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<Weight> FontWeight { get; }
+    protected static readonly VisualProperty<Weight, Text> FontWeightProperty = VisualProperty.Declare<Weight, Text>(
+        nameof(FontWeight),
+        Weight.Normal,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The stretch of the font used to display the text content, such as normal, condensed, or expanded.
+    ///     The font stretch, such as condensed or expanded.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<Stretch> FontStretch { get; }
+    protected static readonly VisualProperty<Stretch, Text> FontStretchProperty = VisualProperty.Declare<Stretch, Text>(
+        nameof(FontStretch),
+        Stretch.Normal,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     How text wraps when it exceeds the layout width.
+    ///     The text wrapping behavior.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<TextWrapping> Wrapping { get; }
+    protected static readonly VisualProperty<TextWrapping, Text> WrappingProperty = VisualProperty.Declare<TextWrapping, Text>(
+        nameof(Wrapping),
+        TextWrapping.Wrap,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The horizontal alignment of text within the layout bounds.
+    ///     The text alignment, such as leading, center, or trailing.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<TextAlignment> Alignment { get; }
+    protected static readonly VisualProperty<TextAlignment, Text> AlignmentProperty = VisualProperty.Declare<TextAlignment, Text>(
+        nameof(Alignment),
+        TextAlignment.Leading,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     How text is trimmed when it overflows the layout bounds.
+    ///     The text trimming behavior, such as none, character ellipsis, or word ellipsis.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<TextTrimming> Trimming { get; }
+    protected static readonly VisualProperty<TextTrimming, Text> TrimmingProperty = VisualProperty.Declare<TextTrimming, Text>(
+        nameof(Trimming),
+        TextTrimming.None,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The line height as a relative measurement of the natural line height.
-    ///     Use <c>1.0</c> for a line height as decided by the used font.
+    ///     The line height multiplier for multi-line text.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<Single> LineHeight { get; }
+    protected static readonly VisualProperty<Single, Text> LineHeightProperty = VisualProperty.Declare<Single, Text>(
+        nameof(LineHeight),
+        Defaults.Text.LineHeight,
+        onChanged: static (self, _, _) => self.OnFormatChanged());
 
     /// <summary>
-    ///     The text content to be displayed by the control.
+    ///     The text content to display.
+    ///     Updates the formatted text and invalidates measurement when changed.
     /// </summary>
-    public VisualProperty<String> Content { get; }
+    protected static readonly VisualProperty<String, Text> ContentProperty = VisualProperty.Declare<String, Text>(
+        nameof(Content),
+        "",
+        onChanged: static (self, _, _) => self.OnContentChanged());
 
     /// <summary>
-    ///     The brush used to draw the text content.
+    ///     The brush used to render the text.
+    ///     Falls back to the template owner's foreground brush if available, otherwise theme default.
+    ///     Invalidates rendering when changed.
     /// </summary>
-    public VisualProperty<Brush> TextBrush { get; }
+    protected static readonly VisualProperty<Brush, Text> TextBrushProperty = VisualProperty.Declare<Brush, Text>(
+        nameof(TextBrush),
+        static self => self.TemplateOwner != null ? self.TemplateOwner.Foreground.Value : Defaults.ForegroundBrush,
+        Invalidation.Render);
 
     #endregion PROPERTIES
 
@@ -121,7 +146,16 @@ public class Text : Visual
     public override void OnAttach()
     {
         if (formattedText == null)
+        {
             CreateFormattedText();
+
+            return;
+        }
+
+        formattedText.SetContent(Content.Value);
+        formattedText.SetFormat(GetFormat());
+
+        InvalidateMeasure();
     }
 
     /// <inheritdoc />
@@ -135,7 +169,7 @@ public class Text : Visual
 
     private void OnContentChanged()
     {
-        formattedText?.SetContent(Content.GetValue());
+        formattedText?.SetContent(Content.Value);
 
         InvalidateMeasure();
     }
@@ -152,22 +186,22 @@ public class Text : Visual
         return new TextFormat(
             new Font
             {
-                Family = FontFamily.GetValue(),
-                Size = FontSize.GetValue(),
-                Style = FontStyle.GetValue(),
-                Weight = FontWeight.GetValue(),
-                Stretch = FontStretch.GetValue()
+                Family = FontFamily.Value,
+                Size = FontSize.Value,
+                Style = FontStyle.Value,
+                Weight = FontWeight.Value,
+                Stretch = FontStretch.Value
             },
-            Wrapping.GetValue(),
-            Alignment.GetValue(),
-            Trimming.GetValue(),
-            LineHeight.GetValue()
+            Wrapping.Value,
+            Alignment.Value,
+            Trimming.Value,
+            LineHeight.Value
         );
     }
 
     private void CreateFormattedText()
     {
-        formattedText = Renderer.CreateFormattedText(Content.GetValue(), GetFormat());
+        formattedText = Renderer.CreateFormattedText(Content.Value, GetFormat());
 
         InvalidateMeasure();
     }
@@ -177,7 +211,7 @@ public class Text : Visual
     {
         base.OnRender();
 
-        formattedText?.Draw(finalTextRectangle, TextBrush.GetValue());
+        formattedText?.Draw(finalTextRectangle, TextBrush.Value);
     }
 
     #endregion TEXT
@@ -192,17 +226,17 @@ public class Text : Visual
         if (formattedText == null)
             return Size.Empty;
 
-        availableSize -= Padding.GetValue();
+        availableSize -= Padding.Value;
 
         Size textSize = formattedText.Measure(Size.MaxComponents(Size.Empty, availableSize));
 
-        return textSize + Padding.GetValue();
+        return textSize + Padding.Value;
     }
 
     /// <inheritdoc />
     public override void OnArrange(Rectangle finalRectangle)
     {
-        finalTextRectangle = finalRectangle - Padding.GetValue();
+        finalTextRectangle = finalRectangle - Padding.Value;
     }
 
     #endregion LAYOUT
