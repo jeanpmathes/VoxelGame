@@ -96,7 +96,7 @@ namespace vg
             payload.position = float3(0.0f, 0.0f, 0.0f);
             payload.data     = uint1(0);
 
-            // Allows any-hit to check if it is closer then write to payload.
+            // Allows any-hit to check if it is closer than previous write to payload.
             SetRayDistance(payload, native::rt::RAY_DISTANCE);
 
             // Allows estimating the ray footprint.

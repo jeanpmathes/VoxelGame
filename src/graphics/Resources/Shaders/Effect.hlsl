@@ -17,8 +17,8 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
-#ifndef NATIVE_SHADER_DRAW_2D_HLSL
-#define NATIVE_SHADER_DRAW_2D_HLSL
+#ifndef NATIVE_SHADER_EFFECT_HLSL
+#define NATIVE_SHADER_EFFECT_HLSL
 
 /**
  * \brief The bindings for the effect pipeline.

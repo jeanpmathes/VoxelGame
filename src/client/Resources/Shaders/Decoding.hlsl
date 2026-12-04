@@ -18,7 +18,7 @@
 // <author>jeanpmathes</author>
 
 #ifndef VG_SHADER_DECODING_HLSL
-#define VG_SHADER_DECODING_HLSL
+#define VG_SHADER_DECODING_HLSL 
 
 #define BITMASK(x) ( (1 << (x)) - 1 )
 
