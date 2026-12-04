@@ -18,99 +18,75 @@
 // <author>jeanpmathes</author>
 
 using System;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading;
-using System.Threading.Tasks;
 using VoxelGame.Core.Utilities;
-using Void = VoxelGame.Toolkit.Utilities.Void;
+using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.Core.Updates;
 
 public static partial class Operations
 {
-    private sealed class DeferredOperation<T>(Func<T> function, UpdateDispatch dispatch) : Operation<T>(dispatch)
+    /// <summary>
+    ///     Defers an action to run during a logic update.
+    ///     This will run as soon as possible, but never immediately in this call.
+    ///     This will never run on another thread except the main thread.
+    /// </summary>
+    /// <param name="action">The action to run.</param>
+    /// <param name="dispatch">
+    ///     The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will
+    ///     be used.
+    /// </param>
+    /// <returns>The operation.</returns>
+    public static Operation Defer(Action action, UpdateDispatch? dispatch = null)
     {
-        private Result<T>? result;
+        return Defer(action.ToFunction(), dispatch);
+    }
 
-        protected override void Run()
+    /// <summary>
+    ///     Defers a function to run during a logic update.
+    ///     This will run as soon as possible, but never immediately in this call.
+    ///     This will never run on another thread except the main thread.
+    /// </summary>
+    /// <param name="function">The function to run.</param>
+    /// <param name="dispatch">
+    ///     The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will
+    ///     be used.
+    /// </param>
+    /// <returns>The operation.</returns>
+    public static Operation<T> Defer<T>(Func<T> function, UpdateDispatch? dispatch = null)
+    {
+        return Start(new DeferredOperation<T>(GetDispatch(dispatch), function));
+    }
+
+    private sealed class DeferredOperation<T>(UpdateDispatch dispatch, Func<T> function) : Operation<T>(dispatch)
+    {
+        protected override Result CheckCompletion()
         {
-            // Because this is not always called in the logic update cycle, there is nothing to do yet.
+            if (!Work.IsCompleted)
+                FinishWork(Invoke());
+
+            return Work.Result;
         }
 
-        protected override Result<T>? CheckCompletionT()
+        protected override Result DoWait()
         {
-            EnsureCompleted();
-
-            return result;
+            return CheckCompletion();
         }
 
-        protected override Result<T> DoWaitT()
+        protected override void OnCancel()
         {
-            EnsureCompleted();
-
-            return result;
+            FinishWork(Result<T>.Error(new OperationCanceledException(Token)));
         }
 
-        [MemberNotNull(nameof(result))]
-        private void EnsureCompleted()
+        private Result<T> Invoke()
         {
-            if (result != null) return;
-
             try
             {
-                result = Utilities.Result.Ok(function());
+                return Result<T>.Ok(function());
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                result = Utilities.Result.Error<T>(e);
+                return Result<T>.Error(exception);
             }
-        }
-
-        public override void Cancel()
-        {
-            if (result != null) return;
-
-            result = Utilities.Result.Error<T>(new OperationCanceledException());
-        }
-
-        public override Operation Then(Func<CancellationToken, Task> action)
-        {
-            if (result != null)
-                return result.Switch(() => Launch(async token => await action(token).InAnyContext(), dispatch), _ => this);
-
-            HeldOperation<T, Void> held = new(async (_, token) =>
-                {
-                    await action(token);
-                    return Void.Instance;
-                },
-                dispatch,
-                this);
-
-            dispatch.Add(held);
-
-            Completion += (_, _) =>
-            {
-                held.Release(result!);
-            };
-
-            return held;
-        }
-
-        public override Operation<TNext> Then<TNext>(Func<T, CancellationToken, Task<TNext>> continuationFunction)
-        {
-            if (result != null)
-                return result.Switch(value => Launch(async token => await continuationFunction(value, token).InAnyContext(), dispatch), exception => new FailedOperation<TNext>(exception, dispatch));
-
-            HeldOperation<T, TNext> held = new(continuationFunction, dispatch, this);
-
-            dispatch.Add(held);
-
-            Completion += (_, _) =>
-            {
-                held.Release(result!);
-            };
-
-            return held;
         }
     }
 }

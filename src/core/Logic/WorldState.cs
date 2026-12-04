@@ -27,7 +27,6 @@ using VoxelGame.Core.Profiling;
 using VoxelGame.Core.Updates;
 using VoxelGame.Core.Utilities;
 using VoxelGame.Logging;
-using Activity = VoxelGame.Core.Updates.Activity;
 
 namespace VoxelGame.Core.Logic;
 
@@ -62,13 +61,13 @@ public abstract partial class WorldState
     public abstract void ApplyChunkUpdateMode(ChunkStateUpdateList list);
 
     /// <inheritdoc cref="IWorldStates.BeginTerminating" />
-    public virtual Activity? BeginTerminating()
+    public virtual Operation? BeginTerminating()
     {
         return null;
     }
 
     /// <inheritdoc cref="IWorldStates.BeginSaving" />
-    public virtual Activity? BeginSaving()
+    public virtual Operation? BeginSaving()
     {
         return null;
     }
@@ -134,29 +133,29 @@ public abstract partial class WorldState
         }
 
         /// <inheritdoc />
-        public override Activity? BeginTerminating()
+        public override Operation? BeginTerminating()
         {
             if (next != null)
                 return null;
 
-            Activity activity = Activity.Create(out Action onComplete);
+            Operation operation = Operations.CreatePending(out Action onComplete);
 
             next = new Terminating(onComplete);
 
-            return activity;
+            return operation;
         }
 
         /// <inheritdoc />
-        public override Activity? BeginSaving()
+        public override Operation? BeginSaving()
         {
             if (next != null)
                 return null;
 
-            Activity activity = Activity.Create(out Action onComplete);
+            Operation operation = Operations.CreatePending(out Action onComplete);
 
             next = new Saving(onComplete);
 
-            return activity;
+            return operation;
         }
     }
 

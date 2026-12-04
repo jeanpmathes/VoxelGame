@@ -66,4 +66,6 @@ internal static class LogID
     internal const UInt16 ResourceLoader = Events.Increment + FileSystem;
 
     internal const UInt16 GroupProvider = Events.Increment + ResourceLoader;
+
+    internal const UInt16 Operation = Events.Increment + GroupProvider;
 }

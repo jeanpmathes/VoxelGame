@@ -18,18 +18,19 @@
 // <author>jeanpmathes</author>
 
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using VoxelGame.Core.App;
-using VoxelGame.Core.Collections;
 using VoxelGame.Core.Profiling;
 using VoxelGame.Core.Utilities;
 using VoxelGame.Logging;
+using VoxelGame.Toolkit.Utilities;
+using Thread = System.Threading.Thread;
 
 namespace VoxelGame.Core.Updates;
 
 /// <summary>
-///     Stores and updates all updateable entities.
+///     Starts operations and updates them until they are completed.
 /// </summary>
 public class UpdateDispatch : ApplicationComponent
 {
@@ -39,20 +40,19 @@ public class UpdateDispatch : ApplicationComponent
 
     #endregion LOGGING
 
-    private readonly Bag<IUpdateableProcess> entries = new(null!);
+    private readonly List<Operation> operations = [];
+
+    private Boolean isUpdating;
 
     /// <summary>
-    ///     Create a new update dispatch instance.
+    ///     Creates a new update dispatch instance.
     /// </summary>
     /// <param name="singleton">Whether to make this the singleton instance.</param>
     /// <param name="application">The application instance.</param>
     public UpdateDispatch(Boolean singleton, Application application) : base(application)
     {
-        if (!singleton) return;
-
-        Debug.Assert(Instance == null);
-
-        Instance = this;
+        if (singleton)
+            Instance = this;
     }
 
     /// <summary>
@@ -65,18 +65,44 @@ public class UpdateDispatch : ApplicationComponent
     /// </summary>
     public static UpdateDispatch? Instance { get; private set; }
 
+    /// <summary>
+    ///     Adds an operation and starts it.
+    /// </summary>
+    /// <param name="operation">The operation to add.</param>
+    internal void Add(Operation operation)
+    {
+        Application.ThrowIfNotOnMainThread(this);
+        ExceptionTools.ThrowIfDisposed(disposed);
+
+        operations.Add(operation);
+
+        operation.Start();
+    }
+
     private void Update()
     {
-        entries.Apply(process =>
-        {
-            process.Update();
+        if (isUpdating)
+            throw Exceptions.InvalidOperation("Cannot update the dispatch while it is updating.");
 
-            return process.IsRunning;
-        });
+        isUpdating = true;
+
+        try
+        {
+            // Completion callbacks can add operations, so the loop cannot use an enumerator.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (Int32 index = 0; index < operations.Count; index++)
+                operations[index].Update();
+        }
+        finally
+        {
+            operations.RemoveAll(static operation => !operation.IsRunning);
+
+            isUpdating = false;
+        }
     }
 
     /// <summary>
-    ///     Set up a mock instance for testing.
+    ///     Sets up a mock instance for testing.
     ///     It will override the singleton instance.
     /// </summary>
     public static void SetUpMockInstance()
@@ -85,21 +111,21 @@ public class UpdateDispatch : ApplicationComponent
     }
 
     /// <summary>
-    ///     Try cancelling all currently running operations.
+    ///     Tries cancelling all currently running operations.
     ///     Note that operations can ignore this.
     /// </summary>
     public void CancelAll()
     {
-        entries.Apply(process =>
-        {
-            process.Cancel();
+        Application.ThrowIfNotOnMainThread(this);
 
-            return process.IsRunning;
-        });
+        // Cancelling a coroutine disposes its iterator, which can start new operations, so the loop cannot use an enumerator.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (Int32 index = 0; index < operations.Count; index++)
+            operations[index].Cancel();
     }
 
     /// <summary>
-    ///     Wait for all operations to complete.
+    ///     Waits for all operations to complete, including operations added while waiting.
     ///     Must be called from the main thread.
     ///     This will block the current thread.
     ///     Make sure to call this only in the logic update cycle.
@@ -108,28 +134,29 @@ public class UpdateDispatch : ApplicationComponent
     {
         Application.ThrowIfNotOnMainThread(this);
 
-        while (entries.Count > 0)
+        while (operations.Count > 0)
+        {
             Update();
+            Thread.Yield();
+        }
     }
 
     /// <summary>
-    ///     Add an operation. This will start the operation.
+    ///     Tries cancelling all operations and waits for them to complete.
+    ///     Operations added while waiting are canceled as well.
+    ///     Must be called from the main thread.
+    ///     This will block the current thread.
     /// </summary>
-    /// <param name="operation">The operation to add.</param>
-    public void Add(Operation operation)
+    public void CancelAndCompleteAll()
     {
-        operation.Start();
+        Application.ThrowIfNotOnMainThread(this);
 
-        entries.Add(operation);
-    }
-
-    /// <summary>
-    ///     Add a coroutine.
-    /// </summary>
-    /// <param name="coroutine">The coroutine to add.</param>
-    public void Add(Coroutine coroutine)
-    {
-        entries.Add(coroutine);
+        while (operations.Count > 0)
+        {
+            CancelAll();
+            Update();
+            Thread.Yield();
+        }
     }
 
     /// <inheritdoc />
@@ -148,14 +175,20 @@ public class UpdateDispatch : ApplicationComponent
     /// <inheritdoc />
     protected override void Dispose(Boolean disposing)
     {
-        base.Dispose(disposing);
-
         if (disposed)
             return;
 
-        if (disposing) CompleteAll();
+        if (disposing)
+        {
+            CompleteAll();
+
+            if (ReferenceEquals(Instance, this))
+                Instance = null;
+        }
 
         disposed = true;
+
+        base.Dispose(disposing);
     }
 
     #endregion DISPOSABLE

@@ -30,7 +30,6 @@ using VoxelGame.Core.Profiling;
 using VoxelGame.Core.Updates;
 using VoxelGame.Core.Utilities;
 using VoxelGame.Logging;
-using Activity = VoxelGame.Core.Updates.Activity;
 
 namespace VoxelGame.Client.Scenes;
 
@@ -55,18 +54,18 @@ public partial class SceneManager : ApplicationComponent
     ///     Actual loading and unloading will happen in the next update cycle.
     /// </summary>
     /// <param name="scene">The scene to load.</param>
-    /// <returns>The activity that is used to track the loading process.</returns>
-    public Activity BeginLoad(Scene scene)
+    /// <returns>The operation that completes when the scene is loaded.</returns>
+    public Operation BeginLoad(Scene scene)
     {
         Debug.Assert(next == null);
 
         LogSwitchingScene(logger, current, scene);
 
-        Activity activity = Activity.Create(out Action completion);
+        Operation operation = Operations.CreatePending(out Action completion, Subject.GetRequiredComponent<GlobalUpdateDispatch>());
 
         next = (scene, completion);
 
-        return activity;
+        return operation;
     }
 
     private void Transition()
@@ -120,16 +119,16 @@ public partial class SceneManager : ApplicationComponent
     ///     Begin unloading the current scene, if any.
     ///     Actual unloading will happen in the next update cycle.
     /// </summary>
-    /// <returns>The activity that is used to track the unloading process.</returns>
-    public Activity BeginUnload()
+    /// <returns>The operation that completes when the scene is unloaded.</returns>
+    public Operation BeginUnload()
     {
         LogStartingOfUnloadingScene(logger, current);
 
-        Activity activity = Activity.Create(out Action completion);
+        Operation operation = Operations.CreatePending(out Action completion, Subject.GetRequiredComponent<GlobalUpdateDispatch>());
 
         next = (null, completion);
 
-        return activity;
+        return operation;
     }
 
     /// <summary>
@@ -144,8 +143,7 @@ public partial class SceneManager : ApplicationComponent
     {
         LogCompletingDispatch(logger);
 
-        dispatch.CancelAll();
-        dispatch.CompleteAll();
+        dispatch.CancelAndCompleteAll();
 
         LogCompletedDispatch(logger);
     }

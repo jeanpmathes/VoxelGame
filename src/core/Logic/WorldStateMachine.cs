@@ -37,13 +37,13 @@ public class WorldStateMachine(World world, Timer? timer) : IWorldStates
     private WorldState state = new WorldState.Activating(timer);
 
     /// <inheritdoc />
-    public Activity? BeginTerminating()
+    public Operation? BeginTerminating()
     {
         return state.BeginTerminating();
     }
 
     /// <inheritdoc />
-    public Activity? BeginSaving()
+    public Operation? BeginSaving()
     {
         return state.BeginSaving();
     }

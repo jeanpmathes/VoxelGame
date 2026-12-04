@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using VoxelGame.Core.App;
@@ -27,13 +28,16 @@ using Xunit;
 namespace VoxelGame.Core.Tests.Updates;
 
 [TestSubject(typeof(Operations))]
+[Collection(LoggerCollection.Name)]
 public sealed class OperationsTests : IDisposable
 {
     private readonly UpdateDispatch dispatch = new(singleton: false, Application.Instance);
+    private readonly ManualResetEventSlim signal = new();
 
     public void Dispose()
     {
         dispatch.Dispose();
+        signal.Dispose();
     }
 
     [Fact]
@@ -416,5 +420,184 @@ public sealed class OperationsTests : IDisposable
 
         Assert.True(executed);
         Assert.Equal(result, capturedResult);
+    }
+
+    [Fact]
+    public void Operations_CreateDone_ShouldNotifyCallbackAddedAfterCompletionOnce()
+    {
+        Operation<Int32> operation = Operations.CreateDone(result: 42, dispatch);
+        Int32 notifications = 0;
+
+        operation.OnSuccessfulSync(_ => notifications += 1);
+
+        Assert.Equal(expected: 42, operation.Wait().UnwrapOrThrow());
+
+        dispatch.CompleteAll();
+
+        Assert.Equal(expected: 1, notifications);
+    }
+
+    [Fact]
+    public void Operations_CreatePending_ShouldRunUntilActionIsCalled()
+    {
+        Operation operation = Operations.CreatePending(out Action complete, dispatch);
+
+        dispatch.OnLogicUpdate(delta: default, timer: null);
+
+        Assert.True(operation.IsRunning);
+
+        complete();
+        dispatch.CompleteAll();
+
+        Assert.True(operation.IsOk);
+    }
+
+    [Fact]
+    public void Operations_CreatePending_ShouldBeCanceledWithoutCallingAction()
+    {
+        Operation operation = Operations.CreatePending(out _, dispatch);
+
+        dispatch.CancelAndCompleteAll();
+
+        Assert.True(operation.IsFailedOrCancelled);
+    }
+
+    [Fact]
+    public void Operations_Defer_ShouldRunOnMainThreadDuringLogicUpdate()
+    {
+        Int32? functionThread = null;
+
+        Operation<Int32> operation = Operations.Defer(() =>
+            {
+                functionThread = Environment.CurrentManagedThreadId;
+
+                return 42;
+            },
+            dispatch);
+
+        Assert.Null(functionThread);
+
+        dispatch.OnLogicUpdate(delta: default, timer: null);
+
+        Assert.Equal(Environment.CurrentManagedThreadId, functionThread);
+        Assert.Equal(expected: 42, operation.Result?.UnwrapOrThrow());
+    }
+
+    [Fact]
+    public void Operations_Defer_ShouldPassResultToContinuation()
+    {
+        Operation<Int32> operation = Operations.Defer(() => 41, dispatch)
+            .Then((value, _) => Task.FromResult(value + 1));
+
+        Assert.Equal(expected: 42, operation.Wait().UnwrapOrThrow());
+    }
+
+    [Fact]
+    public void Operations_Then_ShouldRunWithoutWaitingForUpdate()
+    {
+        Operation<Int32> first = Operations.Launch(_ => Task.FromResult(41), dispatch);
+
+        Operation<Int32> second = first.Then((value, _) =>
+        {
+            signal.Set();
+
+            return Task.FromResult(value + 1);
+        });
+
+        Assert.True(signal.Wait(TimeSpan.FromSeconds(seconds: 10)));
+        Assert.Null(first.Result);
+        Assert.Equal(expected: 42, second.Wait().UnwrapOrThrow());
+    }
+
+    [Fact]
+    public void Operations_Then_ShouldNotifyCallbacksOnMainThread()
+    {
+        Int32 callbackThread = 0;
+
+        Operation<Int32> operation = Operations.Launch(_ => Task.FromResult(41), dispatch)
+            .Then((value, _) => Task.FromResult(value + 1));
+
+        operation.OnSuccessfulSync(_ => callbackThread = Environment.CurrentManagedThreadId);
+
+        dispatch.CompleteAll();
+
+        Assert.Equal(Environment.CurrentManagedThreadId, callbackThread);
+    }
+
+    [Fact]
+    public void Operations_Cancel_ShouldCancelAllPreviousOperations()
+    {
+        CancellationToken firstToken = CancellationToken.None;
+
+        Operation first = Operations.Launch(async token =>
+            {
+                firstToken = token;
+                signal.Set();
+
+                await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
+            },
+            dispatch);
+
+        Operation last = first.Then(_ => Task.CompletedTask).Then(_ => Task.CompletedTask);
+
+        Assert.True(signal.Wait(TimeSpan.FromSeconds(seconds: 10)));
+
+        last.Cancel();
+        dispatch.CompleteAll();
+
+        Assert.True(firstToken.IsCancellationRequested);
+        Assert.True(first.IsFailedOrCancelled);
+        Assert.True(last.IsFailedOrCancelled);
+    }
+
+    [Fact]
+    public void Operations_Cancel_ShouldKeepResultOfWorkThatIgnoresCancellation()
+    {
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Operation operation = Operations.Launch(async _ =>
+            {
+                signal.Set();
+
+                await release.Task.InAnyContext();
+            },
+            dispatch);
+
+        Assert.True(signal.Wait(TimeSpan.FromSeconds(seconds: 10)));
+
+        operation.Cancel();
+        release.SetResult();
+        dispatch.CompleteAll();
+
+        Assert.True(operation.IsOk);
+    }
+
+    [Fact]
+    public void Operations_Wait_ShouldReturnResultInsideCompletionCallback()
+    {
+        Operation<Int32> operation = Operations.Launch(_ => Task.FromResult(42), dispatch);
+        Int32? result = null;
+
+        operation.OnCompletionSync(_ => result = operation.Wait().UnwrapOrThrow());
+
+        dispatch.CompleteAll();
+
+        Assert.Equal(expected: 42, result);
+    }
+
+    [Fact]
+    public void Operations_OnCompletionSync_ShouldNotifyRemainingCallbacksAfterFailingCallback()
+    {
+        Boolean notified = false;
+
+        Operation operation = Operations.Launch(_ => Task.CompletedTask, dispatch);
+
+        operation.OnCompletionSync(_ => throw new InvalidOperationException());
+        operation.OnCompletionSync(_ => notified = true);
+
+        dispatch.CompleteAll();
+
+        Assert.True(notified);
+        Assert.True(operation.IsOk);
     }
 }

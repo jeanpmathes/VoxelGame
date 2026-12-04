@@ -170,7 +170,7 @@ public sealed class SessionScene : Scene, IInputControl
         {
             if (!world.State.IsActive) return;
 
-            world.State.BeginTerminating()?.Then(() => Client.ExitGame(args.ExitToOS));
+            world.State.BeginTerminating()?.OnSuccessfulSync(() => Client.ExitGame(args.ExitToOS));
         };
     }
 

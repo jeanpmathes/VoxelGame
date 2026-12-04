@@ -18,9 +18,9 @@
 // <author>jeanpmathes</author>
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using VoxelGame.Core.Utilities;
 using VoxelGame.Toolkit.Utilities;
 using Void = VoxelGame.Toolkit.Utilities.Void;
 
@@ -29,113 +29,145 @@ namespace VoxelGame.Core.Updates;
 /// <summary>
 ///     Utility class to work with operations.
 /// </summary>
-[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Not disposing tasks is fine here.")]
 public static partial class Operations
 {
-    private const String NoDispatchMessage = "No singleton dispatch available.";
-
-    private static void RegisterOperation(Operation operation, UpdateDispatch dispatch)
-    {
-        dispatch.Add(operation);
-    }
-
     /// <summary>
-    ///     Launch an action as an operation.
+    ///     Launches an action as an operation.
     ///     The action should be async code.
     ///     It will run on a background thread.
     /// </summary>
     /// <param name="action">The action to run.</param>
-    /// <param name="dispatch">The dispatch to use for the operation. If <c>null</c>, the singleton dispatch will be used.</param>
+    /// <param name="dispatch">The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will be used.</param>
+    /// <returns>The operation.</returns>
     public static Operation Launch(Func<CancellationToken, Task> action, UpdateDispatch? dispatch = null)
     {
-        dispatch ??= UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation(NoDispatchMessage);
-
-        FutureOperation operation = new(action, dispatch);
-
-        RegisterOperation(operation, dispatch);
-
-        return operation;
+        return Launch(ReturnVoid(action), dispatch);
     }
 
     /// <summary>
-    ///     Launch a function as an operation.
+    ///     Launches a function as an operation.
     ///     The function should be async code.
     ///     The result will be available when the operation is finished.
     /// </summary>
     /// <param name="function">The function to run.</param>
-    /// <param name="dispatch">The dispatch to use for the operation. If <c>null</c>, the singleton dispatch will be used.</param>
+    /// <param name="dispatch">The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will be used.</param>
+    /// <returns>The operation.</returns>
     public static Operation<T> Launch<T>(Func<CancellationToken, Task<T>> function, UpdateDispatch? dispatch = null)
     {
-        dispatch ??= UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation(NoDispatchMessage);
-
-        FutureOperation<T> operation = new(function, dispatch);
-
-        RegisterOperation(operation, dispatch);
-
-        return operation;
+        return Start(new TaskOperation<T>(GetDispatch(dispatch), function));
     }
 
     /// <summary>
-    ///     Create an operation that is done immediately.
+    ///     Creates an operation that is done immediately.
     /// </summary>
-    /// <param name="dispatch">The dispatch to use for the operation. If <c>null</c>, the singleton dispatch will be used.</param>
+    /// <param name="dispatch">The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will be used.</param>
     /// <returns>The operation.</returns>
     public static Operation CreateDone(UpdateDispatch? dispatch = null)
     {
-        dispatch ??= UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation(NoDispatchMessage);
-
-        return new CompletedOperation<Void>(Void.Instance, dispatch);
+        return CreateDone(Void.Instance, dispatch);
     }
 
     /// <summary>
-    ///     Create an operation that is done immediately.
+    ///     Creates an operation that is done immediately.
     /// </summary>
     /// <param name="result">The result of the operation.</param>
     /// <typeparam name="T">The type of the result.</typeparam>
-    /// <param name="dispatch">The dispatch to use for the operation. If <c>null</c>, the singleton dispatch will be used.</param>
+    /// <param name="dispatch">The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will be used.</param>
     /// <returns>The operation.</returns>
     public static Operation<T> CreateDone<T>(T result, UpdateDispatch? dispatch = null)
     {
-        dispatch ??= UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation(NoDispatchMessage);
-
-        return new CompletedOperation<T>(result, dispatch);
+        return new CompletedOperation<T>(GetDispatch(dispatch), result);
     }
 
     /// <summary>
-    ///     Defer an action to run during a logic update.
-    ///     This will run as soon as possible, but never immediately in this call.
-    ///     This will never run on another thread except the main thread.
+    ///     Creates an operation that runs until the given action is called.
+    ///     Waiting for it blocks until another thread calls the action.
     /// </summary>
-    /// <param name="action">The action to run.</param>
-    /// <param name="dispatch">The dispatch to use for the operation. If <c>null</c>, the singleton dispatch will be used.</param>
+    /// <param name="complete">The action that completes the operation successfully.</param>
+    /// <param name="dispatch">The dispatch to use for the operation. If <see langword="null" />, the singleton dispatch will be used.</param>
     /// <returns>The operation.</returns>
-    public static Operation Defer(Action action, UpdateDispatch? dispatch = null)
+    public static Operation CreatePending(out Action complete, UpdateDispatch? dispatch = null)
     {
-        dispatch ??= UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation(NoDispatchMessage);
+        PendingOperation operation = new(GetDispatch(dispatch));
 
-        Operation operation = new DeferredOperation<Void>(action.ToFunction(), dispatch);
+        complete = operation.Finish;
 
-        RegisterOperation(operation, dispatch);
+        return Start(operation);
+    }
+
+    /// <summary>
+    ///     Starts an operation that runs a function after the work of another operation has finished successfully.
+    /// </summary>
+    internal static Operation<T> Continue<T>(Operation previous, Func<CancellationToken, Task<T>> function)
+    {
+        return Start(new TaskOperation<T>(previous.Dispatch, function, previous));
+    }
+
+    /// <summary>
+    ///     Gets the given dispatch, or the singleton dispatch if none is given.
+    /// </summary>
+    internal static UpdateDispatch GetDispatch(UpdateDispatch? dispatch)
+    {
+        return dispatch ?? UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation("No singleton dispatch available.");
+    }
+
+    /// <summary>
+    ///     Wraps an async action into an async function with a <see cref="Void" /> result.
+    /// </summary>
+    internal static Func<CancellationToken, Task<Void>> ReturnVoid(Func<CancellationToken, Task> action)
+    {
+        return async token =>
+        {
+            await action(token).InAnyContext();
+
+            return Void.Instance;
+        };
+    }
+
+    private static TOperation Start<TOperation>(TOperation operation) where TOperation : Operation
+    {
+        operation.Dispatch.Add(operation);
 
         return operation;
     }
 
-    /// <summary>
-    ///     Defer a function to run during a logic update.
-    ///     This will run as soon as possible, but never immediately in this call.
-    ///     This will never run on another thread except the main thread.
-    /// </summary>
-    /// <param name="function">The function to run.</param>
-    /// <param name="dispatch">The dispatch to use for the operation. If <c>null</c>, the singleton dispatch will be used.</param>
-    /// <returns>The operation.</returns>
-    public static Operation<T> Defer<T>(Func<T> function, UpdateDispatch? dispatch = null)
+    private sealed class TaskOperation<T>(UpdateDispatch dispatch, Func<CancellationToken, Task<T>> function, Operation? previous = null) : Operation<T>(dispatch, previous)
     {
-        dispatch ??= UpdateDispatch.Instance ?? throw Exceptions.InvalidOperation(NoDispatchMessage);
+        protected override void Run()
+        {
+            _ = Task.Run(async () => FinishWork(await RunAsync().InAnyContext()));
+        }
 
-        Operation<T> operation = new DeferredOperation<T>(function, dispatch);
+        private async Task<Result<T>> RunAsync()
+        {
+            try
+            {
+                if (Previous != null)
+                    (await Previous.Work.InAnyContext()).ThrowIfError();
 
-        RegisterOperation(operation, dispatch);
+                Token.ThrowIfCancellationRequested();
 
-        return operation;
+                return Result<T>.Ok(await function(Token).InAnyContext());
+            }
+            catch (Exception exception)
+            {
+                return Result<T>.Error(exception);
+            }
+        }
     }
+
+    private sealed class PendingOperation(UpdateDispatch dispatch) : Operation(dispatch)
+    {
+        public void Finish()
+        {
+            FinishWork(Result.Ok());
+        }
+
+        protected override void OnCancel()
+        {
+            FinishWork(Result.Error(new OperationCanceledException(Token)));
+        }
+    }
+
+    private sealed class CompletedOperation<T>(UpdateDispatch dispatch, T result) : Operation<T>(dispatch, Result<T>.Ok(result));
 }

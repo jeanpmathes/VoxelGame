@@ -30,77 +30,37 @@ namespace VoxelGame.Core.Tests.Updates;
 public class FutureTests
 {
     [Fact]
-    public void Future_Create_ShouldRunAction()
-    {
-        Boolean ran = false;
-
-        Future.Create(() => { ran = true; }).Wait();
-
-        Assert.True(ran);
-    }
-
-    [Fact]
     public void Future_Create_ShouldRunAsyncAction()
     {
         Boolean ran = false;
 
         Future.Create(async () =>
-            {
-                ran = true;
+        {
+            ran = true;
 
-                await Task.CompletedTask.InAnyContext();
-            },
-            CancellationToken.None).Wait();
+            await Task.CompletedTask.InAnyContext();
+        }).Wait();
 
         Assert.True(ran);
-    }
-
-    [Fact]
-    public void Future_Create_ShouldRunFunction()
-    {
-        Int32 result = Future.Create(() => 42).Wait().UnwrapOrThrow();
-
-        Assert.Equal(expected: 42, result);
     }
 
     [Fact]
     public void Future_Create_ShouldRunAsyncFunction()
     {
         Int32 result = Future.Create(async () =>
-            {
-                await Task.CompletedTask.InAnyContext();
+        {
+            await Task.CompletedTask.InAnyContext();
 
-                return 42;
-            },
-            CancellationToken.None).Wait().UnwrapOrThrow();
+            return 42;
+        }).Wait().UnwrapOrThrow();
 
         Assert.Equal(expected: 42, result);
     }
 
     [Fact]
-    public void Future_CreateContinuation_ShouldRunAsyncActionContinuation()
-    {
-        Future initial = Future.Create(() => {});
-
-        initial.Wait();
-
-        Boolean ran = false;
-
-        Future.CreateContinuation(initial,
-            async () =>
-            {
-                ran = true;
-
-                await Task.CompletedTask.InAnyContext();
-            }).Wait();
-
-        Assert.True(ran);
-    }
-
-    [Fact]
     public void Future_IsCompleted_ShouldBeTrueAfterCompletion()
     {
-        Future future = Future.Create(() => {});
+        Future future = Future.Create(async () => await Task.CompletedTask.InAnyContext());
 
         future.Wait();
 
@@ -114,10 +74,9 @@ public class FutureTests
         CancellationToken token = source.Token;
 
         Future future = Future.Create(async () =>
-            {
-                await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
-            },
-            token);
+        {
+            await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
+        });
 
         Assert.False(future.IsCompleted);
 
@@ -125,47 +84,36 @@ public class FutureTests
     }
 
     [Fact]
-    public void Future_IsFailedOrCancelled_ShouldBeFalseAfterCompletion()
-    {
-        Future future = Future.Create(() => {});
-
-        future.Wait();
-
-        Assert.False(future.IsFailedOrCancelled);
-    }
-
-    [Fact]
-    public void Future_IsFailedOrCancelled_ShouldBeTrueAfterCancellation()
+    public void Future_Result_ShouldBeNullBeforeCompletion()
     {
         using CancellationTokenSource source = new();
         CancellationToken token = source.Token;
 
-        Future future = Future.Create(async () =>
-            {
-                await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
-            },
-            token);
+        Future<Int32> future = Future.Create(async () =>
+        {
+            await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
+
+            return 42;
+        });
+
+        Assert.Null(future.Result);
 
         source.Cancel();
-        future.Wait();
-
-        Assert.True(future.IsFailedOrCancelled);
     }
 
     [Fact]
-    public void Future_IsFailedOrCancelled_ShouldBeTrueAfterFailure()
+    public void Future_Result_ShouldHoldValueAfterCompletion()
     {
-        Future future = Future.Create(async () =>
-            {
-                await Task.CompletedTask.InAnyContext();
+        Future<Int32> future = Future.Create(async () =>
+        {
+            await Task.CompletedTask.InAnyContext();
 
-                throw new InvalidOperationException();
-            },
-            CancellationToken.None);
+            return 42;
+        });
 
         future.Wait();
 
-        Assert.True(future.IsFailedOrCancelled);
+        Assert.Equal(expected: 42, future.Result?.UnwrapOrThrow());
     }
 
     [Fact]
@@ -175,16 +123,15 @@ public class FutureTests
         CancellationToken token = source.Token;
 
         Future future = Future.Create(async () =>
-            {
-                await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
-            },
-            token);
+        {
+            await Task.Delay(millisecondsDelay: -1, token).InAnyContext();
+        });
 
         source.Cancel();
 
         future.Wait().Switch(
             () => Assert.Fail(),
-            _ => {} // Expected.
+            e => Assert.IsAssignableFrom<OperationCanceledException>(e)
         );
     }
 
@@ -194,12 +141,11 @@ public class FutureTests
         InvalidOperationException exception = new();
 
         Future future = Future.Create(async () =>
-            {
-                await Task.CompletedTask.InAnyContext();
+        {
+            await Task.CompletedTask.InAnyContext();
 
-                throw exception;
-            },
-            CancellationToken.None);
+            throw exception;
+        });
 
         future.Wait().Switch(
             () => Assert.Fail(),

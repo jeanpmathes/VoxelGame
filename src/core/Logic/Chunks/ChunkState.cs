@@ -20,7 +20,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Threading;
 using System.Threading.Tasks;
 using VoxelGame.Core.App;
 using VoxelGame.Core.Updates;
@@ -284,19 +283,18 @@ public abstract class ChunkState
         WaitMode |= StateWaitModes.WaitForCompletion;
 
         return Future.Create(async () =>
+        {
+            try
             {
-                try
-                {
-                    T result = await func().InAnyContext();
+                T result = await func().InAnyContext();
 
-                    return result;
-                }
-                finally
-                {
-                    await Context.UpdateList.AddToUpdateAsync(Chunk, ClearWait).InAnyContext();
-                }
-            },
-            CancellationToken.None);
+                return result;
+            }
+            finally
+            {
+                await Context.UpdateList.AddToUpdateAsync(Chunk, ClearWait).InAnyContext();
+            }
+        });
 
         static void ClearWait(Chunk chunk)
         {
@@ -315,17 +313,16 @@ public abstract class ChunkState
         WaitMode |= StateWaitModes.WaitForCompletion;
 
         return Future.Create(async () =>
+        {
+            try
             {
-                try
-                {
-                    await action().InAnyContext();
-                }
-                finally
-                {
-                    await Context.UpdateList.AddToUpdateAsync(Chunk, ClearWait).InAnyContext();
-                }
-            },
-            CancellationToken.None);
+                await action().InAnyContext();
+            }
+            finally
+            {
+                await Context.UpdateList.AddToUpdateAsync(Chunk, ClearWait).InAnyContext();
+            }
+        });
 
         static void ClearWait(Chunk chunk)
         {

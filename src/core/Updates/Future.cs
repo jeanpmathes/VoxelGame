@@ -19,18 +19,17 @@
 
 using System;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using System.Threading.Tasks;
 using VoxelGame.Core.Utilities;
 
 namespace VoxelGame.Core.Updates;
 
 /// <summary>
-///     A future is an operation that will be completed at some point in the future.
-///     This specific class is used to wrap a task that will be completed at some point.
-///     Prefer using <see cref="Operation" /> in most cases; future is to be used as a primitive when building complex
-///     systems.
+///     A future holds the result of asynchronous work that runs on a background thread.
+///     The future captures exceptions from the work in a <see cref="Utilities.Result" /> instead of throwing them.
+///     To handle completion without blocking, you must poll the future, for example once per update.
 /// </summary>
+/// <seealso cref="Operation" />
 public class Future
 {
     private readonly Task task;
@@ -39,7 +38,7 @@ public class Future
     ///     Create a future from a task.
     /// </summary>
     /// <param name="task">The task to wrap.</param>
-    protected Future(Task task)
+    private protected Future(Task task)
     {
         this.task = task;
     }
@@ -50,16 +49,6 @@ public class Future
     public Boolean IsCompleted => task.IsCompleted;
 
     /// <summary>
-    ///     Whether the future has completed successfully.
-    /// </summary>
-    public Boolean IsCompletedSuccessfully => task.IsCompletedSuccessfully;
-
-    /// <summary>
-    ///     Whether the future has either failed or been cancelled.
-    /// </summary>
-    public Boolean IsFailedOrCancelled => task.IsFaulted || task.IsCanceled;
-
-    /// <summary>
     ///     Get the result if completed, otherwise <c>null</c>.
     /// </summary>
     public Result? Result => IsCompleted ? Wait() : null;
@@ -68,7 +57,7 @@ public class Future
     ///     Get the exception that was thrown by the inner work, if any.
     ///     This also includes exceptions from cancellation.
     /// </summary>
-    protected Exception? Exception
+    private protected Exception? Exception
     {
         get
         {
@@ -90,109 +79,24 @@ public class Future
     }
 
     /// <summary>
-    ///     Create a future that will be started when the given future is completed.
+    ///     Run an async action on a background thread.
     /// </summary>
-    /// <param name="future">The future to continue from.</param>
-    /// <param name="continuation">
-    ///     The action to run when the future is completed.
-    ///     Will be tracked by the new future.
-    /// </param>
-    /// <param name="token">A token to cancel the operation.</param>
-    /// <returns>The new future.</returns>
-    public static Future CreateContinuation(Future future, Func<Task> continuation, CancellationToken token = default)
-    {
-        return new Future(future.task.ContinueWith(_ => continuation(), token).Unwrap());
-    }
-
-    /// <summary>
-    ///     Create a future that will be started when the given future is completed.
-    /// </summary>
-    /// <param name="future">The future to continue from.</param>
-    /// <param name="continuation">
-    ///     The action to run when the future is completed.
-    ///     Will be tracked by the new future.
-    /// </param>
-    /// <param name="token">A token to cancel the operation.</param>
-    /// <typeparam name="T">The type of the future value.</typeparam>
-    /// <returns>The new future.</returns>
-    public static Future<T> CreateContinuation<T>(Future future, Func<Task<T>> continuation, CancellationToken token = default)
-    {
-        return new Future<T>(future.task.ContinueWith(_ => continuation(), token).Unwrap());
-    }
-
-    /// <summary>
-    ///     Create a future from an action.
-    ///     The action will be run on a background thread.
-    /// </summary>
-    /// <param name="action">The action to run.</param>
+    /// <param name="action">The async action to run.</param>
     /// <returns>The future.</returns>
-    public static Future Create(Action action)
+    public static Future Create(Func<Task> action)
     {
         return new Future(Task.Run(action));
     }
 
     /// <summary>
-    ///     Run an async action in a future.
-    ///     The action will be run on a background thread.
-    /// </summary>
-    /// <param name="action">The async action to run.</param>
-    /// <param name="token">The token to cancel the operation.</param>
-    /// <returns>The future.</returns>
-    public static Future Create(Func<Task> action, CancellationToken token)
-    {
-        return new Future(Task.Run(action, token));
-    }
-
-    /// <summary>
-    ///     Create a future from a function.
-    ///     The function will be run on a background thread.
-    /// </summary>
-    /// <param name="function">The function to run.</param>
-    /// <returns>The future.</returns>
-    /// <typeparam name="T">The type of the future value.</typeparam>
-    public static Future<T> Create<T>(Func<T> function)
-    {
-        return new Future<T>(Task.Run(function));
-    }
-
-    /// <summary>
-    ///     Create a future from an async function.
-    ///     The function will be run on a background thread.
+    ///     Run an async function on a background thread.
     /// </summary>
     /// <param name="function">The async function to run.</param>
-    /// <param name="token">The token to cancel the operation.</param>
     /// <typeparam name="T">The type of the future value.</typeparam>
     /// <returns>The future.</returns>
-    public static Future<T> Create<T>(Func<Task<T>> function, CancellationToken token)
+    public static Future<T> Create<T>(Func<Task<T>> function)
     {
-        return new Future<T>(Task.Run(function, token));
-    }
-
-    /// <summary>
-    ///     Create a canceled future.
-    /// </summary>
-    /// <returns>The future.</returns>
-    public static Future CreateCanceled()
-    {
-        TaskCompletionSource<Object> source = new();
-
-        source.SetCanceled();
-
-        return new Future(source.Task);
-    }
-
-    /// <summary>
-    ///     Create a canceled future.
-    /// </summary>
-    /// <typeparam name="T">The type of the future value.</typeparam>
-    /// <returns>The future.</returns>
-    public static Future<T> CreateCanceled<T>()
-    {
-        TaskCompletionSource<T> source = new();
-
-        source.SetCanceled();
-
-        return new Future<T>(source.Task);
+        return new Future<T>(Task.Run(function));
     }
 
     /// <summary>

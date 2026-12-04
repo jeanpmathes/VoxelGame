@@ -40,14 +40,14 @@ public interface IWorldStates
     /// <summary>
     ///     Begin terminating the world.
     /// </summary>
-    /// <returns>The started activity, or <c>null</c> if the world cannot be terminated.</returns>
-    Activity? BeginTerminating();
+    /// <returns>The operation that completes when the world is terminated, or <see langword="null" /> if the world cannot be terminated.</returns>
+    Operation? BeginTerminating();
 
     /// <summary>
     ///     Begin saving the world.
     /// </summary>
-    /// <returns>The started activity, or <c>null</c> if the world cannot be saved.</returns>
-    Activity? BeginSaving();
+    /// <returns>The operation that completes when the world is saved, or <see langword="null" /> if the world cannot be saved.</returns>
+    Operation? BeginSaving();
 
     /// <summary>
     ///     Fired when the world enters an active state.
