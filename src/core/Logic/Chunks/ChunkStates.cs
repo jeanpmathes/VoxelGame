@@ -268,13 +268,17 @@ public partial class Chunk
         {
             if (saving == null) saving = WaitForCompletion(async () => await Chunk.SaveAsync(Chunk.World.Data.ChunkDirectory).InAnyContext());
             else if (saving.IsCompleted)
+            {
                 saving.Result?.Switch(
-                    () => TryActivation(),
+                    () => {},
                     exception =>
                     {
                         LogChunkSavingError(logger, exception, Chunk.Position);
                     }
                 );
+
+                TryActivation();
+            }
         }
     }
 

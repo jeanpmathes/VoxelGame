@@ -46,7 +46,7 @@ public abstract partial class WorldState
     public virtual Boolean IsTerminating => false;
 
     /// <summary>
-    ///     Update the curren state and return the next state if it has changed.
+    ///     Updates the current state and returns the next state if it has changed.
     /// </summary>
     /// <param name="world">The world to update.</param>
     /// <param name="delta">The time since the last update.</param>
@@ -55,7 +55,7 @@ public abstract partial class WorldState
     public abstract WorldState? LogicUpdate(World world, Delta delta, Timer? updateTimer);
 
     /// <summary>
-    ///     Apply the chunk update mode to the given list.
+    ///     Applies the chunk update mode to the given list.
     /// </summary>
     /// <param name="list">The list to apply the update mode to.</param>
     public abstract void ApplyChunkUpdateMode(ChunkStateUpdateList list);
@@ -214,14 +214,13 @@ public abstract partial class WorldState
     /// <param name="onComplete">Called when the world has been saved successfully.</param>
     public class Saving(Action onComplete) : WorldState
     {
-        private Int32 progress;
         private Operation? saving;
-        private Int32 total;
+        private Operation? savingChunks;
 
         /// <inheritdoc />
         public override WorldState? LogicUpdate(World world, Delta delta, Timer? updateTimer)
         {
-            if (saving == null)
+            if (saving == null || savingChunks == null)
             {
                 LogSavingWorld(logger);
 
@@ -232,17 +231,10 @@ public abstract partial class WorldState
                     await world.Data.SaveAsync(token).InAnyContext();
                 });
 
-                foreach (Chunk chunk in world.Chunks.All)
-                {
-                    chunk.BeginSaving();
-
-                    chunk.StateTransition += OnStateTransition;
-
-                    total += 1;
-                }
+                savingChunks = world.Chunks.BeginSaving();
             }
 
-            if (saving.IsRunning || progress < total)
+            if (saving.IsRunning || savingChunks.IsRunning)
                 return null;
 
             saving.Result?.Switch(
@@ -254,18 +246,6 @@ public abstract partial class WorldState
             onComplete();
 
             return new Active();
-        }
-
-        private void OnStateTransition(Object? sender, StateTransitionEventArgs e)
-        {
-            Chunk chunk = (Chunk) sender!;
-
-            if (e.OldState is not Chunk.Saving)
-                return;
-
-            progress += 1;
-
-            chunk.StateTransition -= OnStateTransition;
         }
 
         /// <inheritdoc />

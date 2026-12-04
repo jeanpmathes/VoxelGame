@@ -24,6 +24,7 @@ using Microsoft.Extensions.Logging;
 using VoxelGame.Core.Actors;
 using VoxelGame.Core.App;
 using VoxelGame.Core.Collections;
+using VoxelGame.Core.Updates;
 using VoxelGame.Logging;
 using VoxelGame.Toolkit.Utilities;
 
@@ -45,10 +46,12 @@ public sealed partial class ChunkSet : IDisposable
 
     private readonly RequestAlgorithm requests;
 
+    private readonly HashSet<SaveBatch> saves = [];
+
     private readonly World world;
 
     /// <summary>
-    ///     Create a new chunk set.
+    ///     Creates a new chunk set.
     /// </summary>
     /// <param name="world">The world in which the chunks exist.</param>
     /// <param name="context">The context in which to create chunks.</param>
@@ -64,17 +67,17 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Get all currently existing chunks.
+    ///     Gets all currently existing chunks.
     /// </summary>
     public IEnumerable<Chunk> All => chunks.Values;
 
     /// <summary>
-    ///     Get whether there are no chunks, neither active nor inactive.
+    ///     Gets whether there are no chunks, neither active nor inactive.
     /// </summary>
     public Boolean IsEmpty => chunks.Count == 0;
 
     /// <summary>
-    ///     Request that a position has an active chunk.
+    ///     Requests that a position has an active chunk.
     ///     This will spread out to the neighbors.
     /// </summary>
     /// <param name="position">The position to request.</param>
@@ -96,7 +99,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Release a previously made request.
+    ///     Releases a previously made request.
     ///     All chunks that were requested by this request may be released as well.
     /// </summary>
     /// <param name="request">The request to release.</param>
@@ -111,7 +114,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Process all requests.
+    ///     Processes all requests.
     /// </summary>
     public void ProcessRequests()
     {
@@ -122,7 +125,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Get a chunk. If the chunk does not exist, null is returned.
+    ///     Gets a chunk. If the chunk does not exist, null is returned.
     /// </summary>
     /// <param name="position">The position of the chunk to get.</param>
     /// <returns>The chunk, or null if it does not exist.</returns>
@@ -151,7 +154,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Get an active chunk. This request may only be called from the main thread, and the chunk is only safe to use during
+    ///     Gets an active chunk. This request may only be called from the main thread, and the chunk is only safe to use during
     ///     the current update.
     ///     All operations are allowed on the chunk, assume that read and write access is available on all resources.
     /// </summary>
@@ -167,7 +170,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Get a chunk. This request may only be called from the main thread.
+    ///     Gets a chunk. This request may only be called from the main thread.
     ///     No operations should be performed on the chunk without acquiring the necessary resources first.
     /// </summary>
     /// <param name="position">The position of the chunk to get.</param>
@@ -180,7 +183,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Unload a chunk.
+    ///     Unloads a chunk.
     /// </summary>
     /// <param name="chunk">The chunk to unload.</param>
     public void Unload(Chunk chunk)
@@ -195,17 +198,24 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Begin saving all chunks.
+    ///     Begins saving all chunks currently in the set.
     /// </summary>
-    public void BeginSaving()
+    /// <returns>An <see cref="Operation" /> that completes when every chunk in the set at the time of the call has finished saving.</returns>
+    public Operation BeginSaving()
     {
         ExceptionTools.ThrowIfDisposed(disposed);
 
-        foreach (Chunk chunk in chunks.Values) chunk.BeginSaving();
+        Operation operation = Operations.CreatePending(out Action completion);
+
+        SaveBatch batch = new(this, chunks.Values, completion);
+        saves.Add(batch);
+        batch.Start();
+
+        return operation;
     }
 
     /// <summary>
-    ///     Perform an action on all active chunks.
+    ///     Performs an action on all active chunks.
     /// </summary>
     /// <param name="action">The action to perform.</param>
     public void ForEachActive(Action<Chunk> action)
@@ -215,7 +225,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Perform an action on all complete chunks.
+    ///     Performs an action on all complete chunks.
     ///     A complete chunk is a chunk that has been activated at least once.
     ///     It may not be active at the moment.
     /// </summary>
@@ -227,8 +237,14 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
+    ///     Checks whether every <see cref="Chunk" /> currently in the set that is requested to be simulated is active.
+    ///     Chunks whose <see cref="Chunk.IsRequestedToSimulate" /> is <see langword="false" />, including those
+    ///     requested only to load or activate, do not affect the result.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>
+    ///     <see langword="true" /> if <see cref="Chunk.IsActive" /> is <see langword="true" /> for every chunk
+    ///     requested to be simulated, or if no chunk is requested to be simulated; otherwise, <see langword="false" />.
+    /// </returns>
     public Boolean IsEveryChunkToSimulateActive()
     {
         foreach (Chunk chunk in chunks.Values)
@@ -244,7 +260,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Register a chunk as active.
+    ///     Registers a chunk as active.
     ///     This will add it to the active list.
     ///     May only be called once before unregistering.
     /// </summary>
@@ -256,7 +272,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Unregister a chunk as active.
+    ///     Unregisters a chunk as active.
     ///     This will remove it from the active list.
     ///     Can only be called once per registration.
     /// </summary>
@@ -267,7 +283,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Register a chunk as complete.
+    ///     Registers a chunk as complete.
     ///     This will add it to the complete list.
     ///     May only be called once before unregistering.
     /// </summary>
@@ -279,7 +295,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Unregister a chunk as complete.
+    ///     Unregisters a chunk as complete.
     ///     This will remove it from the complete list.
     ///     Can only be called once per registration.
     /// </summary>
@@ -294,7 +310,7 @@ public sealed partial class ChunkSet : IDisposable
     private Boolean disposed;
 
     /// <summary>
-    ///     Dispose of the chunks.
+    ///     Disposes of the chunks.
     /// </summary>
     /// <param name="disposing">True when disposing intentionally.</param>
     private void Dispose(Boolean disposing)
@@ -304,8 +320,15 @@ public sealed partial class ChunkSet : IDisposable
         Debug.Assert(chunks.Count == 0);
 
         if (disposing)
+        {
+            foreach (SaveBatch batch in saves)
+                batch.Dispose();
+
+            saves.Clear();
+
             foreach (Chunk chunk in chunks.Values)
                 chunk.Dispose();
+        }
 
         disposed = true;
     }
@@ -319,7 +342,7 @@ public sealed partial class ChunkSet : IDisposable
     }
 
     /// <summary>
-    ///     Dispose of the chunks.
+    ///     Disposes of the chunks.
     /// </summary>
     public void Dispose()
     {
