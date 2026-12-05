@@ -202,13 +202,25 @@ public sealed class StaticStructureDefinitionReader
     }
 
     /// <summary>
-    ///     Get the block state of the current placement.
+    ///     Gets the block <see cref="State" /> of the current placement.
+    ///     This method applies the placement's JSON state with <see cref="StateSet.SetJson" />, ignoring unknown keys.
     /// </summary>
-    public State? GetBlock(out String namedID)
+    /// <param name="namedID">The content ID of the block in the current placement.</param>
+    /// <param name="unknownStateKeys">
+    ///     The unknown keys in the current placement's JSON state returned by <see cref="StateSet.GetUnknownKeys" />, or an empty list if no block matches <paramref name="namedID" />.
+    /// </param>
+    /// <returns>
+    ///     The block <see cref="State" /> of the current placement, or <see langword="null" /> if no block matches <paramref name="namedID" />.
+    /// </returns>
+    public State? GetBlock(out String namedID, out IReadOnlyList<String> unknownStateKeys)
     {
         namedID = CurrentPlacement.Block;
 
-        return Blocks.Instance.TranslateContentID(new CID(namedID))?.States.SetJson(CurrentPlacement.State);
+        Block? block = Blocks.Instance.TranslateContentID(new CID(namedID));
+
+        unknownStateKeys = block?.States.GetUnknownKeys(CurrentPlacement.State) ?? [];
+
+        return block?.States.SetJson(CurrentPlacement.State);
     }
 
     /// <summary>

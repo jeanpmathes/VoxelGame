@@ -62,12 +62,12 @@ public record Scope(String Name, IReadOnlyList<IScoped> Entries) : IScoped
 
         foreach (IScoped entry in Entries)
         {
-            if (!obj.TryGetPropertyValue(entry.Name, out JsonNode? value))
+            if (!obj.TryGetPropertyValue(entry.Name, out JsonNode? value) || value == null)
                 continue;
 
             try
             {
-                state = entry.SetValues(state, value!);
+                state = entry.SetValues(state, value);
             }
             catch (InvalidOperationException)
             {

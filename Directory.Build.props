@@ -5,9 +5,9 @@
         <AssemblyVersion>1.3.0.0</AssemblyVersion>
         <Authors>jeanpmathes</Authors>
         <Company>VoxelGame</Company>
-        <PackageIcon>$(SolutionDir)vg_icon.ico</PackageIcon>
-        <ApplicationIcon>$(SolutionDir)vg_icon.ico</ApplicationIcon>
-        <Win32Icon>$(SolutionDir)vg_icon.ico</Win32Icon>
+        <PackageIcon>$(MSBuildThisFileDirectory)vg_icon.ico</PackageIcon>
+        <ApplicationIcon>$(MSBuildThisFileDirectory)vg_icon.ico</ApplicationIcon>
+        <Win32Icon>$(MSBuildThisFileDirectory)vg_icon.ico</Win32Icon>
         <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     </PropertyGroup>
 

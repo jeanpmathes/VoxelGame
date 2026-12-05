@@ -44,8 +44,14 @@ public sealed class ResourceFixture : DispatcherFixture
         loader.AddToEnvironment(new MockModelProvider());
         loader.AddToEnvironment(new VisualConfiguration());
 
-        (resources, _) = loader.Load(new CoreContent(), timer: null);
+        (resources, Report) = loader.Load(new CoreContent(), timer: null);
     }
+
+    /// <summary>
+    ///     Gets the report of issues that occurred while loading the core content,
+    ///     or <see langword="null" /> if no issues occurred.
+    /// </summary>
+    public ResourceLoadingIssueReport? Report { get; }
 
     protected override void Dispose(Boolean disposing)
     {

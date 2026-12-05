@@ -18,6 +18,7 @@
 // <author>jeanpmathes</author>
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -69,7 +70,7 @@ public sealed partial class StaticStructure : Structure, IResource, ILocated, II
 
             Content content = Content.Default;
 
-            State? state = reader.GetBlock(out String namedBlockID);
+            State? state = reader.GetBlock(out String namedBlockID, out IReadOnlyList<String> unknownStateKeys);
 
             if (state == null)
             {
@@ -77,6 +78,12 @@ public sealed partial class StaticStructure : Structure, IResource, ILocated, II
                 else LogUnknownBlockInStructure(logger, namedBlockID, name);
 
                 state = Blocks.Instance.Core.Air.States.Default;
+            }
+
+            foreach (String key in unknownStateKeys)
+            {
+                if (context != null) context.ReportWarning(this, $"Unknown state key '{key}' of block '{namedBlockID}' at {position} in structure '{name}', its values are ignored");
+                else LogUnknownStateKeyInStructure(logger, key, namedBlockID, position, name);
             }
 
             content.Block = state.Value;
@@ -279,6 +286,9 @@ public sealed partial class StaticStructure : Structure, IResource, ILocated, II
 
     [LoggerMessage(EventId = LogID.StaticStructure + 4, Level = LogLevel.Error, Message = "Could not store the structure '{Name}'")]
     private static partial void LogFailedStructureStore(ILogger logger, Exception exception, String name);
+
+    [LoggerMessage(EventId = LogID.StaticStructure + 5, Level = LogLevel.Warning, Message = "Unknown state key '{Key}' of block '{Block}' at {Position} in structure '{Name}', its values are ignored")]
+    private static partial void LogUnknownStateKeyInStructure(ILogger logger, String key, String block, Vector3i position, String name);
 
     #endregion LOGGING
 }

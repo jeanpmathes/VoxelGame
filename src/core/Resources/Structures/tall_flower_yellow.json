@@ -17,10 +17,10 @@
       },
       "Block": "FlowerYellowTall",
       "State": {
-        "VoxelGame.Core.Logic.Elements.Behaviors.Nature.Plants.Plant": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Nature.Plants.Plant": {
           "IsLowered": false
         },
-        "VoxelGame.Core.Logic.Elements.Behaviors.Composite": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Composite": {
           "Part": {
             "X": 0,
             "Y": 0,
@@ -42,10 +42,10 @@
       },
       "Block": "FlowerYellowTall",
       "State": {
-        "VoxelGame.Core.Logic.Elements.Behaviors.Nature.Plants.Plant": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Nature.Plants.Plant": {
           "IsLowered": false
         },
-        "VoxelGame.Core.Logic.Elements.Behaviors.Composite": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Composite": {
           "Part": {
             "X": 0,
             "Y": 1,

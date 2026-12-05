@@ -1739,7 +1739,7 @@
       },
       "Block": "GraniteDecorated",
       "State": {
-        "VoxelGame.Core.Logic.Elements.Behaviors.Orienting.LateralRotatable": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Orienting.LateralRotatable": {
           "Orientation": "East"
         }
       },
@@ -1785,7 +1785,7 @@
       },
       "Block": "GraniteDecorated",
       "State": {
-        "VoxelGame.Core.Logic.Elements.Behaviors.Orienting.LateralRotatable": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Orienting.LateralRotatable": {
           "Orientation": "South"
         }
       },
@@ -1831,7 +1831,7 @@
       },
       "Block": "GraniteDecorated",
       "State": {
-        "VoxelGame.Core.Logic.Elements.Behaviors.Orienting.LateralRotatable": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Orienting.LateralRotatable": {
           "Orientation": "East"
         }
       },
@@ -1891,7 +1891,7 @@
       },
       "Block": "GraniteDecorated",
       "State": {
-        "VoxelGame.Core.Logic.Elements.Behaviors.Orienting.LateralRotatable": {
+        "VoxelGame.Core.Logic.Voxels.Behaviors.Orienting.LateralRotatable": {
           "Orientation": "North"
         }
       },

@@ -182,12 +182,63 @@ public class StateSet
         {
             if (entry.IsEmpty) continue;
 
-            if (!obj.TryGetPropertyValue(entry.Name, out JsonNode? inner))
+            if (!obj.TryGetPropertyValue(entry.Name, out JsonNode? inner) || inner == null)
                 continue;
 
-            state = entry.SetValues(state, inner!);
+            state = entry.SetValues(state, inner);
         }
 
         return state;
+    }
+
+    /// <summary>
+    ///     Gets the keys in a JSON node that do not match any <see cref="IScoped" /> entry in this state set.
+    ///     This method checks a nested <see cref="JsonObject" /> recursively against <see cref="Scope.Entries" /> when its key
+    ///     matches a <see cref="Scope" />.
+    ///     Nested unknown keys are returned as <c>/</c>-separated paths, such as <c>scope/key</c>.
+    /// </summary>
+    /// <param name="node">The JSON node to inspect.</param>
+    /// <returns>
+    ///     The unknown keys found in <paramref name="node" />, or an empty list if <paramref name="node" /> is not a
+    ///     <see cref="JsonObject" />.
+    /// </returns>
+    public IReadOnlyList<String> GetUnknownKeys(JsonNode node)
+    {
+        List<String> unknownKeys = [];
+
+        if (node is JsonObject obj)
+            CollectUnknownKeys(entries, obj, path: null, unknownKeys);
+
+        return unknownKeys;
+    }
+
+    private static void CollectUnknownKeys(IReadOnlyList<IScoped> scopedEntries, JsonObject obj, String? path, List<String> unknownKeys)
+    {
+        foreach ((String key, JsonNode? value) in obj)
+        {
+            String keyPath = path == null ? key : $"{path}/{key}";
+
+            IScoped? entry = FindEntry(scopedEntries, key);
+
+            switch (entry)
+            {
+                case null:
+                    unknownKeys.Add(keyPath);
+                    break;
+
+                case Scope scope when value is JsonObject inner:
+                    CollectUnknownKeys(scope.Entries, inner, keyPath, unknownKeys);
+                    break;
+            }
+        }
+    }
+
+    private static IScoped? FindEntry(IReadOnlyList<IScoped> scopedEntries, String name)
+    {
+        foreach (IScoped entry in scopedEntries)
+            if (entry.Name == name)
+                return entry;
+
+        return null;
     }
 }

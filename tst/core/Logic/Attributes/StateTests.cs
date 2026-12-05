@@ -44,7 +44,7 @@ public class StateTests
     public void State_SetGet_Boolean()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Boolean> booleanAttributeData = builder.Define("bool").Boolean().Attribute();
+        IAttributeData<Boolean> booleanAttributeData = builder.Define("Boolean").Boolean().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -57,7 +57,7 @@ public class StateTests
     public void State_GetSetGet_Boolean()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Boolean> booleanAttributeData = builder.Define("bool").Boolean().Attribute();
+        IAttributeData<Boolean> booleanAttributeData = builder.Define("Boolean").Boolean().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -71,7 +71,7 @@ public class StateTests
     public void State_SetGet_Int32()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Int32> intAttributeData = builder.Define("int").Int32(min: 0, max: 4).Attribute();
+        IAttributeData<Int32> intAttributeData = builder.Define("Integer").Int32(min: 0, max: 4).Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -84,7 +84,7 @@ public class StateTests
     public void State_GetSetGet_Int32()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Int32> intAttributeData = builder.Define("int").Int32(min: 0, max: 4).Attribute();
+        IAttributeData<Int32> intAttributeData = builder.Define("Integer").Int32(min: 0, max: 4).Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -98,7 +98,7 @@ public class StateTests
     public void State_SetGet_Enum()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<TestState> enumAttributeData = builder.Define("enum").Enum<TestState>().Attribute();
+        IAttributeData<TestState> enumAttributeData = builder.Define("Enum").Enum<TestState>().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -111,7 +111,7 @@ public class StateTests
     public void State_GetSetGet_Enum()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<TestState> enumAttributeData = builder.Define("enum").Enum<TestState>().Attribute();
+        IAttributeData<TestState> enumAttributeData = builder.Define("Enum").Enum<TestState>().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -125,7 +125,7 @@ public class StateTests
     public void State_SetGet_Flags()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<TestStates> flagsAttributeData = builder.Define("flags").Flags<TestStates>().Attribute();
+        IAttributeData<TestStates> flagsAttributeData = builder.Define("Flags").Flags<TestStates>().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -138,7 +138,7 @@ public class StateTests
     public void State_GetSetGet_Flags()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<TestStates> flagsAttributeData = builder.Define("flags").Flags<TestStates>().Attribute();
+        IAttributeData<TestStates> flagsAttributeData = builder.Define("Flags").Flags<TestStates>().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -152,7 +152,7 @@ public class StateTests
     public void State_SetGet_List()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<TestStruct> listAttributeData = builder.Define("list").List([new TestStruct("a"), new TestStruct("b")]).Attribute();
+        IAttributeData<TestStruct> listAttributeData = builder.Define("List").List([new TestStruct("a"), new TestStruct("b")]).Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -165,7 +165,7 @@ public class StateTests
     public void State_GetSetGet_List()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<TestStruct> listAttributeData = builder.Define("list").List([new TestStruct("a"), new TestStruct("b")]).Attribute();
+        IAttributeData<TestStruct> listAttributeData = builder.Define("List").List([new TestStruct("a"), new TestStruct("b")]).Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -179,7 +179,7 @@ public class StateTests
     public void State_SetGet_Nullable()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Int32?> nullableAttributeData = builder.Define("nullable").Int32(min: 0, max: 2).NullableAttribute();
+        IAttributeData<Int32?> nullableAttributeData = builder.Define("Nullable").Int32(min: 0, max: 2).NullableAttribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -194,7 +194,7 @@ public class StateTests
     public void State_GetSetGet_Nullable()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Int32?> nullableAttributeData = builder.Define("nullable").Int32(min: 0, max: 2).NullableAttribute();
+        IAttributeData<Int32?> nullableAttributeData = builder.Define("Nullable").Int32(min: 0, max: 2).NullableAttribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
@@ -208,17 +208,17 @@ public class StateTests
     public void State_SetGet_MultipleAttributes()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Boolean> boolAttributeData = builder.Define("bool").Boolean().Attribute();
-        IAttributeData<Int32> intAttributeData = builder.Define("int").Int32(min: 0, max: 2).Attribute();
-        IAttributeData<TestState> enumAttributeData = builder.Define("enum").Enum<TestState>().Attribute();
+        IAttributeData<Boolean> booleanAttributeData = builder.Define("Boolean").Boolean().Attribute();
+        IAttributeData<Int32> intAttributeData = builder.Define("Integer").Int32(min: 0, max: 2).Attribute();
+        IAttributeData<TestState> enumAttributeData = builder.Define("Enum").Enum<TestState>().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
         state.Set(enumAttributeData, TestState.B);
-        state.Set(boolAttributeData, value: true);
+        state.Set(booleanAttributeData, value: true);
         state.Set(intAttributeData, value: 1);
 
-        Assert.True(state.Get(boolAttributeData));
+        Assert.True(state.Get(booleanAttributeData));
         Assert.Equal(expected: 1, state.Get(intAttributeData));
         Assert.Equal(TestState.B, state.Get(enumAttributeData));
     }
@@ -227,22 +227,22 @@ public class StateTests
     public void State_GetSetGet_MultipleAttributes()
     {
         StateBuilder builder = CreateStateBuilder();
-        IAttributeData<Boolean> boolAttributeData = builder.Define("bool").Boolean().Attribute();
-        IAttributeData<Int32> intAttributeData = builder.Define("int").Int32(min: 0, max: 2).Attribute();
-        IAttributeData<TestState> enumAttributeData = builder.Define("enum").Enum<TestState>().Attribute();
+        IAttributeData<Boolean> booleanAttributeData = builder.Define("Boolean").Boolean().Attribute();
+        IAttributeData<Int32> intAttributeData = builder.Define("Integer").Int32(min: 0, max: 2).Attribute();
+        IAttributeData<TestState> enumAttributeData = builder.Define("Enum").Enum<TestState>().Attribute();
         StateSet set = builder.Build(new MockBlock(), setOffset: 0);
 
         State state = set.Default;
 
-        Assert.False(state.Get(boolAttributeData));
+        Assert.False(state.Get(booleanAttributeData));
         Assert.Equal(expected: 0, state.Get(intAttributeData));
         Assert.Equal(TestState.A, state.Get(enumAttributeData));
 
-        state.Set(boolAttributeData, value: true);
+        state.Set(booleanAttributeData, value: true);
         state.Set(intAttributeData, value: 1);
         state.Set(enumAttributeData, TestState.C);
 
-        Assert.True(state.Get(boolAttributeData));
+        Assert.True(state.Get(booleanAttributeData));
         Assert.Equal(expected: 1, state.Get(intAttributeData));
         Assert.Equal(TestState.C, state.Get(enumAttributeData));
     }
