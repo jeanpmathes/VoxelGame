@@ -157,14 +157,21 @@ public abstract class Property<T> : Property
     /// <returns>The value.</returns>
     public T GetValue(PropertyHost host)
     {
-        Tracker.Track(host, ID);
+        Evaluation.Read(host, ID);
 
         PropertyInstanceData<T>? data = host.GetInstanceData<T>(ID);
 
         if (data != null && data.TryGetObservedValue(out T observed))
             return observed;
 
-        return Evaluate(host, data);
+        if (Evaluation.TryGetRemembered(host, ID, out T remembered))
+            return remembered;
+
+        T value = Evaluate(host, data);
+
+        Evaluation.Remember(host, ID, value);
+
+        return value;
     }
 
     private T Evaluate(PropertyHost host, PropertyInstanceData<T>? data)
@@ -172,10 +179,10 @@ public abstract class Property<T> : Property
         T value;
         PooledList<Dependency>? observedDependencies;
 
-        using (Tracker.Scope scope = Tracker.Begin())
+        using (Evaluation.Scope evaluation = Evaluation.Begin())
         {
             value = Compute(host, data);
-            observedDependencies = LearnDependencies(host, scope.Dependencies);
+            observedDependencies = LearnDependencies(host, evaluation.Dependencies);
         }
 
         if (observedDependencies == null)
@@ -221,7 +228,7 @@ public abstract class Property<T> : Property
         PooledList<Dependency>? observedDependencies = null;
         HostTypeMetadata metadata = host.TypeMetadata;
 
-        using Tracker.Scope untracked = Tracker.Untracked();
+        using Evaluation.Scope untracked = Evaluation.Untracked();
 
         RelationTargets targets = GetRelationTargets(host, dependencies);
 

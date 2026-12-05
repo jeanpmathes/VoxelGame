@@ -19,7 +19,6 @@
 
 using System;
 using VoxelGame.Annotations.Attributes;
-using VoxelGame.Toolkit.Observable;
 using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.GUI.Bindings;
@@ -147,6 +146,6 @@ public abstract class Binding<T> : IBinding<T>
     /// <inheritdoc />
     public override String ToString()
     {
-        return $"{{{Tracker.Untracked(this, static binding => binding.GetValue())?.ToString()}}}";
+        return $"{{{Evaluation.Untracked(this, static binding => binding.GetValue())?.ToString()}}}";
     }
 }

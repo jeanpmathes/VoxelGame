@@ -59,21 +59,20 @@ internal sealed class StyleContribution<TControl, TValue>(
     {
         PropertyValue<TValue> selected;
 
-        using (Tracker.Scope scope = Tracker.Begin())
+        using (Evaluation.Scope evaluation = Evaluation.Begin())
         {
             selected = selector(control);
 
-            if (!scope.Dependencies.IsEmpty)
+            if (!evaluation.Dependencies.IsEmpty)
                 throw Exceptions.InvalidOperation("A style selector must not read observable values, because the selected property is reused for all controls of a type.");
         }
 
         Property<TValue> property = selected.Property
                                     ?? throw Exceptions.InvalidOperation("A style selector must return the value of a declared property.");
 
-        if (!ReferenceEquals(selected.Host, control))
-            throw Exceptions.InvalidOperation("A style selector must select a property of the styled control.");
-
-        return property.ID;
+        return ReferenceEquals(selected.Host, control)
+            ? property.ID
+            : throw Exceptions.InvalidOperation("A style selector must select a property of the styled control.");
     }
 
     /// <summary>

@@ -203,7 +203,7 @@ internal sealed class PropertyInstanceData<T>(PropertyHost host, Property<T> pro
 
     private T Read()
     {
-        using Tracker.Scope untracked = Tracker.Untracked();
+        using Evaluation.Scope untracked = Evaluation.Untracked();
 
         return property.GetValue(host);
     }

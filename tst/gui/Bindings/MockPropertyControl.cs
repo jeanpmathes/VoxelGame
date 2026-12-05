@@ -69,6 +69,39 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
         static (self, oldValue, newValue) => self.BoundedChanges.Add((oldValue, newValue)));
 
     /// <summary>
+    ///     A property whose default and coercion both read the value of the parent, like the visibility of a control.
+    ///     Each evaluation of the default is counted in <see cref="ParentReadTwiceEvaluations" />.
+    /// </summary>
+    protected static readonly Property<Int32, MockPropertyControl> ParentReadTwiceProperty = Property.Declare<Int32, MockPropertyControl>(
+        nameof(ParentReadTwice),
+        static self =>
+        {
+            self.ParentReadTwiceEvaluations++;
+
+            return self.Parent is MockPropertyControl parent ? parent.ParentReadTwice.Value : 10;
+        },
+        static (self, value) => self.Parent is MockPropertyControl parent ? Math.Min(value, parent.ParentReadTwice.Value) : value);
+
+    /// <summary>
+    ///     A property whose default reads the <see cref="ParentReadTwiceProperty" /> of the parent, then sets it on
+    ///     <see cref="RewriteTarget" /> in an untracked scope to one less, and reads it again.
+    /// </summary>
+    protected static readonly Property<Int32, MockPropertyControl> ReadAfterRewriteProperty = Property.Declare<Int32, MockPropertyControl>(
+        nameof(ReadAfterRewrite),
+        static self =>
+        {
+            if (self.Parent is not MockPropertyControl parent || self.RewriteTarget is not {} target)
+                return -1;
+
+            Int32 before = parent.ParentReadTwice.Value;
+
+            using (Tracker.Untracked())
+                target.ParentReadTwice = before - 1;
+
+            return parent.ParentReadTwice.Value;
+        });
+
+    /// <summary>
     ///     A property whose default depends on other properties of the same control.
     /// </summary>
     protected static readonly Property<Int32, MockPropertyControl> DerivedProperty = Property.Declare<Int32, MockPropertyControl>(
@@ -151,9 +184,19 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
     public MockPropertyControl? Link { get; init; }
 
     /// <summary>
+    ///     The control whose <see cref="ParentReadTwice" /> the default of <see cref="ReadAfterRewriteProperty" /> sets.
+    /// </summary>
+    public MockPropertyControl? RewriteTarget { get; init; }
+
+    /// <summary>
     ///     An object that only style conditions read.
     /// </summary>
     public MockSource? Condition { get; init; }
+
+    /// <summary>
+    ///     How often the default of <see cref="ParentReadTwiceProperty" /> was evaluated for this control.
+    /// </summary>
+    public Int32 ParentReadTwiceEvaluations { get; set; }
 
     /// <summary>
     ///     The changes of <see cref="Number" />, as old and new value.

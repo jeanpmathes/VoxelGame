@@ -76,11 +76,11 @@ internal sealed class BindingSubscription<TState, T> : ICachingObserver, IDispos
 
     private T Evaluate()
     {
-        using Tracker.Scope scope = Tracker.Begin();
+        using Evaluation.Scope evaluation = Evaluation.Begin();
 
         T result = binding.GetValue();
 
-        subscriptions.Update(scope.Dependencies, this);
+        subscriptions.Update(evaluation.Dependencies, this);
 
         return result;
     }

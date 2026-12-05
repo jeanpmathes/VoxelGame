@@ -19,7 +19,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Observable;
 
@@ -54,6 +53,8 @@ internal static class PropertyChangeNotifier
     /// <param name="property">The changed property.</param>
     public static void NotifyChanged(PropertyHost host, PropertyID property)
     {
+        Evaluation.Discard();
+
         State current = state ??= new State();
 
         current.Depth += 1;
@@ -126,26 +127,8 @@ internal static class PropertyChangeNotifier
 
     private sealed class State
     {
-        public HashSet<(PropertyHost, PropertyID)> Notified { get; } = new(ReferenceComparer.Instance);
+        public HashSet<(PropertyHost, PropertyID)> Notified { get; } = new(HostPropertyComparer.Shared);
 
         public Int32 Depth { get; set; }
-    }
-
-    /// <summary>
-    ///     Compares hosts by reference, so a host that overrides equality is still notified once per property.
-    /// </summary>
-    private sealed class ReferenceComparer : IEqualityComparer<(PropertyHost Host, PropertyID Property)>
-    {
-        public static ReferenceComparer Instance { get; } = new();
-
-        public Boolean Equals((PropertyHost Host, PropertyID Property) first, (PropertyHost Host, PropertyID Property) second)
-        {
-            return ReferenceEquals(first.Host, second.Host) && first.Property == second.Property;
-        }
-
-        public Int32 GetHashCode((PropertyHost Host, PropertyID Property) entry)
-        {
-            return HashCode.Combine(RuntimeHelpers.GetHashCode(entry.Host), entry.Property);
-        }
     }
 }

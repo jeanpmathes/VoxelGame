@@ -89,7 +89,7 @@ public abstract class PropertyHost : IObservable
     /// <typeparam name="T">The type of the property value.</typeparam>
     public void SetLocal<T>(Property<T> property, PropertyValue<T> value)
     {
-        Tracker.ThrowIfTracking();
+        Evaluation.ThrowIfRecording();
 
         if (value.IsBoundToHost)
             value = new PropertyValue<T>(value.Value);
@@ -141,7 +141,7 @@ public abstract class PropertyHost : IObservable
     /// <exception cref="InvalidOperationException">Thrown if called while an observable expression is evaluated.</exception>
     protected internal void NotifyProperty(PropertyID propertyID)
     {
-        Tracker.ThrowIfTracking();
+        Evaluation.ThrowIfRecording();
 
         using ObservableTransaction.Scope transaction = ObservableTransaction.Begin();
 

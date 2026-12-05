@@ -244,6 +244,57 @@ public sealed partial class PropertyTests : IDisposable
     }
 
     [Fact]
+    public void Property_ShouldEvaluateEachAncestorOnceWhenDefaultAndCoercionReadParent()
+    {
+        List<MockPropertyControl> chain = CreateChain(length: 16);
+
+        foreach (MockPropertyControl control in chain)
+            control.ParentReadTwiceEvaluations = 0;
+
+        Assert.Equal(expected: 10, chain[^1].ParentReadTwice.Value);
+
+        foreach (MockPropertyControl control in chain)
+            Assert.Equal(expected: 1, control.ParentReadTwiceEvaluations);
+    }
+
+    [Fact]
+    public void Property_ShouldNotReuseValuesOfEarlierReadAfterAncestorChanged()
+    {
+        List<MockPropertyControl> chain = CreateChain(length: 4);
+
+        Assert.Equal(expected: 10, chain[^1].ParentReadTwice.Value);
+
+        chain[0].ParentReadTwice = 3;
+
+        Assert.Equal(expected: 3, chain[^1].ParentReadTwice.Value);
+    }
+
+    [Fact]
+    public void Property_ShouldNotReuseValuesWhenPropertyChangesDuringEvaluation()
+    {
+        List<MockPropertyControl> chain = CreateChain(length: 2);
+        MockPropertyControl reader = new() {RewriteTarget = chain[0]};
+
+        chain[^1].AddChildControl(reader);
+
+        Assert.Equal(expected: 9, reader.ReadAfterRewrite.Value);
+    }
+
+    private List<MockPropertyControl> CreateChain(Int32 length)
+    {
+        List<MockPropertyControl> chain = [Attach(new MockPropertyControl())];
+
+        for (Int32 index = 1; index < length; index++)
+        {
+            MockPropertyControl child = new();
+            chain[^1].AddChildControl(child);
+            chain.Add(child);
+        }
+
+        return chain;
+    }
+
+    [Fact]
     public void Property_ShouldNotChangeChildWhenChildHasLocalValue()
     {
         MockPropertyControl parent = Attach(new MockPropertyControl());
