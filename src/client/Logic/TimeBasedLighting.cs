@@ -20,6 +20,7 @@
 using System;
 using OpenTK.Mathematics;
 using VoxelGame.Annotations.Attributes;
+using VoxelGame.Client.Visuals;
 using VoxelGame.Core.Logic;
 using VoxelGame.Core.Profiling;
 using VoxelGame.Core.Utilities;
@@ -32,11 +33,14 @@ namespace VoxelGame.Client.Logic;
 /// </summary>
 public partial class TimeBasedLighting : WorldComponent
 {
+    private readonly Engine engine;
+
     private readonly Double rotation = MathHelper.DegreesToRadians(degrees: 40);
 
     [Constructible]
-    private TimeBasedLighting(Core.Logic.World subject) : base(subject)
+    private TimeBasedLighting(Core.Logic.World subject, Engine engine) : base(subject)
     {
+        this.engine = engine;
         World = subject.Cast();
 
         World.Space.Light.Direction = GetLightDirection(World.DateAndTime.Time.TimeOfDay);
@@ -49,7 +53,7 @@ public partial class TimeBasedLighting : WorldComponent
     {
         Double timeOfDay = Subject.DateAndTime.Time.TimeOfDay;
         Boolean isDay = timeOfDay < 0.5;
-        Visuals.Graphics.Instance.SetTimeOfDay(timeOfDay);
+        engine.Configuration.SetTimeOfDay(timeOfDay);
 
         Double scale = isDay ? 1.0 : 0.6;
         Double intensity = 1.0 - Math.Pow(Math.Cos(2.0 * Math.PI * timeOfDay), y: 32.0);

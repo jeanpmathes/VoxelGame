@@ -27,6 +27,7 @@ using VoxelGame.Client.Inputs;
 using VoxelGame.Client.Logic;
 using VoxelGame.Client.Resources;
 using VoxelGame.Client.Scenes;
+using VoxelGame.Client.Visuals;
 using VoxelGame.Client.Visuals.Textures;
 using VoxelGame.Core.Logic.Voxels;
 using VoxelGame.Core.Profiling;
@@ -91,6 +92,11 @@ public sealed partial class Client : Graphics.Core.Client
 
     private IResourceContext? UIResources { get; set; }
     private IResourceContext? MainResources { get; set; }
+
+    /// <summary>
+    ///     Gets the graphics engine, if its resource was loaded successfully.
+    /// </summary>
+    internal Engine? Engine => MainResources?.Get<Engine>();
 
     /// <inheritdoc />
     protected override void OnInitialization(Timer? timer)

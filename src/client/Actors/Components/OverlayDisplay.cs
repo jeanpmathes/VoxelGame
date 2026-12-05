@@ -110,6 +110,6 @@ public partial class OverlayDisplay : ActorComponent
                 size *= -1.0;
         }
 
-        Visuals.Graphics.Instance.SetFogVolumeOverlapConfiguration(size, fog ?? ColorS.Black);
+        engine.Configuration.FogOverlap.Set((size, fog ?? ColorS.Black));
     }
 }

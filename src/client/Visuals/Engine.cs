@@ -1,4 +1,4 @@
-﻿// <copyright file="Shaders.cs" company="VoxelGame">
+﻿// <copyright file="Engine.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -22,11 +22,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Logging;
 using OpenTK.Mathematics;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.Core.Utilities;
 using VoxelGame.Core.Utilities.Resources;
 using VoxelGame.Graphics.Objects;
+using VoxelGame.Logging;
 using VoxelGame.Toolkit.Interop;
 
 namespace VoxelGame.Client.Visuals;
@@ -43,16 +45,13 @@ public sealed partial class Engine : IResource
 
     private readonly List<IDisposable> bindings = [];
 
-    private readonly ShaderBuffer<RaytracingData>? raytracingDataBuffer;
-    private readonly ShaderBuffer<PostProcessingData>? postProcessingBuffer;
-
     internal Engine(
         Application.Client client,
         ScreenElementPipeline crosshairPipeline,
         OverlayPipeline overlayPipeline,
         TargetingBoxPipeline targetingBoxPipeline,
-        ShaderBuffer<RaytracingData>? rtData,
-        ShaderBuffer<PostProcessingData>? ppBuffer)
+        ShaderBuffer<RaytracingData> rtData,
+        ShaderBuffer<PostProcessingData> ppBuffer)
     {
         Client = client;
 
@@ -60,14 +59,15 @@ public sealed partial class Engine : IResource
         OverlayPipeline = overlayPipeline;
         TargetingBoxPipeline = targetingBoxPipeline;
 
-        raytracingDataBuffer = rtData;
-        postProcessingBuffer = ppBuffer;
+        Configuration = new EngineConfiguration(client.Space, rtData, ppBuffer);
+
+        Initialize();
     }
 
     /// <summary>
     ///     The client that this engine belongs to.
     /// </summary>
-    public Application.Client Client { get; }
+    private Application.Client Client { get; }
 
     /// <summary>
     ///     Get the targeting box pipeline, which is used to draw selection boxes around blocks.
@@ -85,14 +85,9 @@ public sealed partial class Engine : IResource
     public OverlayPipeline OverlayPipeline { get; }
 
     /// <summary>
-    ///     Get the raytracing data buffer.
+    ///     Gets the <see cref="EngineConfiguration" /> that controls rendering parameters and quality settings of this engine.
     /// </summary>
-    public ShaderBuffer<RaytracingData> RaytracingDataBuffer => raytracingDataBuffer!;
-
-    /// <summary>
-    ///     Get the post-processing data buffer.
-    /// </summary>
-    public ShaderBuffer<PostProcessingData> PostProcessingBuffer => postProcessingBuffer!;
+    public EngineConfiguration Configuration { get; }
 
     /// <inheritdoc />
     public RID Identifier { get; } = RID.Named<Engine>("Default");
@@ -100,10 +95,7 @@ public sealed partial class Engine : IResource
     /// <inheritdoc />
     public ResourceType Type => ResourceTypes.Engine;
 
-    /// <summary>
-    ///     Initialize the engine, must be called by <see cref="Graphics" />.
-    /// </summary>
-    internal void Initialize()
+    private void Initialize()
     {
         bindings.Add(Client.Settings.CrosshairColor.Bind(args => CrosshairPipeline.SetColor(args.NewValue)));
         bindings.Add(Client.Settings.CrosshairScale.Bind(args => CrosshairPipeline.SetScale(args.NewValue)));
@@ -112,10 +104,14 @@ public sealed partial class Engine : IResource
         bindings.Add(Client.Settings.BrightSelectionColor.Bind(args => TargetingBoxPipeline.SetBrightColor(args.NewValue)));
 
         bindings.Add(Client.Graphics.PostProcessingAntiAliasingQuality.Bind(args =>
-            Graphics.Instance.ApplyPostProcessingAntiAliasingQuality(args.NewValue)));
+            Configuration.ApplyPostProcessingAntiAliasingQuality(args.NewValue)));
 
         bindings.Add(Client.Graphics.RenderingAntiAliasingQuality.Bind(args =>
-            Graphics.Instance.ApplyRenderingAntiAliasingQuality(args.NewValue)));
+            Configuration.ApplyRenderingAntiAliasingQuality(args.NewValue)));
+
+        LogEngineInitialized(logger);
+
+        Configuration.Reset();
     }
 
     /// <summary>
@@ -383,4 +379,13 @@ public sealed partial class Engine : IResource
     }
 
     #endregion DISPOSABLE
+
+    #region LOGGING
+
+    private static readonly ILogger logger = LoggingHelper.CreateLogger<Engine>();
+
+    [LoggerMessage(EventId = LogID.Engine + 0, Level = LogLevel.Debug, Message = "Engine initialized")]
+    private static partial void LogEngineInitialized(ILogger logger);
+
+    #endregion LOGGING
 }

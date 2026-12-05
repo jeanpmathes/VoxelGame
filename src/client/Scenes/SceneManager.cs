@@ -25,6 +25,7 @@ using Microsoft.Extensions.Logging;
 using OpenTK.Mathematics;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.Client.Application.Components;
+using VoxelGame.Client.Visuals;
 using VoxelGame.Core.App;
 using VoxelGame.Core.Profiling;
 using VoxelGame.Core.Updates;
@@ -91,7 +92,7 @@ public partial class SceneManager : ApplicationComponent
 
         current.Client.Keybinds.SetInputControl(current.InputControl);
 
-        Visuals.Graphics.Instance.SetIsSpaceRendered(current.IsSpaceRendered());
+        current.Client.Engine?.Configuration.IsSpaceRendered.Set(current.IsSpaceRendered());
     }
 
     private void Unload()
@@ -105,12 +106,14 @@ public partial class SceneManager : ApplicationComponent
 
         LogUnloadingScene(logger, current);
 
+        Engine? engine = current.Client.Engine;
+
         current.Unload();
         current.Dispose();
         current = null;
 
-        Visuals.Graphics.Instance.Reset();
-        Visuals.Graphics.Instance.SetIsSpaceRendered(isRendered: false);
+        engine?.Configuration.Reset();
+        engine?.Configuration.IsSpaceRendered.Set(false);
 
         Cleanup();
     }

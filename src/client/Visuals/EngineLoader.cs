@@ -92,8 +92,6 @@ public sealed class EngineLoader : IResourceLoader
 
         Engine engine = new(client, crosshairVFX, overlayVFX, selectionBoxVFX, rtData, ppData);
 
-        Graphics.Instance.Initialize(engine);
-
         return [engine];
     }
 

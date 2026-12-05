@@ -22,6 +22,7 @@ using Microsoft.Extensions.Logging;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.Client.Console.Commands;
 using VoxelGame.Client.Sessions;
+using VoxelGame.Client.Visuals;
 using VoxelGame.Core.Profiling;
 using VoxelGame.Core.Utilities;
 using VoxelGame.Logging;
@@ -41,6 +42,7 @@ public partial class SessionConsole : SessionComponent, IConsoleProvider
     public const String WorldReadyScript = "world_ready";
 
     private readonly CommandInvoker commandInvoker;
+    private readonly Engine engine;
     private readonly ConsoleOutput output;
 
     private readonly Session session;
@@ -48,10 +50,11 @@ public partial class SessionConsole : SessionComponent, IConsoleProvider
     private Boolean executedWorldReadyScript;
 
     [Constructible]
-    private SessionConsole(Session session, CommandInvoker commandInvoker) : base(session)
+    private SessionConsole(Session session, (CommandInvoker commands, Engine engine) arguments) : base(session)
     {
         this.session = session;
-        this.commandInvoker = commandInvoker;
+        commandInvoker = arguments.commands;
+        engine = arguments.engine;
 
         output = new ConsoleOutput(this);
     }
@@ -63,7 +66,7 @@ public partial class SessionConsole : SessionComponent, IConsoleProvider
 
         commandInvoker.InvokeCommand(
             input,
-            new Context(output, commandInvoker, session.Player));
+            new Context(output, commandInvoker, session.Player, engine));
     }
 
     /// <inheritdoc />
@@ -75,7 +78,7 @@ public partial class SessionConsole : SessionComponent, IConsoleProvider
 
         LogTryingToExecuteWorldReadyScript(logger);
 
-        Boolean executed = RunScript.Do(new Context(output, commandInvoker, session.Player), WorldReadyScript, ignoreErrors: true);
+        Boolean executed = RunScript.Do(new Context(output, commandInvoker, session.Player, engine), WorldReadyScript, ignoreErrors: true);
 
         if (executed) LogExecutedWorldReadyScript(logger);
         else LogNoWorldReadyScriptFound(logger);

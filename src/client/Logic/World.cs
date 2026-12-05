@@ -64,8 +64,6 @@ public class World : Core.Logic.World
     {
         AddComponent<SectionMeshing>();
         AddComponent<HideWorldOnTermination>();
-
-        AddComponent<TimeBasedLighting>();
     }
 
     /// <inheritdoc />

@@ -61,9 +61,11 @@ internal static class LogID
 
     internal const UInt16 SceneManager = Events.Increment + SceneFactory;
 
-    internal const UInt16 Graphics = Events.Increment + SceneManager;
+    internal const UInt16 Engine = Events.Increment + SceneManager;
 
-    internal const UInt16 TextureIndexProvider = Events.Increment + Graphics;
+    internal const UInt16 EngineConfiguration = Events.Increment + Engine;
+
+    internal const UInt16 TextureIndexProvider = Events.Increment + EngineConfiguration;
 
     internal const UInt16 IntermediateBundle = Events.Increment + TextureIndexProvider;
 

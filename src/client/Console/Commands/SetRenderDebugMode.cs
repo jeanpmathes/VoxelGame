@@ -38,12 +38,12 @@ public class SetRenderDebugMode : Command
         switch (what)
         {
             case "wireframe":
-                Visuals.Graphics.Instance.SetWireframe(enable);
+                context.Engine.Configuration.Wireframe.Set(enable);
 
                 break;
 
             case "sampling":
-                Visuals.Graphics.Instance.SetSamplingDisplay(enable);
+                context.Engine.Configuration.SamplingDisplay.Set(enable);
 
                 break;
 

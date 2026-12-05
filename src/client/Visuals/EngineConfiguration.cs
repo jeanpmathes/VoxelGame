@@ -1,4 +1,4 @@
-﻿// <copyright file="Graphics.cs" company="VoxelGame">
+﻿// <copyright file="EngineConfiguration.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //      
@@ -18,112 +18,93 @@
 // <author>jeanpmathes</author>
 
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using VoxelGame.Core.Visuals;
 using VoxelGame.Core.Visuals.Colors;
+using VoxelGame.Graphics.Core;
+using VoxelGame.Graphics.Objects;
 using VoxelGame.Logging;
 using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.Client.Visuals;
 
 /// <summary>
-///     Utility class for graphics related commands.
-///     This mainly affects the rendering of 3D content.
+///     Controls rendering parameters and quality settings of the <see cref="Engine" />.
 /// </summary>
-public partial class Graphics
+public sealed partial class EngineConfiguration
 {
-    private Engine? engine;
+    private readonly ShaderBuffer<Engine.PostProcessingData> postProcessingBuffer;
+    private readonly ShaderBuffer<Engine.RaytracingData> raytracingDataBuffer;
 
-    private Graphics() {}
+    private readonly List<Action> resets = [];
 
-    /// <summary>
-    ///     Get the active instance controlling the graphics.
-    /// </summary>
-    public static Graphics Instance { get; } = new();
-
-    /// <summary>
-    ///     Initializes the graphics.
-    /// </summary>
-    /// <param name="e">The engine to use for rendering.</param>
-    public void Initialize(Engine e)
+    internal EngineConfiguration(Space space, ShaderBuffer<Engine.RaytracingData> raytracingDataBuffer, ShaderBuffer<Engine.PostProcessingData> postProcessingBuffer)
     {
-        Debug.Assert(engine == null);
-        engine = e;
+        this.raytracingDataBuffer = raytracingDataBuffer;
+        this.postProcessingBuffer = postProcessingBuffer;
 
-        engine.Initialize();
+        IsSpaceRendered = Add(defaultValue: true, isRendered => space.IsRendered = isRendered);
 
-        LogGraphicsInitialized(logger);
+        Wireframe = Add(defaultValue: false, enable => raytracingDataBuffer.Modify((ref data) => data.wireframe = enable));
 
-        Instance.Reset();
+        SamplingDisplay = Add(defaultValue: false, enable => raytracingDataBuffer.Modify((ref data) => data.antiAliasing.showSamplingRate = enable));
+
+        FogOverlap = Add((size: 0.0, color: ColorS.Black),
+            overlap => raytracingDataBuffer.Modify((ref data) =>
+            {
+                data.fogOverlapSize = (Single) overlap.size;
+                data.fogOverlapColor = overlap.color.ToVector4().Xyz;
+            }));
     }
 
     /// <summary>
-    ///     Resets changeable parameters to their default state.
+    ///     Gets the parameter that controls whether the 3D space is rendered.
+    ///     The default value is <see langword="true" />.
+    /// </summary>
+    public EngineParameter<Boolean> IsSpaceRendered { get; }
+
+    /// <summary>
+    ///     Gets the parameter that controls whether wireframe rendering is enabled.
+    ///     The default value is <see langword="false" />.
+    /// </summary>
+    public EngineParameter<Boolean> Wireframe { get; }
+
+    /// <summary>
+    ///     Gets the parameter that controls whether the sampling rate of the raytracing antialiasing algorithm is displayed.
+    ///     The default value is <see langword="false" />.
+    /// </summary>
+    public EngineParameter<Boolean> SamplingDisplay { get; }
+
+    /// <summary>
+    ///     Gets the parameter that describes the overlap between a fog volume and the view plane.
+    ///     Fog overlap is needed when the view plane is inside a fog volume.
+    ///     The <c>size</c> element specifies the size of the overlap in relative height.
+    ///     Positive values start from the bottom, and negative values start from the top.
+    ///     When the view plane is not inside a fog volume, <c>size</c> must be 0.0.
+    ///     The <c>color</c> element specifies the color of the fog.
+    ///     The default value has a <c>size</c> of 0.0 and a <c>color</c> of <see cref="ColorS.Black" />.
+    /// </summary>
+    public EngineParameter<(Double size, ColorS color)> FogOverlap { get; }
+
+    private EngineParameter<T> Add<T>(T defaultValue, Action<T> apply)
+    {
+        EngineParameter<T> parameter = new(defaultValue, apply);
+        resets.Add(parameter.Reset);
+
+        return parameter;
+    }
+
+    /// <summary>
+    ///     Resets all parameters to their default values.
     ///     This does not reset quality settings.
     /// </summary>
     public void Reset()
     {
-        if (engine == null) return;
+        foreach (Action reset in resets)
+            reset();
 
-        SetWireframe(enable: false);
-        SetSamplingDisplay(enable: false);
-
-        SetFogVolumeOverlapConfiguration(size: 0.0, ColorS.Black);
-
-        SetIsSpaceRendered(isRendered: true);
-
-        LogGraphicsReset(logger);
-    }
-
-    /// <summary>
-    ///     Set whether the 3D space is rendered.
-    /// </summary>
-    public void SetIsSpaceRendered(Boolean isRendered)
-    {
-        engine?.Client.Space.IsRendered = isRendered;
-    }
-
-    /// <summary>
-    ///     Sets the wireframe mode.
-    /// </summary>
-    /// <param name="enable">Whether to enable wireframe rendering.</param>
-    public void SetWireframe(Boolean enable)
-    {
-        engine?.RaytracingDataBuffer.Modify((ref data) => data.wireframe = enable);
-    }
-
-    /// <summary>
-    ///     Configure the fog values to describe the overlap between the fog and the view plane.
-    ///     This is necessary when the view plane is inside a fog volume.
-    /// </summary>
-    /// <param name="size">
-    ///     The size of the overlap between the fog and the view plane.
-    ///     Given in relative height, positive values start from the bottom, negative values from the top.
-    ///     If the view plane is not inside the fog, this value should be 0.
-    /// </param>
-    /// <param name="color">The color of the fog.</param>
-    public void SetFogVolumeOverlapConfiguration(Double size, ColorS color)
-    {
-        engine?.RaytracingDataBuffer.Modify((ref data) =>
-        {
-            data.fogOverlapSize = (Single) size;
-            data.fogOverlapColor = color.ToVector4().Xyz;
-        });
-    }
-
-    /// <summary>
-    ///     Set the color and density of the air fog, used in the distance.
-    /// </summary>
-    /// <param name="color">The color of the air fog.</param>
-    /// <param name="density">The density of the air fog.</param>
-    public void SetAirFog(ColorS color, Single density)
-    {
-        engine?.RaytracingDataBuffer.Modify((ref data) =>
-        {
-            data.airFogColor = color.ToVector4().Xyz;
-            data.airFogDensity = density;
-        });
+        LogEngineReset(logger);
     }
 
     /// <summary>
@@ -132,24 +113,15 @@ public partial class Graphics
     /// <param name="timeOfDay">The time of day in the range [0.0, 1.0).</param>
     public void SetTimeOfDay(Double timeOfDay)
     {
-        engine?.RaytracingDataBuffer.Modify((ref data) =>
+        raytracingDataBuffer.Modify((ref data) =>
         {
             data.timeOfDay = (Single) timeOfDay;
         });
     }
 
-    /// <summary>
-    ///     Set whether to display the sampling rate of the raytracing antialiasing algorithm.
-    /// </summary>
-    /// <param name="enable">Whether to enable the sampling rate display.</param>
-    public void SetSamplingDisplay(Boolean enable)
-    {
-        engine?.RaytracingDataBuffer.Modify((ref data) => data.antiAliasing.showSamplingRate = enable);
-    }
-
     private void SetRaytracingAntiAliasingConfiguration(Boolean enabled, Int32 min, Int32 max, Single variance, Single depth)
     {
-        engine?.RaytracingDataBuffer.Modify((ref data) =>
+        raytracingDataBuffer.Modify((ref data) =>
         {
             data.antiAliasing.isEnabled = enabled;
             data.antiAliasing.minGridSize = min;
@@ -177,7 +149,7 @@ public partial class Graphics
         Single subpixelBlending,
         Int32 edgeStepCount, Int32 edgeStep, Single edgeGuess)
     {
-        engine?.PostProcessingBuffer.Modify((ref data) =>
+        postProcessingBuffer.Modify((ref data) =>
         {
             data.fxaa.isEnabled = enabled;
             data.fxaa.contrastThreshold = contrastThreshold;
@@ -232,13 +204,10 @@ public partial class Graphics
 
     #region LOGGING
 
-    private static readonly ILogger logger = LoggingHelper.CreateLogger<Graphics>();
+    private static readonly ILogger logger = LoggingHelper.CreateLogger<EngineConfiguration>();
 
-    [LoggerMessage(EventId = LogID.Graphics + 0, Level = LogLevel.Debug, Message = "Graphics initialized with engine")]
-    private static partial void LogGraphicsInitialized(ILogger logger);
-
-    [LoggerMessage(EventId = LogID.Graphics + 1, Level = LogLevel.Debug, Message = "Graphics reset to default state")]
-    private static partial void LogGraphicsReset(ILogger logger);
+    [LoggerMessage(EventId = LogID.EngineConfiguration + 0, Level = LogLevel.Debug, Message = "Engine configuration reset to default state")]
+    private static partial void LogEngineReset(ILogger logger);
 
     #endregion LOGGING
 }

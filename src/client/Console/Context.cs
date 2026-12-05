@@ -19,6 +19,7 @@
 
 using System;
 using VoxelGame.Client.Actors;
+using VoxelGame.Client.Visuals;
 
 namespace VoxelGame.Client.Console;
 
@@ -28,8 +29,9 @@ namespace VoxelGame.Client.Console;
 /// <param name="Output">The class used to receive output from the command.</param>
 /// <param name="Invoker">The invoker used to invoke this command.</param>
 /// <param name="Player">The player to execute the command for.</param>
+/// <param name="Engine">The graphics engine used by the session.</param>
 /// <param name="IsScript">Whether this command originates from a script.</param>
-public record Context(ConsoleOutput Output, CommandInvoker Invoker, Player Player, Boolean IsScript = false)
+public record Context(ConsoleOutput Output, CommandInvoker Invoker, Player Player, Engine Engine, Boolean IsScript = false)
 {
     /// <summary>
     ///     Get this context as a script context.

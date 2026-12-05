@@ -54,7 +54,7 @@ public sealed class SessionScene : Scene, IInputControl
         InGameUserInterface ui = CreateUI(client, uiResources);
         session = CreateSession(new Camera(client.Space.Camera), world, ui, engine);
 
-        SessionConsole console = session.AddComponent<SessionConsole, CommandInvoker>(commands);
+        SessionConsole console = session.AddComponent<SessionConsole, (CommandInvoker, Engine)>((commands, engine));
 
         world.State.Activating += (_, _) =>
         {
@@ -139,6 +139,7 @@ public sealed class SessionScene : Scene, IInputControl
             Client.Keybinds,
             Client.Keybinds.LookBind);
 
+        world.AddComponent<TimeBasedLighting, Engine>(engine);
         world.AddComponent<LocalPlayerHook, Player>(player);
 
         return new Session(world, player);
