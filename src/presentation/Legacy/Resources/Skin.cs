@@ -27,6 +27,8 @@ namespace VoxelGame.Presentation.Legacy.Resources;
 /// </summary>
 public sealed class Skin(RID identifier, SkinBase skin) : IResource
 {
+    private static readonly ResourceType type = new(ResourceType.Category.Object, "gui_skin");
+
     /// <summary>
     ///     The wrapped skin.
     /// </summary>
@@ -36,7 +38,7 @@ public sealed class Skin(RID identifier, SkinBase skin) : IResource
     public RID Identifier { get; } = identifier;
 
     /// <inheritdoc />
-    public ResourceType Type => ResourceTypes.Skin;
+    public ResourceType Type => type;
 
     #region DISPOSABLE
 

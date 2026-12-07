@@ -98,11 +98,6 @@ public static class ResourceTypes
     public static ResourceType Theme { get; } = new(ResourceType.Category.Object, "gui_theme");
 
     /// <summary>
-    ///     The GUI skin resource type.
-    /// </summary>
-    public static ResourceType Skin { get; } = new(ResourceType.Category.Object, "gui_skin"); // todo: remove
-
-    /// <summary>
     ///     The world decoration resource type.
     /// </summary>
     public static ResourceType WorldDecoration { get; } = new(ResourceType.Category.Object, "worldgen_decoration");
