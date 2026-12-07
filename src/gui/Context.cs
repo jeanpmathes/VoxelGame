@@ -41,6 +41,8 @@ public class Context
     private readonly Dictionary<Type, Style>? styles;
     private readonly Dictionary<Type, IContentTemplate>? contentTemplates;
 
+    private Dictionary<Type, Object>? stylingCache;
+
     /// <summary>
     ///     Creates an inheriting context with the given parent.
     ///     When creating a context for a control, using this is not necessary as the control will automatically parent its
@@ -67,11 +69,14 @@ public class Context
     {
         this.canvas = canvas;
 
-        styles = new Dictionary<Type, Style>();
-
-        foreach (Style style in theme.Styles)
+        if (theme.Styles.Count > 0)
         {
-            styles[style.StyledType] = style;
+            styles = new Dictionary<Type, Style>();
+
+            foreach (Style style in theme.Styles)
+            {
+                styles[style.StyledType] = style;
+            }
         }
 
         contentTemplates = new Dictionary<Type, IContentTemplate>();
@@ -130,11 +135,16 @@ public class Context
         if (styles == null)
             return parent?.GetStyling<T>() ?? [];
 
-        // todo: caching of lists
+        stylingCache ??= new Dictionary<Type, Object>();
+
+        if (stylingCache.TryGetValue(typeof(T), out Object? cached))
+            return (IReadOnlyList<IStyle<T>>) cached;
 
         List<IStyle<T>> result = [];
         HashSet<Type> visited = [];
         CollectStylesForType(typeof(T), visited, result);
+
+        stylingCache[typeof(T)] = result;
 
         return result;
     }

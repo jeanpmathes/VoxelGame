@@ -177,6 +177,38 @@ public class ContextTests
     }
 
     [Fact]
+    public void Context_GetStyling_ShouldReturnSameListOnRepeatedCalls()
+    {
+        Context context = Context.Create(builder =>
+        {
+            builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 10f));
+        });
+
+        IReadOnlyList<IStyle<MockControl>> first = context.GetStyling<MockControl>();
+        IReadOnlyList<IStyle<MockControl>> second = context.GetStyling<MockControl>();
+
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public void Context_GetStyling_ShouldUseParentStylingIfLocalContextHasNoStyles()
+    {
+        Context parentContext = Context.Create(builder =>
+        {
+            builder.AddStyle<Control>("", s => s.Set(static c => c.MinimumWidth, value: 10f));
+        });
+
+        Context childContext = Context.Create(builder =>
+        {
+            builder.AddContentTemplate<String>("", _ => new MockControl());
+        });
+
+        Context context = new(childContext, parentContext);
+
+        Assert.Same(parentContext.GetStyling<MockControl>(), context.GetStyling<MockControl>());
+    }
+
+    [Fact]
     public void Context_GetContentTemplate_ShouldReturnTemplateOfContext()
     {
         ContentTemplate<String>? template = null;
