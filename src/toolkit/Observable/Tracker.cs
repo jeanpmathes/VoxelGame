@@ -30,30 +30,33 @@ namespace VoxelGame.Toolkit.Observable;
 ///     expression are the <see cref="PropertyID">observable properties</see> that it reads during evaluation.
 ///     <see cref="IObservable">Observable objects</see> must report every read of an observable property with
 ///     <see cref="Track" />.
+///
 ///     To record dependencies, open a scope with <see cref="Begin" />, evaluate the expression, and read
 ///     <see cref="Scope.Dependencies" /> before disposing the scope. When scopes are nested, only the innermost scope
-///     records reads. For code that runs during an evaluation without contributing to its value, such as raising an
-///     event, use <see cref="Untracked()" /> to suppress tracking.
-///     Evaluating an observable expression must not modify observable objects, because changing a dependency during
-///     evaluation can trigger unbounded re-evaluation.
+///     records reads. For code that runs during an evaluation without contributing to its value, such as formatting a
+///     value, use <see cref="Untracked()" /> to suppress tracking.
+///
+///     A tracking scope is an evaluation. During an evaluation, code must not modify observable objects, even inside a
+///     non-tracking scope, because changing a dependency during evaluation can trigger unbounded re-evaluation.
 /// </summary>
 public static class Tracker
 {
     [ThreadStatic] private static ThreadState? threadState;
 
     /// <summary>
-    ///     Gets whether the current thread is inside a tracking scope.
+    ///     Gets whether the current thread is inside an evaluation, including inside a non-tracking scope nested within a
+    ///     tracking scope.
     /// </summary>
-    public static Boolean IsTracking => threadState?.Reads != null;
+    public static Boolean IsEvaluating => threadState?.Evaluations > 0;
 
     /// <summary>
-    ///     Throws if the current thread is inside a tracking scope. Observable objects call this before changing a value,
-    ///     because evaluating an expression must not modify the objects it reads.
+    ///     Throws if the current thread is inside an evaluation. Observable objects must call this before changing a
+    ///     value, because an evaluation must not modify observable objects.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Thrown if the current thread is inside a tracking scope.</exception>
-    public static void ThrowIfTracking()
+    /// <exception cref="InvalidOperationException">Thrown if the current thread is inside an evaluation.</exception>
+    public static void ThrowIfEvaluating()
     {
-        if (IsTracking)
+        if (IsEvaluating)
             throw Exceptions.InvalidOperation("Observable objects must not be changed while an observable expression is evaluated.");
     }
 
@@ -88,7 +91,8 @@ public static class Tracker
     }
 
     /// <summary>
-    ///     Begins a non-tracking scope in which reads are not recorded by any scope.
+    ///     Begins a non-tracking scope in which reads are not recorded by enclosing scopes. While an evaluation is active,
+    ///     the evaluation continues inside this scope, so observable objects still must not be modified.
     /// </summary>
     /// <returns>The scope, which must be disposed on the same thread, in reverse order of creation.</returns>
     public static Scope Untracked()
@@ -97,10 +101,10 @@ public static class Tracker
     }
 
     /// <summary>
-    ///     Evaluates a function without recording its reads.
+    ///     Runs a function in a non-tracking scope without recording its reads in enclosing scopes.
     /// </summary>
     /// <param name="state">The state passed to the function.</param>
-    /// <param name="function">The function to evaluate.</param>
+    /// <param name="function">The function to run.</param>
     /// <typeparam name="TState">The type of the state.</typeparam>
     /// <typeparam name="TResult">The type of the result.</typeparam>
     /// <returns>The result of the function.</returns>
@@ -128,7 +132,7 @@ public static class Tracker
 
         Debug.Assert(current.Depth == depth, "Tracking scopes must be disposed in reverse order of creation.");
 
-        current.Exit(outerReads);
+        current.Exit(reads, outerReads);
         reads?.Dispose();
     }
 
@@ -145,16 +149,27 @@ public static class Tracker
         /// </summary>
         public PooledList<Dependency>? Reads { get; private set; }
 
+        /// <summary>
+        ///     The number of tracking scopes that are currently open.
+        /// </summary>
+        public Int32 Evaluations { get; private set; }
+
         public void Enter(PooledList<Dependency>? reads)
         {
             Depth += 1;
             Reads = reads;
+
+            if (reads != null)
+                Evaluations += 1;
         }
 
-        public void Exit(PooledList<Dependency>? outerReads)
+        public void Exit(PooledList<Dependency>? reads, PooledList<Dependency>? outerReads)
         {
             Depth -= 1;
             Reads = outerReads;
+
+            if (reads != null)
+                Evaluations -= 1;
         }
     }
 
@@ -169,7 +184,7 @@ public static class Tracker
         private readonly Int32 depth;
 
         /// <summary>
-        ///     Creates a tracking scope.
+        ///     Creates a scope.
         /// </summary>
         internal Scope(PooledList<Dependency>? reads, PooledList<Dependency>? outerReads, Int32 depth)
         {

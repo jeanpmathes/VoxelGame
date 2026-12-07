@@ -217,7 +217,7 @@ public sealed class ObservableGenerator : IIncrementalGenerator
 
                              {{indent}}    {{property.SetAccessibility}}{{setKeyword}}
                              {{indent}}    {
-                             {{indent}}        {{ObservableNamespace}}.Tracker.ThrowIfTracking();
+                             {{indent}}        {{ObservableNamespace}}.Tracker.ThrowIfEvaluating();
 
                              {{indent}}        if (global::System.Collections.Generic.EqualityComparer<{{property.Type}}>.Default.Equals(field, value))
                              {{indent}}            return;

@@ -133,7 +133,7 @@ public static class Defaults
         /// <summary>
         ///     The default inner padding of a button.
         /// </summary>
-        public static readonly Thickness Padding = new(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f);
+        public static readonly Thickness InnerPadding = new(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f);
 
         /// <summary>
         ///     The default border width of a button.

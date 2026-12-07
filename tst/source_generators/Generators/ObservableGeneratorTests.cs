@@ -95,8 +95,8 @@ public class ObservableGeneratorTests
                                                /// <summary>Tracks a property read.</summary>
                                                public static void Track(IObservable source, PropertyID property) {}
 
-                                               /// <summary>Throws if tracking.</summary>
-                                               public static void ThrowIfTracking() {}
+                                               /// <summary>Throws if evaluating.</summary>
+                                               public static void ThrowIfEvaluating() {}
                                            }
                                        }
 
@@ -160,7 +160,7 @@ public class ObservableGeneratorTests
 
                                         set
                                         {
-                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                             if (global::System.Collections.Generic.EqualityComparer<global::System.Int32>.Default.Equals(field, value))
                                                 return;
@@ -262,7 +262,7 @@ public class ObservableGeneratorTests
 
                                         private set
                                         {
-                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                             if (global::System.Collections.Generic.EqualityComparer<global::System.String?>.Default.Equals(field, value))
                                                 return;
@@ -335,7 +335,7 @@ public class ObservableGeneratorTests
 
                                                set
                                                {
-                                                   global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                                   global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                                    if (global::System.Collections.Generic.EqualityComparer<global::System.Int32>.Default.Equals(field, value))
                                                        return;
@@ -468,7 +468,7 @@ public class ObservableGeneratorTests
 
                                         set
                                         {
-                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                             if (global::System.Collections.Generic.EqualityComparer<global::System.Int32>.Default.Equals(field, value))
                                                 return;
@@ -496,7 +496,7 @@ public class ObservableGeneratorTests
 
                                         init
                                         {
-                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                             if (global::System.Collections.Generic.EqualityComparer<global::System.Int32>.Default.Equals(field, value))
                                                 return;
@@ -612,7 +612,7 @@ public class ObservableGeneratorTests
 
                                         set
                                         {
-                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                             if (global::System.Collections.Generic.EqualityComparer<global::System.Int32>.Default.Equals(field, value))
                                                 return;
@@ -706,7 +706,7 @@ public class ObservableGeneratorTests
 
                                             set
                                             {
-                                                global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                                global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                                 if (global::System.Collections.Generic.EqualityComparer<T?>.Default.Equals(field, value))
                                                     return;
@@ -795,7 +795,7 @@ public class ObservableGeneratorTests
 
                                         set
                                         {
-                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfTracking();
+                                            global::VoxelGame.Toolkit.Observable.Tracker.ThrowIfEvaluating();
 
                                             if (global::System.Collections.Generic.EqualityComparer<global::System.Int32>.Default.Equals(field, value))
                                                 return;

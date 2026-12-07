@@ -83,7 +83,8 @@ public abstract partial class Control : PropertyHost, IControl
     /// </summary>
     protected static readonly Property<Brush, Control> ForegroundProperty = Property.Declare<Brush, Control>(
         nameof(Foreground),
-        static self => self.Parent?.Foreground.Value ?? Defaults.ForegroundBrush);
+        static self => self.Parent?.Foreground.Value ?? Defaults.ForegroundBrush,
+        alwaysCache: true);
 
     /// <summary>
     ///     The preferred background brush of the control.
@@ -181,7 +182,8 @@ public abstract partial class Control : PropertyHost, IControl
     protected static readonly Property<Visibility, Control> VisibilityProperty = Property.Declare<Visibility, Control>(
         nameof(Visibility),
         static self => self.Parent?.Visibility.Value ?? GUI.Visibility.Visible,
-        static (self, val) => Visibilities.Lower(val, self.Parent?.Visibility.Value ?? GUI.Visibility.Visible));
+        static (self, val) => Visibilities.Lower(val, self.Parent?.Visibility.Value ?? GUI.Visibility.Visible),
+        alwaysCache: true);
 
     /// <summary>
     ///     The enablement of this control, determining whether it can interact with user input.
@@ -194,7 +196,8 @@ public abstract partial class Control : PropertyHost, IControl
         static self => self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled,
         static (self, value) => Enablements.Lower(
             Enablements.Lower(value, self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled),
-            self.EnablementConstraint));
+            self.EnablementConstraint),
+        alwaysCache: true);
 
     #endregion PROPERTIES
 

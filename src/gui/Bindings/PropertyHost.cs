@@ -25,10 +25,9 @@ using VoxelGame.Toolkit.Observable;
 namespace VoxelGame.GUI.Bindings;
 
 /// <summary>
-///     Base class of the objects that host <see cref="Property" /> values, such as controls and visuals. A host stores
-///     nothing for a property until the property needs it. It allocates the <see cref="PropertyInstanceData" /> of a
-///     property only when a local value is set, the property has a change callback, or its value has
-///     <see cref="ObservedValue{T}">observed dependencies</see>.
+///     Base class of objects that host <see cref="Property" /> values, such as controls and visuals. A host allocates
+///     <see cref="PropertyInstanceData" /> for a property only when the property needs per-instance state, such as a
+///     local value, a change callback, a cached value, or <see cref="ObservedValue{T}">observed dependencies</see>.
 /// </summary>
 public abstract class PropertyHost : IObservable
 {
@@ -89,7 +88,7 @@ public abstract class PropertyHost : IObservable
     /// <typeparam name="T">The type of the property value.</typeparam>
     public void SetLocal<T>(Property<T> property, PropertyValue<T> value)
     {
-        Evaluation.ThrowIfRecording();
+        Evaluation.ThrowIfEvaluating();
 
         if (value.IsBoundToHost)
             value = new PropertyValue<T>(value.Value);
@@ -141,7 +140,7 @@ public abstract class PropertyHost : IObservable
     /// <exception cref="InvalidOperationException">Thrown if called while an observable expression is evaluated.</exception>
     protected internal void NotifyProperty(PropertyID propertyID)
     {
-        Evaluation.ThrowIfRecording();
+        Evaluation.ThrowIfEvaluating();
 
         using ObservableTransaction.Scope transaction = ObservableTransaction.Begin();
 

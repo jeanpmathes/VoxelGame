@@ -30,9 +30,53 @@ public class TrackerTests
     private readonly MockObservable source = new();
 
     [Fact]
-    public void Tracker_IsTracking_ShouldBeFalseOutsideOfScope()
+    public void Tracker_IsEvaluating_ShouldBeFalseOutsideOfScope()
     {
-        Assert.False(Tracker.IsTracking);
+        Assert.False(Tracker.IsEvaluating);
+    }
+
+    [Fact]
+    public void Tracker_IsEvaluating_ShouldStayTrueAfterNestedEvaluationEnds()
+    {
+        using Tracker.Scope outer = Tracker.Begin();
+
+        using (Tracker.Begin()) {}
+
+        Assert.True(Tracker.IsEvaluating);
+    }
+
+    [Fact]
+    public void Tracker_IsEvaluating_ShouldBeFalseAfterEvaluationEnds()
+    {
+        using (Tracker.Begin()) {}
+
+        Assert.False(Tracker.IsEvaluating);
+    }
+
+    [Fact]
+    public void Tracker_IsEvaluating_ShouldBeFalseInUntrackedScopeOutsideOfEvaluation()
+    {
+        using Tracker.Scope untracked = Tracker.Untracked();
+
+        Assert.False(Tracker.IsEvaluating);
+    }
+
+    [Fact]
+    public void Tracker_IsEvaluating_ShouldBeTrueInUntrackedScopeDuringEvaluation()
+    {
+        using Tracker.Scope evaluation = Tracker.Begin();
+        using Tracker.Scope untracked = Tracker.Untracked();
+
+        Assert.True(Tracker.IsEvaluating);
+    }
+
+    [Fact]
+    public void Tracker_ThrowIfEvaluating_ShouldThrowInUntrackedScopeDuringEvaluation()
+    {
+        using Tracker.Scope evaluation = Tracker.Begin();
+        using Tracker.Scope untracked = Tracker.Untracked();
+
+        Assert.Throws<InvalidOperationException>(Tracker.ThrowIfEvaluating);
     }
 
     [Fact]
@@ -106,13 +150,14 @@ public class TrackerTests
 
         using (Tracker.Untracked())
         {
-            Assert.False(Tracker.IsTracking);
-
             _ = source.First;
         }
 
-        Assert.True(Tracker.IsTracking);
         Assert.Equal(expected: 0, scope.Dependencies.Length);
+
+        _ = source.Second;
+
+        Assert.Equal([DependencyOf(() => source.Second)], scope.Dependencies.ToArray());
     }
 
     [Fact]
@@ -154,7 +199,7 @@ public class TrackerTests
     }
 
     [Fact]
-    public void Tracker_ShouldPreventChangeOfPropertyWithoutObserversWhileTracking()
+    public void Tracker_ShouldPreventChangeOfPropertyWithoutObserversWhileEvaluating()
     {
         source.First = 1;
 
@@ -165,7 +210,7 @@ public class TrackerTests
     }
 
     [Fact]
-    public void Tracker_ShouldPreventSettingPropertyToSameValueWhileTracking()
+    public void Tracker_ShouldPreventSettingPropertyToSameValueWhileEvaluating()
     {
         source.First = 1;
 

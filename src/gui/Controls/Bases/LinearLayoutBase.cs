@@ -32,6 +32,8 @@ public abstract partial class LinearLayoutBase<TControl> : LayoutBase<TControl> 
 {
     #region PROPERTIES
 
+    // todo: consider a spacing property
+
     /// <summary>
     ///     The orientation of the layout, which determines whether the children are arranged horizontally or vertically.
     /// </summary>

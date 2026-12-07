@@ -56,8 +56,14 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
     /// </summary>
     protected static readonly Property<Int32, MockPropertyControl> InheritedProperty = Property.Declare<Int32, MockPropertyControl>(
         nameof(Inherited),
-        static self => self.Parent is MockPropertyControl parent ? parent.Inherited.Value : 1,
-        onChanged: static (self, oldValue, newValue) => self.InheritedChanges.Add((oldValue, newValue)));
+        static self =>
+        {
+            self.InheritedEvaluations++;
+
+            return self.Parent is MockPropertyControl parent ? parent.Inherited.Value : 1;
+        },
+        onChanged: static (self, oldValue, newValue) => self.InheritedChanges.Add((oldValue, newValue)),
+        alwaysCache: true);
 
     /// <summary>
     ///     A property clamped to at most the value of the parent.
@@ -66,7 +72,8 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
         nameof(Bounded),
         defaultValue: 10,
         static (self, value) => self.Parent is MockPropertyControl parent ? Math.Min(value, parent.Bounded.Value) : value,
-        static (self, oldValue, newValue) => self.BoundedChanges.Add((oldValue, newValue)));
+        static (self, oldValue, newValue) => self.BoundedChanges.Add((oldValue, newValue)),
+        alwaysCache: false);
 
     /// <summary>
     ///     A property whose default and coercion both read the value of the parent, like the visibility of a control.
@@ -80,26 +87,15 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
 
             return self.Parent is MockPropertyControl parent ? parent.ParentReadTwice.Value : 10;
         },
-        static (self, value) => self.Parent is MockPropertyControl parent ? Math.Min(value, parent.ParentReadTwice.Value) : value);
+        static (self, value) => self.Parent is MockPropertyControl parent ? Math.Min(value, parent.ParentReadTwice.Value) : value,
+        alwaysCache: false);
 
     /// <summary>
-    ///     A property whose default reads the <see cref="ParentReadTwiceProperty" /> of the parent, then sets it on
-    ///     <see cref="RewriteTarget" /> in an untracked scope to one less, and reads it again.
+    ///     A property whose default is the value of the parent, declared without saying whether it is inherited.
     /// </summary>
-    protected static readonly Property<Int32, MockPropertyControl> ReadAfterRewriteProperty = Property.Declare<Int32, MockPropertyControl>(
-        nameof(ReadAfterRewrite),
-        static self =>
-        {
-            if (self.Parent is not MockPropertyControl parent || self.RewriteTarget is not {} target)
-                return -1;
-
-            Int32 before = parent.ParentReadTwice.Value;
-
-            using (Tracker.Untracked())
-                target.ParentReadTwice = before - 1;
-
-            return parent.ParentReadTwice.Value;
-        });
+    protected static readonly Property<Int32, MockPropertyControl> UnmarkedInheritedProperty = Property.Declare<Int32, MockPropertyControl>(
+        nameof(UnmarkedInherited),
+        static self => self.Parent is MockPropertyControl parent ? parent.UnmarkedInherited.Value : 1);
 
     /// <summary>
     ///     A property whose default depends on other properties of the same control.
@@ -184,11 +180,6 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
     public MockPropertyControl? Link { get; init; }
 
     /// <summary>
-    ///     The control whose <see cref="ParentReadTwice" /> the default of <see cref="ReadAfterRewriteProperty" /> sets.
-    /// </summary>
-    public MockPropertyControl? RewriteTarget { get; init; }
-
-    /// <summary>
     ///     An object that only style conditions read.
     /// </summary>
     public MockSource? Condition { get; init; }
@@ -197,6 +188,11 @@ public partial class MockPropertyControl : Control<MockPropertyControl>
     ///     How often the default of <see cref="ParentReadTwiceProperty" /> was evaluated for this control.
     /// </summary>
     public Int32 ParentReadTwiceEvaluations { get; set; }
+
+    /// <summary>
+    ///     How often the default of <see cref="InheritedProperty" /> was evaluated for this control.
+    /// </summary>
+    public Int32 InheritedEvaluations { get; set; }
 
     /// <summary>
     ///     The changes of <see cref="Number" />, as old and new value.
@@ -304,6 +300,8 @@ public sealed class MockSource(Int32 initialValue) : IObservable
 
         set
         {
+            Tracker.ThrowIfEvaluating();
+
             if (field == value)
                 return;
 

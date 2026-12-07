@@ -28,6 +28,7 @@ using VoxelGame.GUI.Tests.Controls;
 using VoxelGame.GUI.Tests.Rendering;
 using VoxelGame.GUI.Themes;
 using VoxelGame.Toolkit.Observable;
+using VoxelGame.Toolkit.Utilities;
 using Xunit;
 
 namespace VoxelGame.GUI.Tests.Bindings;
@@ -270,14 +271,113 @@ public sealed partial class PropertyTests : IDisposable
     }
 
     [Fact]
-    public void Property_ShouldNotReuseValuesWhenPropertyChangesDuringEvaluation()
+    public void Property_ShouldThrowWhenSetInUntrackedScopeDuringEvaluation()
+    {
+        MockPropertyControl control = Attach(new MockPropertyControl());
+
+        using Tracker.Scope evaluation = Tracker.Begin();
+        using Tracker.Scope untracked = Tracker.Untracked();
+
+        Assert.Throws<InvalidOperationException>(() => control.Number = 1);
+    }
+
+    [Fact]
+    public void Property_ShouldNotEvaluateInheritedValueAgainWhenReadTwice()
+    {
+        List<MockPropertyControl> chain = CreateChain(length: 16);
+
+        Assert.Equal(expected: 1, chain[^1].Inherited.Value);
+
+        foreach (MockPropertyControl control in chain)
+            control.InheritedEvaluations = 0;
+
+        Assert.Equal(expected: 1, chain[^1].Inherited.Value);
+
+        foreach (MockPropertyControl control in chain)
+            Assert.Equal(expected: 0, control.InheritedEvaluations);
+    }
+
+    [Fact]
+    public void Property_ShouldEvaluateInheritedValueAgainWhenAncestorChanged()
+    {
+        List<MockPropertyControl> chain = CreateChain(length: 8);
+
+        Assert.Equal(expected: 1, chain[^1].Inherited.Value);
+
+        foreach (MockPropertyControl control in chain)
+            control.InheritedEvaluations = 0;
+
+        chain[2].Inherited = 3;
+
+        Assert.Equal(expected: 3, chain[^1].Inherited.Value);
+        Assert.Equal(expected: 1, chain[1].Inherited.Value);
+
+        for (Int32 index = 0; index < chain.Count; index++)
+            Assert.Equal(index > 2 ? 1 : 0, chain[index].InheritedEvaluations);
+    }
+
+    [Fact]
+    public void Property_ShouldTakeInheritedValueOfNewParentAfterMove()
+    {
+        MockPropertyControl root = Attach(new MockPropertyControl());
+        MockPropertyControl first = new() {Inherited = 3};
+        MockPropertyControl second = new() {Inherited = 7};
+        MockPropertyControl child = new();
+
+        root.AddChildControl(first);
+        root.AddChildControl(second);
+
+        first.AddChildControl(child);
+
+        Assert.Equal(expected: 3, child.Inherited.Value);
+
+        first.RemoveChildControl(child);
+        second.AddChildControl(child);
+
+        Assert.Equal(expected: 7, child.Inherited.Value);
+    }
+
+    [Fact]
+    public void Property_ShouldThrowInDebugWhenPropertyReadingParentDoesNotSayWhetherItIsAlwaysCached()
     {
         List<MockPropertyControl> chain = CreateChain(length: 2);
-        MockPropertyControl reader = new() {RewriteTarget = chain[0]};
 
-        chain[^1].AddChildControl(reader);
+#if DEBUG
+        Assert.Throws<MissedOptimizationException>(() => chain[^1].UnmarkedInherited.Value);
+#else
+        Assert.Equal(expected: 1, chain[^1].UnmarkedInherited.Value);
+#endif
+    }
 
-        Assert.Equal(expected: 9, reader.ReadAfterRewrite.Value);
+    [Fact]
+    public void Property_ShouldTakeInheritedValueThatChangedWhileDetachedAfterAttachingAgain()
+    {
+        MockPropertyControl parent = Attach(new MockPropertyControl {Inherited = 3});
+        MockPropertyControl child = new();
+
+        parent.AddChildControl(child);
+
+        Assert.Equal(expected: 3, child.Inherited.Value);
+
+        parent.RemoveChildControl(child);
+        parent.Inherited = 5;
+        parent.AddChildControl(child);
+
+        Assert.Equal(expected: 5, child.Inherited.Value);
+    }
+
+    [Fact]
+    public void Property_ShouldNotKeepInheritedValueOfDetachedControl()
+    {
+        MockPropertyControl parent = new();
+        MockPropertyControl child = new();
+
+        parent.AddChildControl(child);
+
+        Assert.Equal(expected: 1, child.Inherited.Value);
+        Assert.Equal(expected: 1, child.Inherited.Value);
+
+        Assert.Equal(expected: 2, child.InheritedEvaluations);
     }
 
     private List<MockPropertyControl> CreateChain(Int32 length)
@@ -482,7 +582,7 @@ public sealed partial class PropertyTests : IDisposable
     }
 
     [Fact]
-    public void Property_ShouldThrowWithoutChangingValueWhenSetWhileTracking()
+    public void Property_ShouldThrowWithoutChangingValueWhenSetWhileEvaluating()
     {
         MockPropertyControl control = new();
 

@@ -99,7 +99,7 @@ public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TCont
     static Button()
     {
         IsNavigableProperty.Override<Button<TContent>>(value: true);
-        PaddingProperty.Override<Button<TContent>>(Defaults.Button.Padding);
+        PaddingProperty.Override<Button<TContent>>(Defaults.Button.InnerPadding);
 
         ForegroundProperty.Override<Button<TContent>>(static self =>
             self.Enablement.Value.IsDisabled

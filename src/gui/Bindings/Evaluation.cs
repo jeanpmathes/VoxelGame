@@ -30,14 +30,15 @@ namespace VoxelGame.GUI.Bindings;
 ///     An evaluation records what an expression reads as <see cref="Dependency">dependencies</see>, so the result can
 ///     be updated when a dependency changes. An evaluation also remembers the values of properties evaluated during that
 ///     evaluation.
+///
 ///     During an outermost evaluation, each property of a <see cref="PropertyHost">host</see> is evaluated at most
 ///     once, and later reads of that property reuse the remembered value. Without remembered values, a value reached
 ///     along several paths would be evaluated once per path, and the number of paths can grow exponentially with tree
-///     depth. Ending the outermost evaluation or changing a property discards all remembered values.
-///     During an evaluation, code must not change <see cref="IObservable">observable objects</see>, so remembered
-///     values stay valid. Inside an <see cref="Untracked()">untracked scope</see>, code can change observable objects
-///     even while an outer evaluation runs. A property change inside an untracked scope discards all remembered values,
-///     but a change of another observable object does not.
+///     depth. Ending the outermost evaluation discards all remembered values.
+///
+///     During an evaluation, code must not change <see cref="IObservable">observable objects</see>, even inside an
+///     <see cref="Untracked()">untracked scope</see>, so remembered values stay valid.
+///
 ///     This class builds on <see cref="Tracker" />. GUI code should use this class instead of <see cref="Tracker" />.
 /// </summary>
 internal static class Evaluation
@@ -64,9 +65,9 @@ internal static class Evaluation
     }
 
     /// <summary>
-    ///     Begins an untracked scope in which reads are not recorded. While an evaluation is active, property reads inside
-    ///     the untracked scope still reuse remembered values, and evaluated property values are still remembered for that
-    ///     evaluation.
+    ///     Begins an untracked scope in which reads are not recorded by enclosing scopes. While an evaluation is active,
+    ///     property reads inside the untracked scope still reuse remembered values, evaluated property values are still
+    ///     remembered for that evaluation, and observable objects still must not be modified.
     /// </summary>
     /// <returns>
     ///     The untracked scope. The caller must dispose the scope on the same thread in reverse order of creation.
@@ -77,10 +78,11 @@ internal static class Evaluation
     }
 
     /// <summary>
-    ///     Evaluates a function inside an <see cref="Untracked()">untracked scope</see> without recording reads.
+    ///     Runs a function inside an <see cref="Untracked()">untracked scope</see> without recording its reads in
+    ///     enclosing scopes.
     /// </summary>
     /// <param name="state">The state passed to the function.</param>
-    /// <param name="function">The function to evaluate.</param>
+    /// <param name="function">The function to run.</param>
     /// <typeparam name="TState">The type of the state.</typeparam>
     /// <typeparam name="TResult">The type of the result.</typeparam>
     /// <returns>The result of the function.</returns>
@@ -93,14 +95,14 @@ internal static class Evaluation
     }
 
     /// <summary>
-    ///     Throws if the current thread is recording reads. A <see cref="PropertyHost">host</see> must call this method
-    ///     before changing a <see cref="Property">property</see> value, because code running during an evaluation must not
-    ///     change <see cref="IObservable">observable objects</see>.
+    ///     Throws if the current thread is inside an evaluation. A <see cref="PropertyHost">host</see> must call this
+    ///     method before changing a <see cref="Property">property</see> value, because code running during an evaluation
+    ///     must not change <see cref="IObservable">observable objects</see>.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Thrown if the current thread is recording reads.</exception>
-    public static void ThrowIfRecording()
+    /// <exception cref="InvalidOperationException">Thrown if the current thread is inside an evaluation.</exception>
+    public static void ThrowIfEvaluating()
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
     }
 
     /// <summary>
@@ -147,17 +149,6 @@ internal static class Evaluation
             return;
 
         RememberedValues<T>.Add(current, host, property, value);
-    }
-
-    /// <summary>
-    ///     Discards all remembered values of the current outermost evaluation. Code that notifies a
-    ///     <see cref="Property">property</see> change must call this method so an active evaluation does not reuse
-    ///     outdated remembered values. When no evaluation is active, this method does nothing.
-    /// </summary>
-    public static void Discard()
-    {
-        if (threadState is {Depth: > 0} current)
-            current.DiscardValues();
     }
 
     private static void End(Int32 depth)

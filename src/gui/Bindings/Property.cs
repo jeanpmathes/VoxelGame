@@ -19,10 +19,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Visuals;
 using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Observable;
+using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.GUI.Bindings;
 
@@ -41,8 +43,8 @@ public delegate T Coerce<in THost, T>(THost host, T baseValue);
 ///     not stored in a field. The value comes from the local value or binding, else from a style, else from the default
 ///     value, and is then coerced. Hosted properties can be observed and bound, and their values update when the
 ///     objects they read change. Declare a property in a static field of its host type, with
-///     <see cref="Declare{TValue, THost}(string, TValue, Coerce{THost, TValue}?, Action{THost,TValue,TValue}?)" /> or
-///     <see cref="VisualProperty.Declare{TValue, TVisual}(String, Func{TVisual, TValue}, Invalidation, Action{TVisual, TValue, TValue}?)" />.
+///     <see cref="Declare{TValue, THost}(string, TValue, Coerce{THost, TValue}?, Action{THost,TValue,TValue}?, Boolean?)" /> or
+///     <see cref="VisualProperty.Declare{TValue, TVisual}(String, Func{TVisual, TValue}, Invalidation, Action{TVisual, TValue, TValue}?, Boolean?)" />.
 ///     All declarations, overrides and host callbacks of a type must be registered before a host of the type or a
 ///     subtype first reads a property, so register them in static field initializers or a static constructor.
 /// </summary>
@@ -87,16 +89,18 @@ public abstract class Property
     /// <param name="defaultValue">The constant default value.</param>
     /// <param name="coerce">Optional coercion logic applied to values.</param>
     /// <param name="onChanged">Optional callback invoked with the old and new value when the property changes.</param>
+    /// <param name="alwaysCache">Whether the property is always cached. See <see cref="Property{T}.IsAlwaysCached" />.</param>
     /// <returns>The declared property definition.</returns>
     [StaticInitializationOnly]
     public static Property<TValue, THost> Declare<TValue, THost>(
         String name,
         TValue defaultValue,
         [StaticDelegateOnly] Coerce<THost, TValue>? coerce = null,
-        [StaticDelegateOnly] Action<THost, TValue, TValue>? onChanged = null)
+        [StaticDelegateOnly] Action<THost, TValue, TValue>? onChanged = null,
+        Boolean? alwaysCache = null)
         where THost : PropertyHost
     {
-        return new Property<TValue, THost>(PropertyRegistry.Register<THost>(name), name, _ => defaultValue, coerce, onChanged);
+        return new Property<TValue, THost>(PropertyRegistry.Register<THost>(name), name, _ => defaultValue, coerce, onChanged, alwaysCache);
     }
 
     /// <summary>
@@ -108,16 +112,18 @@ public abstract class Property
     /// <param name="computeDefault">Function computing the default value from host state.</param>
     /// <param name="coerce">Optional coercion logic applied to values.</param>
     /// <param name="onChanged">Optional callback invoked with the old and new value when the property changes.</param>
+    /// <param name="alwaysCache">Whether the property is always cached. See <see cref="Property{T}.IsAlwaysCached" />.</param>
     /// <returns>The declared property definition.</returns>
     [StaticInitializationOnly]
     public static Property<TValue, THost> Declare<TValue, THost>(
         String name,
         [StaticDelegateOnly] Func<THost, TValue> computeDefault,
         [StaticDelegateOnly] Coerce<THost, TValue>? coerce = null,
-        [StaticDelegateOnly] Action<THost, TValue, TValue>? onChanged = null)
+        [StaticDelegateOnly] Action<THost, TValue, TValue>? onChanged = null,
+        Boolean? alwaysCache = null)
         where THost : PropertyHost
     {
-        return new Property<TValue, THost>(PropertyRegistry.Register<THost>(name), name, computeDefault, coerce, onChanged);
+        return new Property<TValue, THost>(PropertyRegistry.Register<THost>(name), name, computeDefault, coerce, onChanged, alwaysCache);
     }
 
     /// <inheritdoc />
@@ -145,10 +151,25 @@ public abstract class Property<T> : Property
     private readonly List<(Type Type, Func<Func<PropertyHost, T>, Func<PropertyHost, T>> Apply)> overrides = [];
     private readonly List<(Type Type, Action<PropertyHost, T, T> Callback)> changeCallbacks = [];
 
+    private readonly Boolean? alwaysCache;
+
     private Func<PropertyHost, T> defaultValue = null!;
 
-    private protected Property(PropertyID id, String name, Type ownerType)
-        : base(id, name, ownerType, typeof(T)) {}
+    private protected Property(PropertyID id, String name, Type ownerType, Boolean? alwaysCache)
+        : base(id, name, ownerType, typeof(T))
+    {
+        this.alwaysCache = alwaysCache;
+    }
+
+    /// <summary>
+    ///     Whether an attached <see cref="PropertyHost" /> caches the value between reads when all dependencies of the
+    ///     property are reads through a <see cref="Relation" />. A property with
+    ///     <see cref="ObservedValue{T}">observed dependencies</see> is cached anyway, so this has no effect on it. Caching
+    ///     makes reads faster for a property that is expensive to evaluate, such as one inherited from the parent along a
+    ///     long chain of hosts. Leaving the parameter <see langword="null" /> means <see langword="false" />, but debug
+    ///     builds require an explicit value for some properties.
+    /// </summary>
+    public Boolean IsAlwaysCached => alwaysCache == true;
 
     /// <summary>
     ///     Gets the current value of this property on the specified host.
@@ -181,13 +202,16 @@ public abstract class Property<T> : Property
 
         using (Evaluation.Scope evaluation = Evaluation.Begin())
         {
-            value = Compute(host, data);
-            observedDependencies = LearnDependencies(host, evaluation.Dependencies);
+            value = Compute(host, data, out Boolean isDefault);
+            observedDependencies = LearnDependencies(host, evaluation.Dependencies, isDefault);
         }
 
         if (observedDependencies == null)
         {
-            data?.StopObserving();
+            if (IsAlwaysCached && host.IsActive)
+                (data ?? host.GetOrCreateInstanceData(this)).Observe(value, ReadOnlySpan<Dependency>.Empty);
+            else
+                data?.StopObserving();
 
             return value;
         }
@@ -197,20 +221,26 @@ public abstract class Property<T> : Property
             host.TypeMetadata.AddPropertyWithObservedDependencies(ID);
 
             if (host.IsActive)
-                host.GetOrCreateInstanceData(this).Observe(value, observedDependencies.AsSpan());
+                (data ?? host.GetOrCreateInstanceData(this)).Observe(value, observedDependencies.AsSpan());
         }
 
         return value;
     }
 
-    private T Compute(PropertyHost host, PropertyInstanceData<T>? data)
+    private T Compute(PropertyHost host, PropertyInstanceData<T>? data, out Boolean isDefault)
     {
         T value;
+        isDefault = false;
 
         if (data is {HasLocal: true})
+        {
             value = data.GetLocalValue();
+        }
         else if (!host.TryGetStyledValue(this, out value!))
+        {
             value = host.TypeMetadata.GetDefaultValue(this, host);
+            isDefault = true;
+        }
 
         return Coerce(host, value);
     }
@@ -219,8 +249,11 @@ public abstract class Property<T> : Property
     ///     Learns the dependencies of this property from one evaluation. The relation dependencies are added to the
     ///     <see cref="HostTypeMetadata" /> of the host type, so that a change of the read property notifies this one.
     /// </summary>
+    /// <param name="host">The host of the evaluated value.</param>
+    /// <param name="dependencies">The dependencies of the evaluation.</param>
+    /// <param name="isDefault">Whether the evaluated value is the default value, before coercion.</param>
     /// <returns>The observed dependencies, which the caller must dispose, or <see langword="null" /> if there are none.</returns>
-    private PooledList<Dependency>? LearnDependencies(PropertyHost host, ReadOnlySpan<Dependency> dependencies)
+    private PooledList<Dependency>? LearnDependencies(PropertyHost host, ReadOnlySpan<Dependency> dependencies, Boolean isDefault)
     {
         if (dependencies.IsEmpty)
             return null;
@@ -245,7 +278,25 @@ public abstract class Property<T> : Property
             }
         }
 
+        CheckIfPropertyReadsItselfFromParentAndSuggestCaching(dependencies, targets, isDefault, observedDependencies);
+
         return observedDependencies;
+    }
+
+    [Conditional("DEBUG")]
+    private void CheckIfPropertyReadsItselfFromParentAndSuggestCaching(ReadOnlySpan<Dependency> dependencies, in RelationTargets targets, Boolean isDefault, PooledList<Dependency>? observedDependencies)
+    {
+        if (alwaysCache != null || !isDefault || observedDependencies != null)
+            return;
+
+        foreach (Dependency dependency in dependencies)
+        {
+            if (dependency.Property != ID || !targets.TryGetRelationOf(dependency.Source, out Relation relation) || relation != Relation.Parent)
+                continue;
+
+            throw Exceptions.MissedOptimization(
+                $"The default value of the property {Name} of {OwnerType.Name} reads the same property of the parent. Such values are usually expensive to evaluate. Declaring the property with alwaysCache: true is recommended, as it caches the value and makes reads faster. Declaring it with alwaysCache: false keeps the current behavior and suppresses this exception.");
+        }
     }
 
     private static RelationTargets GetRelationTargets(PropertyHost host, ReadOnlySpan<Dependency> dependencies)
@@ -303,8 +354,7 @@ public abstract class Property<T> : Property
 
 /// <summary>
 ///     A property declared on the host type <typeparamref name="THost" /> with
-///     <see cref="Property.Declare{TValue, THost}(String, TValue, Coerce{THost, TValue}?, Action{THost, TValue, TValue}?)" />
-///     .
+///     <see cref="Property.Declare{TValue, THost}(String, TValue, Coerce{THost, TValue}?, Action{THost, TValue, TValue}?, Boolean?)" />.
 /// </summary>
 /// <typeparam name="TValue">The type of the property value.</typeparam>
 /// <typeparam name="THost">The host type declaring the property.</typeparam>
@@ -318,8 +368,9 @@ public class Property<TValue, THost> : Property<TValue>
         String name,
         Func<THost, TValue> computeDefault,
         Coerce<THost, TValue>? coerce,
-        Action<THost, TValue, TValue>? onChanged)
-        : base(id, name, typeof(THost))
+        Action<THost, TValue, TValue>? onChanged,
+        Boolean? alwaysCache)
+        : base(id, name, typeof(THost), alwaysCache)
     {
         this.coerce = coerce;
 

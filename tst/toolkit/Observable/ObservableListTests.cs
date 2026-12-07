@@ -41,7 +41,7 @@ public class ObservableListTests
     }
 
     [Fact]
-    public void ObservableList_Add_ShouldThrowWithoutChangingListWhileTracking()
+    public void ObservableList_Add_ShouldThrowWithoutChangingListWhileEvaluating()
     {
         using (Tracker.Begin())
             Assert.Throws<InvalidOperationException>(() => list.Add("a"));
@@ -50,7 +50,7 @@ public class ObservableListTests
     }
 
     [Fact]
-    public void ObservableList_Remove_ShouldThrowWhileTrackingWhenItemIsNotInList()
+    public void ObservableList_Remove_ShouldThrowWhileEvaluatingWhenItemIsNotInList()
     {
         using (Tracker.Begin())
             Assert.Throws<InvalidOperationException>(() => list.Remove("a"));

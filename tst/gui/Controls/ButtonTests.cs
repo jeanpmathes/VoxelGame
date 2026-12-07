@@ -151,6 +151,16 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     }
 
     [Fact]
+    public void Button_ShouldBecomeDisabledWhenCommandCannotExecuteAfterEnablementWasRead()
+    {
+        Assert.Equal(Enablement.Enabled, button.Enablement.Value);
+
+        command.SetCanExecute(false);
+
+        Assert.Equal(Enablement.Disabled, button.Enablement.Value);
+    }
+
+    [Fact]
     public void Button_ShouldNotExecuteIfDisabled()
     {
         button.Enablement = Enablement.Disabled;

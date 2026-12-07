@@ -88,11 +88,11 @@ public sealed class ObservableState
     /// <param name="source">The observable object that owns the property.</param>
     /// <param name="property">The property whose value has changed.</param>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if called while <see cref="Tracker" /> is recording reads.
+    ///     Thrown if called during an evaluation in <see cref="Tracker" />.
     /// </exception>
     public void Notify(IObservable source, PropertyID property)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         PooledList<IObserver>? observers = subscriptions.CopyObservers(property);
 

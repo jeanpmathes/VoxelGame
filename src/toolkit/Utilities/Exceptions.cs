@@ -148,6 +148,18 @@ public static class Exceptions
     }
 
     /// <summary>
+    ///     Create an exception for code that does not use an available optimization.
+    /// </summary>
+    /// <param name="message">A message describing the missed optimization.</param>
+    /// <returns>The exception.</returns>
+    public static MissedOptimizationException MissedOptimization(String message)
+    {
+        Debug.Assert(IsMessageWellFormed(message));
+
+        return new MissedOptimizationException(message);
+    }
+
+    /// <summary>
     ///     Create an exception for an operation that is not supported.
     /// </summary>
     /// <returns>The created exception.</returns>

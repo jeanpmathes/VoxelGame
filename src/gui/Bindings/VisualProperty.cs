@@ -38,16 +38,18 @@ public static class VisualProperty
     /// <param name="defaultValue">The constant default value.</param>
     /// <param name="invalidation">The invalidation of the visual that a change of the property causes.</param>
     /// <param name="onChanged">Optional callback invoked with the old and new value when the property changes.</param>
+    /// <param name="alwaysCache">Whether the property is always cached. See <see cref="Property{T}.IsAlwaysCached" />.</param>
     /// <returns>The declared property definition.</returns>
     [StaticInitializationOnly]
     public static VisualProperty<TValue, TVisual> Declare<TValue, TVisual>(
         String name,
         TValue defaultValue,
         Invalidation invalidation = Invalidation.None,
-        [StaticDelegateOnly] Action<TVisual, TValue, TValue>? onChanged = null)
+        [StaticDelegateOnly] Action<TVisual, TValue, TValue>? onChanged = null,
+        Boolean? alwaysCache = null)
         where TVisual : Visual
     {
-        return new VisualProperty<TValue, TVisual>(PropertyRegistry.Register<TVisual>(name), name, _ => defaultValue, invalidation, onChanged);
+        return new VisualProperty<TValue, TVisual>(PropertyRegistry.Register<TVisual>(name), name, _ => defaultValue, invalidation, onChanged, alwaysCache);
     }
 
     /// <summary>
@@ -59,16 +61,18 @@ public static class VisualProperty
     /// <param name="computeDefault">Function computing the default value from the visual.</param>
     /// <param name="invalidation">The invalidation of the visual that a change of the property causes.</param>
     /// <param name="onChanged">Optional callback invoked with the old and new value when the property changes.</param>
+    /// <param name="alwaysCache">Whether the property is always cached. See <see cref="Property{T}.IsAlwaysCached" />.</param>
     /// <returns>The declared property definition.</returns>
     [StaticInitializationOnly]
     public static VisualProperty<TValue, TVisual> Declare<TValue, TVisual>(
         String name,
         [StaticDelegateOnly] Func<TVisual, TValue> computeDefault,
         Invalidation invalidation = Invalidation.None,
-        [StaticDelegateOnly] Action<TVisual, TValue, TValue>? onChanged = null)
+        [StaticDelegateOnly] Action<TVisual, TValue, TValue>? onChanged = null,
+        Boolean? alwaysCache = null)
         where TVisual : Visual
     {
-        return new VisualProperty<TValue, TVisual>(PropertyRegistry.Register<TVisual>(name), name, computeDefault, invalidation, onChanged);
+        return new VisualProperty<TValue, TVisual>(PropertyRegistry.Register<TVisual>(name), name, computeDefault, invalidation, onChanged, alwaysCache);
     }
 }
 
@@ -87,8 +91,9 @@ public sealed class VisualProperty<TValue, TVisual> : Property<TValue, TVisual>,
         String name,
         Func<TVisual, TValue> computeDefault,
         Invalidation invalidation,
-        Action<TVisual, TValue, TValue>? onChanged)
-        : base(id, name, computeDefault, coerce: null, onChanged)
+        Action<TVisual, TValue, TValue>? onChanged,
+        Boolean? alwaysCache)
+        : base(id, name, computeDefault, coerce: null, onChanged, alwaysCache)
     {
         Invalidation = invalidation;
     }

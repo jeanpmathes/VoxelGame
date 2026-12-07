@@ -57,9 +57,8 @@ internal abstract class PropertyInstanceData(PropertyID id) : ICachingObserver
 }
 
 /// <summary>
-///     The data that one <see cref="PropertyHost" /> keeps for one of its properties. It holds the local value or
-///     binding, the <see cref="ObservedValue{T}" /> of a property with observed dependencies, and what the change
-///     callback needs. A host creates it only for the properties that need it.
+///     The per-instance data of a <see cref="Property{T}" /> on a <see cref="PropertyHost" />. It holds the local
+///     value or binding, the <see cref="ObservedValue{T}" />, and the change callback state.
 /// </summary>
 /// <typeparam name="T">The type of the value.</typeparam>
 internal sealed class PropertyInstanceData<T>(PropertyHost host, Property<T> property) : PropertyInstanceData(property.ID)

@@ -77,7 +77,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
         }
         set
         {
-            Tracker.ThrowIfTracking();
+            Tracker.ThrowIfEvaluating();
 
             TItem oldItem = items[index];
 
@@ -93,7 +93,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <inheritdoc cref="ICollection{TItem}.Add" />
     public void Add(TItem item)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         items.Add(item);
         Int32 index = items.Count - 1;
@@ -104,7 +104,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <inheritdoc cref="ICollection{TItem}.Clear" />
     public void Clear()
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         if (items.Count == 0)
             return;
@@ -133,7 +133,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <inheritdoc cref="ICollection{TItem}.Remove" />
     public Boolean Remove(TItem item)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         Int32 index = items.IndexOf(item);
 
@@ -156,7 +156,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <inheritdoc cref="IList{TItem}.Insert" />
     public void Insert(Int32 index, TItem item)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         items.Insert(index, item);
 
@@ -166,7 +166,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <inheritdoc cref="IList{TItem}.RemoveAt" />
     public void RemoveAt(Int32 index)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         TItem item = items[index];
         items.RemoveAt(index);
@@ -208,7 +208,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <exception cref="ArgumentOutOfRangeException">Thrown if either index is out of range.</exception>
     public void Move(Int32 oldIndex, Int32 newIndex)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         if (oldIndex < 0 || oldIndex >= items.Count)
             throw Exceptions.ArgumentOutOfRange(nameof(oldIndex), oldIndex);
@@ -232,7 +232,7 @@ public sealed class ObservableList<TItem> : IList<TItem>, IReadOnlyList<TItem>, 
     /// <param name="comparison">The comparison function to sort with.</param>
     public void Sort(Comparison<TItem> comparison)
     {
-        Tracker.ThrowIfTracking();
+        Tracker.ThrowIfEvaluating();
 
         if (items.Count <= 1)
             return;

@@ -23,11 +23,9 @@ using VoxelGame.Toolkit.Observable;
 namespace VoxelGame.GUI.Bindings;
 
 /// <summary>
-///     The value of a property with observed dependencies, kept together with the subscriptions to these dependencies.
-///     An observed dependency is a <see cref="Dependency" /> on an <see cref="IObservable" /> object that has no
-///     <see cref="Relation" /> to the host. Each host subscribes to its observed dependencies while it is active.
-///     A change of a dependency marks the value as outdated. The value can only be kept while subscribed, because
-///     otherwise nothing would mark it as outdated, so stopping observation also discards the value.
+///     A cached <see cref="Property" /> value and the subscriptions to its observed dependencies. An observed
+///     dependency is a <see cref="Dependency" /> on an <see cref="IObservable" /> object that has no
+///     <see cref="Relation" /> to the <see cref="PropertyHost" />.
 /// </summary>
 /// <typeparam name="T">The type of the value.</typeparam>
 internal struct ObservedValue<T>
@@ -40,7 +38,7 @@ internal struct ObservedValue<T>
     private DependencySubscriptions subscriptions;
 
     /// <summary>
-    ///     Whether a value is kept and none of its observed dependencies changed since.
+    ///     Whether a value is cached and has not been marked outdated.
     /// </summary>
     public readonly Boolean IsCurrent => isObserving && !isOutdated;
 

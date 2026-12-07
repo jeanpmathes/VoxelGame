@@ -53,8 +53,6 @@ internal static class PropertyChangeNotifier
     /// <param name="property">The changed property.</param>
     public static void NotifyChanged(PropertyHost host, PropertyID property)
     {
-        Evaluation.Discard();
-
         State current = state ??= new State();
 
         current.Depth += 1;
