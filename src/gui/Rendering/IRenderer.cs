@@ -75,7 +75,7 @@ public interface IRenderer
     ///     Draws a filled rectangle.
     /// </summary>
     /// <param name="rectangle">The rectangle to draw.</param>
-    /// <param name="corners">The radius of the corners to draw.</param>
+    /// <param name="corners">The radius of the corners to draw. A radius that does not fit into the rectangle is shrunk with <see cref="Radius.FitInto" />.</param>
     /// <param name="brush">The brush to use.</param>
     public void DrawFilledRectangle(Rectangle rectangle, Radius corners, Brush brush);
 
@@ -94,7 +94,7 @@ public interface IRenderer
     /// </summary>
     /// <param name="rectangle">The rectangle to draw.</param>
     /// <param name="width">The width of the line.</param>
-    /// <param name="corners">The radius of the corners to draw.</param>
+    /// <param name="corners">The radius of the corners to draw. A radius that does not fit into the rectangle is shrunk with <see cref="Radius.FitInto" />.</param>
     /// <param name="stroke">The style of the line.</param>
     /// <param name="brush">The brush to use.</param>
     public void DrawLinedRectangle(Rectangle rectangle, Width width, Radius corners, StrokeStyle stroke, Brush brush);

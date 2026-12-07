@@ -69,14 +69,18 @@ public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TCont
     /// </summary>
     private static readonly Property<Brush, Button<TContent>> borderBrushProperty = Property.Declare<Brush, Button<TContent>>(
         nameof(BorderBrush),
-        static self => self.IsKeyboardFocused ? Defaults.Button.FocusedBorderBrush : self.Background.Value);
+        static self => self.Enablement.Value.IsDisabled
+            ? Defaults.Button.Colors.DisabledBorder
+            : self.IsKeyboardFocused
+                ? Defaults.Button.Colors.FocusedBorder
+                : Brush.Transparent);
 
     /// <summary>
     ///     The width of the border.
     /// </summary>
     private static readonly Property<Width, Button<TContent>> borderWidthProperty = Property.Declare<Width, Button<TContent>>(
         nameof(BorderWidth),
-        new Width(1.0f));
+        Defaults.Button.BorderWidth);
 
     /// <summary>
     ///     The corner radius of the border.
@@ -90,24 +94,30 @@ public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TCont
     /// </summary>
     private static readonly Property<StrokeStyle, Button<TContent>> borderStrokeStyleProperty = Property.Declare<StrokeStyle, Button<TContent>>(
         nameof(BorderStrokeStyle),
-        static self => self.IsKeyboardFocused ? StrokeStyle.Squared : StrokeStyle.Solid);
+        static self => self.IsKeyboardFocused ? Defaults.Button.FocusedStrokeStyle : StrokeStyle.Solid);
 
     static Button()
     {
         IsNavigableProperty.Override<Button<TContent>>(value: true);
-        PaddingProperty.Override<Button<TContent>>(new Thickness(3.0f));
+        PaddingProperty.Override<Button<TContent>>(Defaults.Button.Padding);
 
         ForegroundProperty.Override<Button<TContent>>(static self =>
-            self.Enablement.Value.IsDisabled ? Defaults.DisabledForegroundBrush : Defaults.InteractiveForegroundBrush);
+            self.Enablement.Value.IsDisabled
+                ? Defaults.Button.Colors.DisabledForeground
+                : self is {IsKeyboardFocused: true, IsPressed: false}
+                    ? Defaults.Button.Colors.FocusedForeground
+                    : Defaults.Button.Colors.Foreground);
 
         BackgroundProperty.Override<Button<TContent>>(static self =>
             self.Enablement.Value.IsDisabled
-                ? Defaults.DisabledBackgroundBrush
+                ? Defaults.Button.Colors.DisabledBackground
                 : self.IsPressed
-                    ? Defaults.Button.PressedBackgroundBrush
-                    : self.IsHovered
-                        ? Defaults.Button.HoveredBackgroundBrush
-                        : Defaults.InteractiveBackgroundBrush);
+                    ? Defaults.Button.Colors.PressedBackground
+                    : self.IsKeyboardFocused
+                        ? Defaults.Button.Colors.FocusedBackground
+                        : self.IsHovered
+                            ? Defaults.Button.Colors.HoveredBackground
+                            : Defaults.Button.Colors.Background);
     }
 
     #endregion PROPERTIES

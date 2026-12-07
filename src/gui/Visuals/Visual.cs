@@ -122,7 +122,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Brush, Visual> BackgroundProperty = VisualProperty.Declare<Brush, Visual>(
         nameof(Background),
-        static self => self.TemplateOwner != null ? self.TemplateOwner.Background.Value : Brush.Transparent,
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Background.Value : Brush.Transparent,
         Invalidation.Render);
 
     /// <summary>

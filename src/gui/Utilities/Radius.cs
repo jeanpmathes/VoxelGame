@@ -38,6 +38,36 @@ public readonly record struct Radius(Single X, Single Y)
     public static Radius Zero { get; } = new(0);
 
     /// <summary>
+    ///     Gets an infinite radius that rounds the shorter sides of a rectangle into half circles when fitted with
+    ///     <see cref="FitInto" />.
+    /// </summary>
+    public static Radius Pill { get; } = new(Single.PositiveInfinity);
+
+    /// <summary>
+    ///     Scales this radius down uniformly so that the corners fit inside a rectangle of the given size without
+    ///     overlapping.
+    ///     Turns <see cref="Pill" /> into half of the shorter side.
+    ///     Returns this radius unchanged when it already fits.
+    /// </summary>
+    /// <param name="size">The size of the rectangle.</param>
+    /// <returns>A radius that fits inside <paramref name="size" />.</returns>
+    public Radius FitInto(Size size)
+    {
+        if (Single.IsPositiveInfinity(X) && Single.IsPositiveInfinity(Y))
+            return new Radius(Math.Min(size.Width, size.Height) / 2.0f);
+
+        Single x = Single.IsPositiveInfinity(X) ? size.Width / 2.0f : X;
+        Single y = Single.IsPositiveInfinity(Y) ? size.Height / 2.0f : Y;
+
+        Single scale = 1.0f;
+
+        if (x * 2.0f > size.Width) scale = Math.Min(scale, size.Width / (x * 2.0f));
+        if (y * 2.0f > size.Height) scale = Math.Min(scale, size.Height / (y * 2.0f));
+
+        return new Radius(x * scale, y * scale);
+    }
+
+    /// <summary>
     ///     Convert the radius to a <see cref="Size" />.
     /// </summary>
     /// <returns>>A <see cref="Size" /> with the same X and Y values as the radius.</returns>

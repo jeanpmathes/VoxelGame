@@ -32,6 +32,31 @@ public class SolidColorBrush(ColorS color) : Brush
     /// </summary>
     public ColorS Color { get; } = color;
 
+    /// <summary>
+    ///     Creates a brush with an opaque color from 8-bit channel values.
+    /// </summary>
+    /// <param name="red">The red channel.</param>
+    /// <param name="green">The green channel.</param>
+    /// <param name="blue">The blue channel.</param>
+    /// <returns>The created brush.</returns>
+    public static SolidColorBrush FromRGB32(Byte red, Byte green, Byte blue)
+    {
+        return new SolidColorBrush(ColorS.FromRGB32(red, green, blue));
+    }
+
+    /// <summary>
+    ///     Creates a brush with a color from 8-bit channel values.
+    /// </summary>
+    /// <param name="red">The red channel.</param>
+    /// <param name="green">The green channel.</param>
+    /// <param name="blue">The blue channel.</param>
+    /// <param name="alpha">The alpha channel.</param>
+    /// <returns>The created brush.</returns>
+    public static SolidColorBrush FromRGBA32(Byte red, Byte green, Byte blue, Byte alpha)
+    {
+        return new SolidColorBrush(ColorS.FromRGBA32(red, green, blue, alpha));
+    }
+
     /// <inheritdoc />
     public override Boolean Equals(Object? obj)
     {

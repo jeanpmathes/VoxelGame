@@ -630,12 +630,13 @@ public abstract partial class Control<TSelf> : Control where TSelf : Control<TSe
             });
 
     /// <summary>
-    ///     The local style of this control.
+    ///     The local <see cref="IStyle{T}">style</see> of this control, or <see langword="null" /> if none is set.
+    ///     It takes precedence over styles from <see cref="Control.Context" />.
     /// </summary>
-    protected static readonly Property<Style<TSelf>?, Control<TSelf>> StyleProperty =
-        Property.Declare<Style<TSelf>?, Control<TSelf>>(
+    protected static readonly Property<IStyle<TSelf>?, Control<TSelf>> StyleProperty =
+        Property.Declare<IStyle<TSelf>?, Control<TSelf>>(
             nameof(Style),
-            (Style<TSelf>?) null,
+            (IStyle<TSelf>?) null,
             onChanged: static (self, _, _) => self.InvalidateStyling());
 
     #endregion PROPERTIES

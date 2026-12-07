@@ -165,7 +165,7 @@ public sealed class Renderer : GUI.Rendering.Renderer, IDisposable
         if (rectangle.Width <= 0.0f || rectangle.Height <= 0.0f)
             return;
 
-        corners = ApplyScale(corners);
+        corners = ApplyScale(corners).FitInto(rectangle.Size);
 
         VoxelGame.Graphics.Objects.UserInterface.Brush? uiBrush = brushes.Get(brush, out ColorS? color);
 
@@ -187,7 +187,7 @@ public sealed class Renderer : GUI.Rendering.Renderer, IDisposable
             return;
 
         width = ApplyScale(width);
-        corners = ApplyScale(corners);
+        corners = ApplyScale(corners).FitInto(rectangle.Size);
 
         VoxelGame.Graphics.Objects.UserInterface.Brush? uiBrush = brushes.Get(brush, out ColorS? color);
 

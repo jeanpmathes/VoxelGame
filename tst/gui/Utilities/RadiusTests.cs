@@ -17,6 +17,7 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
 using JetBrains.Annotations;
 using VoxelGame.GUI.Utilities;
 using Xunit;
@@ -33,6 +34,50 @@ public class RadiusTests
 
         Assert.Equal(expected: 5f, radius.X);
         Assert.Equal(expected: 5f, radius.Y);
+    }
+
+    [Fact]
+    public void Radius_FitInto_ShouldKeepRadiusThatFits()
+    {
+        Radius radius = new(X: 4f, Y: 6f);
+
+        Assert.Equal(radius, radius.FitInto(new Size(Width: 20f, Height: 12f)));
+    }
+
+    [Fact]
+    public void Radius_FitInto_ShouldShrinkUniformRadiusToHalfOfShorterSide()
+    {
+        Radius radius = new(999f);
+
+        Assert.Equal(new Radius(10f), radius.FitInto(new Size(Width: 300f, Height: 20f)));
+    }
+
+    [Fact]
+    public void Radius_FitInto_ShouldKeepRatioBetweenXAndY()
+    {
+        Radius radius = new(X: 20f, Y: 10f);
+
+        Assert.Equal(new Radius(X: 10f, Y: 5f), radius.FitInto(new Size(Width: 20f, Height: 100f)));
+    }
+
+    [Fact]
+    public void Radius_FitInto_ShouldMakePillFromHalfOfShorterSide()
+    {
+        Assert.Equal(new Radius(10f), Radius.Pill.FitInto(new Size(Width: 300f, Height: 20f)));
+    }
+
+    [Fact]
+    public void Radius_FitInto_ShouldLimitInfiniteAxisToHalfOfItsSideAndKeepOtherAxis()
+    {
+        Radius radius = new(Single.PositiveInfinity, Y: 4f);
+
+        Assert.Equal(new Radius(X: 50f, Y: 4f), radius.FitInto(new Size(Width: 100f, Height: 20f)));
+    }
+
+    [Fact]
+    public void Radius_FitInto_ShouldReturnZeroForEmptySize()
+    {
+        Assert.Equal(Radius.Zero, new Radius(5f).FitInto(new Size(Width: 0f, Height: 10f)));
     }
 
     [Fact]

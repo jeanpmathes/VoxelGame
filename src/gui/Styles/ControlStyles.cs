@@ -35,7 +35,7 @@ namespace VoxelGame.GUI.Styles;
 internal struct ControlStyles<TControl> where TControl : Control
 {
     private IReadOnlyList<IStyle<TControl>>? contextStyles;
-    private Style<TControl>? localStyle;
+    private IStyle<TControl>? localStyle;
 
     /// <summary>
     ///     Replaces the styles, unless they are the same as the current ones, and notifies the change of each property
@@ -44,7 +44,7 @@ internal struct ControlStyles<TControl> where TControl : Control
     /// <param name="control">The styled control.</param>
     /// <param name="newContextStyles">The styles of the context of the control.</param>
     /// <param name="newLocalStyle">The local style of the control.</param>
-    public void Update(TControl control, IReadOnlyList<IStyle<TControl>> newContextStyles, Style<TControl>? newLocalStyle)
+    public void Update(TControl control, IReadOnlyList<IStyle<TControl>> newContextStyles, IStyle<TControl>? newLocalStyle)
     {
         if (contextStyles != null && ReferenceEquals(newLocalStyle, localStyle) && AreSame(newContextStyles, contextStyles))
             return;
@@ -87,7 +87,7 @@ internal struct ControlStyles<TControl> where TControl : Control
         return false;
     }
 
-    private static void CollectStyledProperties(TControl control, IReadOnlyList<IStyle<TControl>>? styles, Style<TControl>? style, PooledList<PropertyID> properties)
+    private static void CollectStyledProperties(TControl control, IReadOnlyList<IStyle<TControl>>? styles, IStyle<TControl>? style, PooledList<PropertyID> properties)
     {
         if (styles != null)
         {

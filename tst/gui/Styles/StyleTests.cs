@@ -71,6 +71,16 @@ public sealed partial class StyleTests : IDisposable
     }
 
     [Fact]
+    public void Style_ShouldApplyStyleForInterfaceWhenControlStyleIsAssigned()
+    {
+        Style<IControl> style = Styling.Create<IControl>("", static s => s.Set(static c => c.MinimumHeight, value: 12f));
+
+        element.Style = style;
+
+        Assert.Equal(expected: 12.0f, element.MinimumHeight.Value);
+    }
+
+    [Fact]
     public void Style_ShouldRestoreDefaultValueWhenControlStyleIsCleared()
     {
         Style<MockControl> style = Styling.Create<MockControl>("", static s => s.Set(static c => c.MinimumHeight, value: 12f));

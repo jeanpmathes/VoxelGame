@@ -20,6 +20,8 @@
 using System;
 using VoxelGame.Core.Visuals.Colors;
 using VoxelGame.GUI.Controls;
+using VoxelGame.GUI.Controls.Templates;
+using VoxelGame.GUI.Drawing;
 using VoxelGame.GUI.Drawing.Brushes;
 using VoxelGame.GUI.Styles;
 using VoxelGame.GUI.Utilities;
@@ -33,49 +35,49 @@ namespace VoxelGame.GUI.Themes;
 public static class Defaults
 {
     /// <summary>
+    ///     The default background color, used for <see cref="BackgroundBrush" /> and derived theme colors.
+    /// </summary>
+    public static readonly ColorS BackgroundColor = ColorS.FromRGB32(red: 17, green: 17, blue: 17);
+
+    /// <summary>
+    ///     The default foreground color, used for <see cref="ForegroundBrush" /> and derived theme colors.
+    /// </summary>
+    public static readonly ColorS ForegroundColor = ColorS.FromRGB32(red: 245, green: 245, blue: 245);
+
+    /// <summary>
     ///     The default background brush.
     /// </summary>
-    public static readonly Brush BackgroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 26, green: 26, blue: 26));
+    public static readonly Brush BackgroundBrush = new SolidColorBrush(BackgroundColor);
 
     /// <summary>
     ///     The default semi-transparent background brush.
     /// </summary>
-    public static readonly Brush TransparentBackgroundBrush = new SolidColorBrush(ColorS.FromRGBA32(red: 26, green: 26, blue: 26, alpha: 204));
+    public static readonly Brush TransparentBackgroundBrush = SolidColorBrush.FromRGBA32(red: 17, green: 17, blue: 17, alpha: 204);
 
     /// <summary>
     ///     The default darker / alternative background brush.
     /// </summary>
-    public static readonly Brush BackgroundAlternativeBrush = new SolidColorBrush(ColorS.FromRGB32(red: 13, green: 13, blue: 13));
+    public static readonly Brush BackgroundAlternativeBrush = SolidColorBrush.FromRGB32(red: 8, green: 8, blue: 8);
 
     /// <summary>
     ///     The default foreground brush.
     /// </summary>
-    public static readonly Brush ForegroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 211, green: 211, blue: 211));
-
-    /// <summary>
-    ///     The default interactive background brush.
-    /// </summary>
-    public static readonly Brush InteractiveBackgroundBrush = ForegroundBrush;
-
-    /// <summary>
-    ///     The default interactive foreground brush.
-    /// </summary>
-    public static readonly Brush InteractiveForegroundBrush = BackgroundAlternativeBrush;
-
-    /// <summary>
-    ///     The default disabled background brush.
-    /// </summary>
-    public static readonly Brush DisabledBackgroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 193, green: 193, blue: 193));
-
-    /// <summary>
-    ///     The default disabled foreground brush.
-    /// </summary>
-    public static readonly Brush DisabledForegroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 112, green: 112, blue: 112));
+    public static readonly Brush ForegroundBrush = new SolidColorBrush(ForegroundColor);
 
     /// <summary>
     ///     The default radius of borders and similar.
     /// </summary>
-    public static readonly Radius Radius = new(5.0f);
+    public static readonly Radius Radius = Radius.Zero;
+
+    /// <summary>
+    ///     The default margin, which separates controls that are next to each other.
+    /// </summary>
+    public static readonly Thickness Margin = new(4.0f);
+
+    /// <summary>
+    ///     The default padding, which separates the content of a frame from its border.
+    /// </summary>
+    public static readonly Thickness Padding = new(8.0f);
 
     /// <summary>
     ///     Creates a default style for a <see cref="Canvas" />.
@@ -88,28 +90,141 @@ public static class Defaults
     }
 
     /// <summary>
-    ///     Default values specific to <see cref="IButton" />s.
+    ///     The colors for styling controls.
+    /// </summary>
+    public static class Palette
+    {
+        /// <summary>
+        ///     The white base color used by default for <see cref="Controls.Button{TContent}">buttons</see>.
+        /// </summary>
+        public static readonly ColorS White = ColorS.FromRGB32(red: 245, green: 245, blue: 245);
+
+        /// <summary>
+        ///     The red accent color, used for destructive actions.
+        /// </summary>
+        public static readonly ColorS Red = ColorS.FromRGB32(red: 200, green: 22, blue: 14);
+
+        /// <summary>
+        ///     The blue accent color.
+        /// </summary>
+        public static readonly ColorS Blue = ColorS.FromRGB32(red: 52, green: 110, blue: 190);
+
+        /// <summary>
+        ///     The green accent color.
+        /// </summary>
+        public static readonly ColorS Green = ColorS.FromRGB32(red: 40, green: 140, blue: 60);
+
+        /// <summary>
+        ///     The yellow accent color.
+        /// </summary>
+        public static readonly ColorS Yellow = ColorS.FromRGB32(red: 230, green: 180, blue: 30);
+    }
+
+    /// <summary>
+    ///     Default values and styles for <see cref="Controls.Button{TContent}">buttons</see>.
     /// </summary>
     public static class Button
     {
         /// <summary>
-        ///     The background brush of a button when hovered.
+        ///     The default border stroke style of a focused button.
         /// </summary>
-        public static readonly Brush HoveredBackgroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 241, green: 241, blue: 241));
+        public const StrokeStyle FocusedStrokeStyle = StrokeStyle.Squared;
 
         /// <summary>
-        ///     The background brush of a button when pressed.
+        ///     The default inner padding of a button.
         /// </summary>
-        public static readonly Brush PressedBackgroundBrush = new SolidColorBrush(ColorS.FromRGB32(red: 187, green: 187, blue: 187));
+        public static readonly Thickness Padding = new(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f);
 
         /// <summary>
-        ///     The border brush of a button when focused.
+        ///     The default border width of a button.
         /// </summary>
-        public static readonly Brush FocusedBorderBrush = new SolidColorBrush(ColorS.FromRGB32(red: 0, green: 0, blue: 0));
+        public static readonly Width BorderWidth = new(2.0f);
+
+        /// <summary>
+        ///     The default button state brushes, derived from <see cref="Palette.White" />.
+        /// </summary>
+        internal static readonly ButtonColors Colors = ButtonColors.Create(Palette.White);
+
+        /// <summary>
+        ///     A button style that colors button states with <see cref="Palette.Red" />, for destructive actions.
+        /// </summary>
+        public static readonly Style<IButton> Red = CreateStandardStyle(nameof(Red), Palette.Red);
+
+        /// <summary>
+        ///     A button style that colors button states with <see cref="Palette.Blue" />.
+        /// </summary>
+        public static readonly Style<IButton> Blue = CreateStandardStyle(nameof(Blue), Palette.Blue);
+
+        /// <summary>
+        ///     A button style that colors button states with <see cref="Palette.Green" />.
+        /// </summary>
+        public static readonly Style<IButton> Green = CreateStandardStyle(nameof(Green), Palette.Green);
+
+        /// <summary>
+        ///     A button style that colors button states with <see cref="Palette.Yellow" />.
+        /// </summary>
+        public static readonly Style<IButton> Yellow = CreateStandardStyle(nameof(Yellow), Palette.Yellow);
+
+        /// <summary>
+        ///     A button style with large text, a transparent background at rest, and a border only on keyboard focus, such as
+        ///     for a main menu entry.
+        /// </summary>
+        public static readonly Style<Button<String>> Title = CreateTitleStyle();
+
+        private static Style<Button<String>> CreateTitleStyle()
+        {
+            Thickness padding = new(left: 12.0f, top: 6.0f, right: 12.0f, bottom: 6.0f);
+
+            Brush hoveredBackground = SolidColorBrush.FromRGBA32(red: 255, green: 255, blue: 255, alpha: 26);
+            Brush pressedBackground = SolidColorBrush.FromRGBA32(red: 255, green: 255, blue: 255, alpha: 64);
+            Brush hoveredForeground = SolidColorBrush.FromRGB32(red: 255, green: 255, blue: 255);
+            Brush disabledForeground = new SolidColorBrush(ColorS.Mix(ForegroundColor, BackgroundColor, f: 0.75));
+
+            ContentTemplate<String> template = ContentTemplate.Create<String>($"{nameof(Defaults)}.{nameof(Button)}.{nameof(Title)}",
+                static content => new Controls.Text
+                {
+                    Content = content,
+                    FontSize = 24.0f
+                });
+
+            return Styling.Create<Button<String>>($"{nameof(Defaults)}.{nameof(Button)}.{nameof(Title)}",
+                s => s
+                    .Set(static c => c.ContentTemplate, template)
+                    .Set(static c => c.Padding, padding)
+                    .Set(static c => c.Background, Brush.Transparent)
+                    .Set(static c => c.Foreground, ForegroundBrush)
+                    .Set(static c => c.BorderBrush, Brush.Transparent)
+                    .Trigger(static c => c.IsHovered, static c => c.Background, hoveredBackground)
+                    .Trigger(static c => c.IsPressed, static c => c.Background, pressedBackground)
+                    .Trigger(static c => c.Enablement.Value.IsDisabled, static c => c.Background, Brush.Transparent)
+                    .Trigger(static c => c.IsHovered || c.IsPressed, static c => c.Foreground, hoveredForeground)
+                    .Trigger(static c => c.Enablement.Value.IsDisabled, static c => c.Foreground, disabledForeground)
+                    .Trigger(static c => c.IsKeyboardFocused, static c => c.BorderBrush, ForegroundBrush)
+                    .Trigger(static c => c.Enablement.Value.IsDisabled, static c => c.BorderBrush, Brush.Transparent));
+        }
+
+        private static Style<IButton> CreateStandardStyle(String name, ColorS color)
+        {
+            ButtonColors colors = ButtonColors.Create(color);
+
+            return Styling.Create<IButton>($"{nameof(Defaults)}.{nameof(Button)}.{name}",
+                s => s
+                    .Set(static c => c.Background, colors.Background)
+                    .Set(static c => c.Foreground, colors.Foreground)
+                    .Set(static c => c.BorderBrush, Brush.Transparent)
+                    .Trigger(static c => c.IsHovered, static c => c.Background, colors.HoveredBackground)
+                    .Trigger(static c => c.IsKeyboardFocused, static c => c.Background, colors.FocusedBackground)
+                    .Trigger(static c => c.IsPressed, static c => c.Background, colors.PressedBackground)
+                    .Trigger(static c => c.Enablement.Value.IsDisabled, static c => c.Background, colors.DisabledBackground)
+                    .Trigger(static c => c is {IsKeyboardFocused: true, IsPressed: false}, static c => c.Foreground, colors.FocusedForeground)
+                    .Trigger(static c => c.Enablement.Value.IsDisabled, static c => c.Foreground, colors.DisabledForeground)
+                    .Trigger(static c => c.IsKeyboardFocused, static c => c.BorderBrush, colors.FocusedBorder)
+                    .Trigger(static c => c.Enablement.Value.IsDisabled, static c => c.BorderBrush, colors.DisabledBorder));
+        }
     }
 
     /// <summary>
-    ///     Default values specific to <see cref="IText" />s.
+    ///     Default values for <see cref="Controls.Text" /> controls.
     /// </summary>
     public static class Text
     {
