@@ -54,6 +54,8 @@ public sealed partial class Border : BorderBase<Border>, IBorder
         });
     }
 
+    // todo: sometimes properties are above the code, sometimes below. make it consistent (below)
+
     #region PROPERTIES
 
     /// <summary>
@@ -76,6 +78,11 @@ public sealed partial class Border : BorderBase<Border>, IBorder
     private static readonly Property<StrokeStyle, Border> borderStrokeStyleProperty = Property.Declare<StrokeStyle, Border>(
         nameof(BorderStrokeStyle),
         StrokeStyle.Solid);
+
+    static Border()
+    {
+        PaddingProperty.Override<Border>(Defaults.Border.Padding);
+    }
 
     #endregion PROPERTIES
 }

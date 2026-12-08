@@ -103,7 +103,7 @@ public abstract partial class Control : PropertyHost, IControl
         defaultValue: 1.0f);
 
     /// <summary>
-    ///     The minimum width of this control in logical pixels.
+    ///     The minimum width of this control.
     ///     Defaults to 1.0.
     /// </summary>
     protected static readonly Property<Single, Control> MinimumWidthProperty = Property.Declare<Single, Control>(
@@ -111,7 +111,7 @@ public abstract partial class Control : PropertyHost, IControl
         defaultValue: 1.0f);
 
     /// <summary>
-    ///     The minimum height of this control in logical pixels.
+    ///     The minimum height of this control.
     ///     Defaults to 1.0.
     /// </summary>
     protected static readonly Property<Single, Control> MinimumHeightProperty = Property.Declare<Single, Control>(
@@ -119,7 +119,7 @@ public abstract partial class Control : PropertyHost, IControl
         defaultValue: 1.0f);
 
     /// <summary>
-    ///     The maximum width of this control in logical pixels.
+    ///     The maximum width of this control.
     ///     Defaults to positive infinity (unconstrained).
     /// </summary>
     protected static readonly Property<Single, Control> MaximumWidthProperty = Property.Declare<Single, Control>(
@@ -127,7 +127,7 @@ public abstract partial class Control : PropertyHost, IControl
         Single.PositiveInfinity);
 
     /// <summary>
-    ///     The maximum height of this control in logical pixels.
+    ///     The maximum height of this control.
     ///     Defaults to positive infinity (unconstrained).
     /// </summary>
     protected static readonly Property<Single, Control> MaximumHeightProperty = Property.Declare<Single, Control>(

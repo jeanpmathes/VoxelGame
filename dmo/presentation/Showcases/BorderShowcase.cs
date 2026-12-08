@@ -22,7 +22,6 @@ using VoxelGame.GUI;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Drawing;
-using VoxelGame.GUI.Themes;
 using VoxelGame.GUI.Utilities;
 
 namespace VoxelGame.Presentation.Demo.Showcases;
@@ -40,22 +39,17 @@ internal class BorderShowcase : Showcase
                 {
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         Child = new Text {Content = "Normal"}
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         BorderRadius = new Radius(10.0f),
                         Child = new Text {Content = "Round"}
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
                         Padding = new Thickness(left: 14.0f, top: 5.0f, right: 14.0f, bottom: 5.0f),
                         BorderRadius = Radius.Pill,
@@ -63,36 +57,28 @@ internal class BorderShowcase : Showcase
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         BorderRadius = Radius.Zero,
                         BorderWidth = new Width(20.0f),
                         Child = new Text {Content = "Sharp & Thick"}
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         BorderStrokeStyle = StrokeStyle.Dashed,
                         BorderWidth = new Width(5.0f),
                         Child = new Text {Content = "Dashed"}
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         BorderStrokeStyle = StrokeStyle.Squared,
                         BorderWidth = new Width(5.0f),
                         Child = new Text {Content = "Squared"}
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         BorderStrokeStyle = StrokeStyle.Dotted,
                         BorderWidth = new Width(5.0f),
                         Child = new Text {Content = "Dotted"}

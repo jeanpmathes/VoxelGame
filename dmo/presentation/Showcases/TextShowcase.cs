@@ -22,7 +22,6 @@ using VoxelGame.GUI;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Texts;
-using VoxelGame.GUI.Themes;
 
 namespace VoxelGame.Presentation.Demo.Showcases;
 
@@ -39,16 +38,12 @@ internal class TextShowcase : Showcase
                 {
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         Child = new Text {Content = "DEFAULT TEXT\nDEFAULT TEXT"}
                     },
                     new Border
                     {
-                        Margin = Defaults.Margin,
                         VerticalAlignment = VerticalAlignment.Top,
-                        Padding = Defaults.Padding,
                         Child = new Text
                         {
                             Content = "Large BOLD Italic EXPANDED\nwith more line height",

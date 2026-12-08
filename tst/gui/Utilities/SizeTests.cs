@@ -17,6 +17,7 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
 using JetBrains.Annotations;
 using VoxelGame.GUI.Utilities;
 using Xunit;
@@ -27,7 +28,7 @@ namespace VoxelGame.GUI.Tests.Utilities;
 public class SizeTests
 {
     [Fact]
-    public void Sizes_ClampComponents_ShouldConstrainAllComponents()
+    public void Size_ClampComponents_ShouldConstrainAllComponents()
     {
         Size result = Size.ClampComponents(new Size(Width: 50, Height: 2), new Size(Width: 10, Height: 5), new Size(Width: 30, Height: 40));
 
@@ -35,10 +36,40 @@ public class SizeTests
     }
 
     [Fact]
-    public void Sizes_MaxComponents_ShouldReturnComponentWiseMaximum()
+    public void Size_MaxComponents_ShouldReturnComponentWiseMaximum()
     {
         Size result = Size.MaxComponents(new Size(Width: 10, Height: 50), new Size(Width: 20, Height: 40));
 
         Assert.Equal(new Size(Width: 20, Height: 50), result);
+    }
+
+    [Theory]
+    [InlineData(Orientation.Horizontal, 10f)]
+    [InlineData(Orientation.Vertical, 20f)]
+    public void Size_Along_ShouldReturnComponentInOrientation(Orientation orientation, Single expected)
+    {
+        Size size = new(Width: 10, Height: 20);
+
+        Assert.Equal(expected, size.Along(orientation));
+    }
+
+    [Theory]
+    [InlineData(Orientation.Horizontal, 20f)]
+    [InlineData(Orientation.Vertical, 10f)]
+    public void Size_Across_ShouldReturnComponentPerpendicularToOrientation(Orientation orientation, Single expected)
+    {
+        Size size = new(Width: 10, Height: 20);
+
+        Assert.Equal(expected, size.Across(orientation));
+    }
+
+    [Theory]
+    [InlineData(Orientation.Horizontal, 10f, 20f)]
+    [InlineData(Orientation.Vertical, 20f, 10f)]
+    public void Size_Oriented_ShouldPlaceComponentsAlongAndAcrossOrientation(Orientation orientation, Single expectedWidth, Single expectedHeight)
+    {
+        Size size = Size.Oriented(orientation, along: 10, across: 20);
+
+        Assert.Equal(new Size(expectedWidth, expectedHeight), size);
     }
 }

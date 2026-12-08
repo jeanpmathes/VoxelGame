@@ -35,6 +35,11 @@ namespace VoxelGame.GUI.Themes;
 public static class Defaults
 {
     /// <summary>
+    ///     The default space between adjacent children of a layout.
+    /// </summary>
+    public const Single Spacing = 8.0f;
+
+    /// <summary>
     ///     The default background color, used for <see cref="BackgroundBrush" /> and derived theme colors.
     /// </summary>
     public static readonly ColorS BackgroundColor = ColorS.FromRGB32(red: 17, green: 17, blue: 17);
@@ -68,16 +73,6 @@ public static class Defaults
     ///     The default radius of borders and similar.
     /// </summary>
     public static readonly Radius Radius = Radius.Zero;
-
-    /// <summary>
-    ///     The default margin, which separates controls that are next to each other.
-    /// </summary>
-    public static readonly Thickness Margin = new(4.0f);
-
-    /// <summary>
-    ///     The default padding, which separates the content of a frame from its border.
-    /// </summary>
-    public static readonly Thickness Padding = new(8.0f);
 
     /// <summary>
     ///     Creates a default style for a <see cref="Canvas" />.
@@ -120,6 +115,19 @@ public static class Defaults
         public static readonly ColorS Yellow = ColorS.FromRGB32(red: 230, green: 180, blue: 30);
     }
 
+    // todo: defaults that are used just once could be inlined
+
+    /// <summary>
+    ///     Default values for <see cref="Controls.Border" /> controls.
+    /// </summary>
+    public static class Border
+    {
+        /// <summary>
+        ///     The default padding between a border and its child.
+        /// </summary>
+        public static readonly Thickness Padding = new(8.0f);
+    }
+
     /// <summary>
     ///     Default values and styles for <see cref="Controls.Button{TContent}">buttons</see>.
     /// </summary>
@@ -131,9 +139,9 @@ public static class Defaults
         public const StrokeStyle FocusedStrokeStyle = StrokeStyle.Squared;
 
         /// <summary>
-        ///     The default inner padding of a button.
+        ///     The default padding of a button.
         /// </summary>
-        public static readonly Thickness InnerPadding = new(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f);
+        public static readonly Thickness Padding = new(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f);
 
         /// <summary>
         ///     The default border width of a button.

@@ -22,7 +22,6 @@ using VoxelGame.GUI;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Drawing.Brushes;
-using VoxelGame.GUI.Themes;
 
 namespace VoxelGame.Presentation.Demo.Showcases;
 
@@ -39,7 +38,7 @@ internal class LinearLayoutShowcase : Showcase
 
                 Children =
                 {
-                    new Text {Content = "Horizontal:", Margin = Defaults.Margin},
+                    new Text {Content = "Horizontal:"},
                     new LinearLayout
                     {
                         Orientation = Orientation.Horizontal,
@@ -51,7 +50,7 @@ internal class LinearLayoutShowcase : Showcase
                             CreateBlock()
                         }
                     },
-                    new Text {Content = "Vertical:", Margin = Defaults.Margin},
+                    new Text {Content = "Vertical:"},
                     new LinearLayout
                     {
                         Orientation = Orientation.Vertical,
@@ -76,8 +75,6 @@ internal class LinearLayoutShowcase : Showcase
 
             MinimumWidth = 25,
             MinimumHeight = 25,
-
-            Margin = Defaults.Margin,
 
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top

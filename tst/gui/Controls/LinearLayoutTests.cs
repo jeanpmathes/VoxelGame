@@ -22,5 +22,5 @@ using VoxelGame.GUI.Controls;
 
 namespace VoxelGame.GUI.Tests.Controls;
 
-[TestSubject(typeof(Border))]
+[TestSubject(typeof(LinearLayout))]
 public class LinearLayoutTests() : ControlTestBase<LinearLayout>(() => new LinearLayout());

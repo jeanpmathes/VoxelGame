@@ -22,7 +22,7 @@ using VoxelGame.GUI;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Commands;
 using VoxelGame.GUI.Controls;
-using VoxelGame.GUI.Themes;
+using VoxelGame.GUI.Utilities;
 
 namespace VoxelGame.Presentation.Demo;
 
@@ -33,7 +33,7 @@ internal static class DemoHarnessView
         return new LinearLayout
         {
             Orientation = Orientation.Vertical,
-            Margin = Defaults.Margin,
+            Margin = new Thickness(4.0f),
 
             Children =
             {
@@ -51,18 +51,15 @@ internal static class DemoHarnessView
                             {
                                 new Text
                                 {
-                                    Margin = Defaults.Margin,
                                     Content = Binding.Observe(harness, static h => $"Showcase: {h.CurrentShowcase?.Name}")
                                 },
                                 new Button<String>
                                 {
-                                    Margin = Defaults.Margin,
                                     Content = "Next Showcase",
                                     Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(harness.MoveToNextShowcase))
                                 },
                                 new Button<String>
                                 {
-                                    Margin = Defaults.Margin,
                                     Content = "Previous Showcase",
                                     Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(harness.MoveToPreviousShowcase))
                                 }
@@ -70,8 +67,6 @@ internal static class DemoHarnessView
                         },
                         new Border
                         {
-                            Margin = Defaults.Margin,
-                            Padding = Defaults.Padding,
                             VerticalAlignment = VerticalAlignment.Top,
                             Child = new ContentControl<Showcase>
                             {
@@ -91,12 +86,10 @@ internal static class DemoHarnessView
                     {
                         new Text
                         {
-                            Margin = Defaults.Margin,
                             Content = Binding.Observe(harness, static h => $"FPS: {h.RenderFrequency:00.0}")
                         },
                         new Text
                         {
-                            Margin = Defaults.Margin,
                             Content = Binding.Observe(harness, static h => $"UPS: {h.UpdateFrequency:00.0}")
                         }
                     }

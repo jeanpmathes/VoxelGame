@@ -17,8 +17,10 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
+using VoxelGame.GUI.Themes;
 
 namespace VoxelGame.GUI.Controls.Bases;
 
@@ -30,9 +32,12 @@ namespace VoxelGame.GUI.Controls.Bases;
 [GeneratePropertyAccessors]
 public abstract partial class LinearLayoutBase<TControl> : LayoutBase<TControl> where TControl : LinearLayoutBase<TControl>
 {
-    #region PROPERTIES
+    /// <summary>
+    ///     Creates a new instance of the <see cref="LinearLayoutBase{TControl}" /> class.
+    /// </summary>
+    protected LinearLayoutBase() {}
 
-    // todo: consider a spacing property
+    #region PROPERTIES
 
     /// <summary>
     ///     The orientation of the layout, which determines whether the children are arranged horizontally or vertically.
@@ -40,10 +45,12 @@ public abstract partial class LinearLayoutBase<TControl> : LayoutBase<TControl> 
     protected static readonly Property<Orientation, LinearLayoutBase<TControl>> OrientationProperty =
         Property.Declare<Orientation, LinearLayoutBase<TControl>>(nameof(Orientation), GUI.Orientation.Horizontal);
 
-    #endregion PROPERTIES
-
     /// <summary>
-    ///     Creates a new instance of the <see cref="LinearLayoutBase{TControl}" /> class.
+    ///     The space between adjacent children.
+    ///     <see cref="Visibility.Collapsed" /> children do not add spacing.
     /// </summary>
-    protected LinearLayoutBase() {}
+    protected static readonly Property<Single, LinearLayoutBase<TControl>> SpacingProperty =
+        Property.Declare<Single, LinearLayoutBase<TControl>>(nameof(Spacing), Defaults.Spacing);
+
+    #endregion PROPERTIES
 }

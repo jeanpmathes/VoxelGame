@@ -119,6 +119,48 @@ public readonly record struct Size(Single Width, Single Height)
         return new Size(Math.Clamp(size.Width, minSize.Width, maxSize.Width), Math.Clamp(size.Height, minSize.Height, maxSize.Height));
     }
 
+    /// <summary>
+    ///     Gets the component of this size along the given orientation.
+    /// </summary>
+    /// <param name="orientation">The layout orientation.</param>
+    /// <returns>
+    ///     <see cref="Width" /> for <see cref="Orientation.Horizontal" />, or <see cref="Height" /> for
+    ///     <see cref="Orientation.Vertical" />.
+    /// </returns>
+    public Single Along(Orientation orientation)
+    {
+        return orientation == Orientation.Horizontal ? Width : Height;
+    }
+
+    /// <summary>
+    ///     Gets the component of this size perpendicular to the given orientation.
+    /// </summary>
+    /// <param name="orientation">The layout orientation.</param>
+    /// <returns>
+    ///     <see cref="Height" /> for <see cref="Orientation.Horizontal" />, or <see cref="Width" /> for
+    ///     <see cref="Orientation.Vertical" />.
+    /// </returns>
+    public Single Across(Orientation orientation)
+    {
+        return orientation == Orientation.Horizontal ? Height : Width;
+    }
+
+    /// <summary>
+    ///     Creates a <see cref="Size" /> from components along and perpendicular to the given orientation.
+    /// </summary>
+    /// <param name="orientation">The layout orientation.</param>
+    /// <param name="along">The component along <paramref name="orientation" />.</param>
+    /// <param name="across">The component perpendicular to <paramref name="orientation" />.</param>
+    /// <returns>
+    ///     A <see cref="Size" /> with <paramref name="along" /> as <see cref="Width" /> and <paramref name="across" /> as
+    ///     <see cref="Height" /> for <see cref="Orientation.Horizontal" />, or with them swapped for
+    ///     <see cref="Orientation.Vertical" />.
+    /// </returns>
+    public static Size Oriented(Orientation orientation, Single along, Single across)
+    {
+        return orientation == Orientation.Horizontal ? new Size(along, across) : new Size(across, along);
+    }
+
     /// <inheritdoc />
     public override String ToString()
     {

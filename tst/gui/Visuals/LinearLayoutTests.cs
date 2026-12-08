@@ -17,6 +17,7 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
 using JetBrains.Annotations;
 using VoxelGame.GUI.Utilities;
 using VoxelGame.GUI.Visuals;
@@ -30,7 +31,7 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     private readonly MockLinearLayout layout = new() {Visibility = Visibility.Visible};
 
     [Fact]
-    public void LinearLayout_Measure_NoChildren_ShouldSetSizeToMinimumSize()
+    public void LinearLayout_Measure_ShouldUseMinimumSizeWithoutChildren()
     {
         layout.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -39,7 +40,7 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
     }
 
     [Fact]
-    public void LinearLayout_Measure_OneChild_ShouldFitChildSize()
+    public void LinearLayout_Measure_ShouldFitSizeOfSingleChild()
     {
         layout.Add(new MockVisual {MinimumWidth = 50f, MinimumHeight = 30f});
         layout.Measure(new Size(Width: 200f, Height: 200f));
@@ -48,21 +49,24 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
         Assert.Equal(expected: 30f, layout.MeasuredSize.Height);
     }
 
-    [Fact]
-    public void LinearLayout_Measure_MultipleChildrenHorizontal_ShouldSumWidthAndUseMaximumHeight()
+    [Theory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void LinearLayout_Measure_ShouldSumChildrenAlongAndUseMaximumAcrossOrientation(Orientation orientation)
     {
-        layout.Add(new MockVisual {MinimumWidth = 40f, MinimumHeight = 20f});
-        layout.Add(new MockVisual {MinimumWidth = 60f, MinimumHeight = 50f});
-        layout.Add(new MockVisual {MinimumWidth = 30f, MinimumHeight = 10f});
+        layout.Orientation = orientation;
+
+        layout.Add(CreateChild(orientation, along: 40f, across: 20f));
+        layout.Add(CreateChild(orientation, along: 60f, across: 50f));
+        layout.Add(CreateChild(orientation, along: 30f, across: 10f));
 
         layout.Measure(new Size(Width: 500f, Height: 500f));
 
-        Assert.Equal(expected: 130f, layout.MeasuredSize.Width);
-        Assert.Equal(expected: 50f, layout.MeasuredSize.Height);
+        Assert.Equal(Size.Oriented(orientation, along: 130f, across: 50f), layout.MeasuredSize);
     }
 
     [Fact]
-    public void LinearLayout_Measure_WithPadding_ShouldIncludePaddingInFinalSize()
+    public void LinearLayout_Measure_ShouldIncludePadding()
     {
         layout.Padding = new Thickness(left: 10f, top: 5f, right: 10f, bottom: 5f);
         layout.Add(new MockVisual {MinimumWidth = 50f, MinimumHeight = 30f});
@@ -73,50 +77,69 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
         Assert.Equal(expected: 40f, layout.MeasuredSize.Height);
     }
 
-    [Fact]
-    public void LinearLayout_Measure_MultipleChildrenVertical_ShouldSumHeightAndUseMaximumWidth()
+    [Theory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void LinearLayout_Arrange_ShouldPlaceChildrenInOrderAlongOrientation(Orientation orientation)
     {
-        layout.Orientation = Orientation.Vertical;
+        layout.Orientation = orientation;
 
-        layout.Add(new MockVisual {MinimumWidth = 40f, MinimumHeight = 20f});
-        layout.Add(new MockVisual {MinimumWidth = 60f, MinimumHeight = 50f});
-        layout.Add(new MockVisual {MinimumWidth = 30f, MinimumHeight = 10f});
-
-        layout.Measure(new Size(Width: 500f, Height: 500f));
-
-        Assert.Equal(expected: 60f, layout.MeasuredSize.Width);
-        Assert.Equal(expected: 80f, layout.MeasuredSize.Height);
-    }
-
-    [Fact]
-    public void LinearLayout_Arrange_Horizontal_ShouldArrangeChildrenLeftToRight()
-    {
-        MockVisual child1 = new() {MinimumWidth = 40f, MinimumHeight = 20f};
-        MockVisual child2 = new() {MinimumWidth = 60f, MinimumHeight = 30f};
+        MockVisual child1 = CreateChild(orientation, along: 40f, across: 20f);
+        MockVisual child2 = CreateChild(orientation, along: 60f, across: 30f);
 
         layout.Add(child1);
         layout.Add(child2);
 
-        layout.Measure(new Size(Width: 200f, Height: 100f));
-        layout.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 100f));
+        Size size = Size.Oriented(orientation, along: 200f, across: 100f);
 
-        Assert.Equal(expected: 0f, child1.Bounds.X);
-        Assert.Equal(expected: 40f, child2.Bounds.X);
+        layout.Measure(size);
+        layout.Arrange(new Rectangle(Point.Empty, size));
 
-        Assert.Equal(expected: 40f, child1.Bounds.Width);
-        Assert.Equal(expected: 100f, child1.Bounds.Height);
+        Assert.Equal(new Rectangle(Point.Empty, Size.Oriented(orientation, along: 40f, across: 100f)), child1.Bounds);
+        Assert.Equal(new Rectangle(Point.Empty + Size.Oriented(orientation, along: 40f, across: 0f), Size.Oriented(orientation, along: 60f, across: 100f)), child2.Bounds);
+    }
 
-        Assert.Equal(expected: 60f, child2.Bounds.Width);
-        Assert.Equal(expected: 100f, child2.Bounds.Height);
+    [Theory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void LinearLayout_Measure_ShouldAddSpacingBetweenChildren(Orientation orientation)
+    {
+        layout.Orientation = orientation;
+        layout.Spacing = 10f;
+
+        layout.Add(CreateChild(orientation, along: 40f, across: 20f));
+        layout.Add(CreateChild(orientation, along: 60f, across: 50f));
+        layout.Add(CreateChild(orientation, along: 30f, across: 10f));
+
+        layout.Measure(new Size(Width: 500f, Height: 500f));
+
+        Assert.Equal(Size.Oriented(orientation, along: 150f, across: 50f), layout.MeasuredSize);
     }
 
     [Fact]
-    public void LinearLayout_Arrange_Vertical_ShouldArrangeChildrenTopToBottom()
+    public void LinearLayout_Measure_ShouldNotAddSpacingForCollapsedChild()
     {
-        layout.Orientation = Orientation.Vertical;
+        layout.Spacing = 10f;
 
-        MockVisual child1 = new() {MinimumWidth = 40f, MinimumHeight = 20f};
-        MockVisual child2 = new() {MinimumWidth = 60f, MinimumHeight = 30f};
+        layout.Add(new MockVisual {MinimumWidth = 40f, MinimumHeight = 20f});
+        layout.Add(new MockVisual {MinimumWidth = 60f, MinimumHeight = 50f, Visibility = Visibility.Collapsed});
+        layout.Add(new MockVisual {MinimumWidth = 30f, MinimumHeight = 10f});
+
+        layout.Measure(new Size(Width: 500f, Height: 500f));
+
+        Assert.Equal(expected: 80f, layout.MeasuredSize.Width);
+    }
+
+    [Theory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void LinearLayout_Arrange_ShouldSeparateChildrenBySpacing(Orientation orientation)
+    {
+        layout.Orientation = orientation;
+        layout.Spacing = 10f;
+
+        MockVisual child1 = CreateChild(orientation, along: 40f, across: 20f);
+        MockVisual child2 = CreateChild(orientation, along: 60f, across: 30f);
 
         layout.Add(child1);
         layout.Add(child2);
@@ -124,14 +147,47 @@ public class LinearLayoutTests() : VisualTestBase<LinearLayout>(() => new Linear
         layout.Measure(new Size(Width: 200f, Height: 200f));
         layout.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
-        Assert.Equal(expected: 0f, child1.Bounds.Y);
-        Assert.Equal(expected: 20f, child2.Bounds.Y);
+        Assert.Equal(Point.Empty + Size.Oriented(orientation, along: 50f, across: 0f), child2.Bounds.Location);
+    }
 
-        Assert.Equal(expected: 200f, child1.Bounds.Width);
-        Assert.Equal(expected: 20f, child1.Bounds.Height);
+    [Fact]
+    public void LinearLayout_Arrange_ShouldNotAddSpacingForCollapsedChild()
+    {
+        layout.Spacing = 10f;
 
-        Assert.Equal(expected: 200f, child2.Bounds.Width);
-        Assert.Equal(expected: 30f, child2.Bounds.Height);
+        MockVisual child1 = new() {MinimumWidth = 40f, MinimumHeight = 20f};
+        MockVisual child2 = new() {MinimumWidth = 60f, MinimumHeight = 30f, Visibility = Visibility.Collapsed};
+        MockVisual child3 = new() {MinimumWidth = 30f, MinimumHeight = 10f};
+
+        layout.Add(child1);
+        layout.Add(child2);
+        layout.Add(child3);
+
+        layout.Measure(new Size(Width: 200f, Height: 100f));
+        layout.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 100f));
+
+        Assert.Equal(expected: 50f, child3.Bounds.X);
+    }
+
+    [Fact]
+    public void LinearLayout_Arrange_ShouldNotArrangeChildrenWhenInnerAreaIsEmpty()
+    {
+        layout.Padding = new Thickness(20f);
+
+        MockVisual child = new();
+
+        layout.Add(child);
+
+        layout.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 30f, Height: 30f));
+
+        Assert.Equal(Rectangle.Empty, child.Bounds);
+    }
+
+    private static MockVisual CreateChild(Orientation orientation, Single along, Single across)
+    {
+        Size size = Size.Oriented(orientation, along, across);
+
+        return new MockVisual {MinimumWidth = size.Width, MinimumHeight = size.Height};
     }
 
     private class MockLinearLayout : LinearLayout

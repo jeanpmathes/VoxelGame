@@ -54,7 +54,7 @@ public abstract partial class Visual : PropertyHost
     #region PROPERTIES
 
     /// <summary>
-    ///     The minimum width of this visual in logical pixels.
+    ///     The minimum width of this visual.
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MinimumWidthProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MinimumWidth),
@@ -62,7 +62,7 @@ public abstract partial class Visual : PropertyHost
         Invalidation.Measure);
 
     /// <summary>
-    ///     The minimum height of this visual in logical pixels.
+    ///     The minimum height of this visual.
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MinimumHeightProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MinimumHeight),
@@ -70,7 +70,7 @@ public abstract partial class Visual : PropertyHost
         Invalidation.Measure);
 
     /// <summary>
-    ///     The maximum width of this visual in logical pixels.
+    ///     The maximum width of this visual.
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MaximumWidthProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MaximumWidth),
@@ -78,7 +78,7 @@ public abstract partial class Visual : PropertyHost
         Invalidation.Measure);
 
     /// <summary>
-    ///     The maximum height of this visual in logical pixels.
+    ///     The maximum height of this visual.
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MaximumHeightProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MaximumHeight),

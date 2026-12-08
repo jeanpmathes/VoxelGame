@@ -41,7 +41,8 @@ public sealed class LinearLayout : LinearLayoutBase<LinearLayout>, ILinearLayout
     {
         return ControlTemplate.Create<LinearLayout>(static control => new Visuals.LinearLayout
         {
-            Orientation = Binding.Observe(control, static c => c.Orientation.Value)
+            Orientation = Binding.Observe(control, static c => c.Orientation.Value),
+            Spacing = Binding.Observe(control, static c => c.Spacing.Value)
         });
     }
 }

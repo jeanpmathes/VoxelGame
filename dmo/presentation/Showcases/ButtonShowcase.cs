@@ -24,7 +24,6 @@ using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Commands;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
-using VoxelGame.GUI.Themes;
 
 namespace VoxelGame.Presentation.Demo.Showcases;
 
@@ -46,20 +45,17 @@ internal partial class ButtonShowcase : Showcase
                 {
                     new Button<String>
                     {
-                        Margin = Defaults.Margin,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Content = "Click me!",
                         Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(showcase.OnButtonClick))
                     },
                     new Text
                     {
-                        Margin = Defaults.Margin,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Content = Binding.Observe(showcase, static s => $"Counter: {s.Counter}")
                     },
                     new Button<String>
                     {
-                        Margin = Defaults.Margin,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Content = "You can't click me!"
                     }

@@ -31,6 +31,62 @@ namespace VoxelGame.GUI.Visuals;
 [GeneratePropertyAccessors]
 public partial class LinearLayout : Layout
 {
+    /// <inheritdoc />
+    public override Size OnMeasure(Size availableSize)
+    {
+        Orientation orientation = Orientation.Value;
+
+        Size usableSize = availableSize - Padding.Value;
+        Size childAvailableSize = Size.Oriented(orientation, Single.PositiveInfinity, usableSize.Across(orientation));
+
+        Single desiredAlong = 0;
+        Single desiredAcross = 0;
+
+        Int32 layoutedChildren = 0;
+
+        foreach (Visual child in Children)
+        {
+            Size childDesiredSize = child.Measure(childAvailableSize);
+
+            desiredAlong += childDesiredSize.Along(orientation);
+            desiredAcross = Math.Max(desiredAcross, childDesiredSize.Across(orientation));
+
+            if (child.Visibility.Value.IsLayouted)
+                layoutedChildren++;
+        }
+
+        desiredAlong += Math.Max(layoutedChildren - 1, val2: 0) * Spacing.Value;
+
+        return Size.Oriented(orientation, desiredAlong, desiredAcross) + Padding.Value;
+    }
+
+    /// <inheritdoc />
+    public override void OnArrange(Rectangle finalRectangle)
+    {
+        Orientation orientation = Orientation.Value;
+
+        finalRectangle -= Padding.Value;
+
+        if (finalRectangle.IsEmpty)
+            return;
+
+        Single spacing = Spacing.Value;
+        Single offset = 0;
+
+        foreach (Visual child in Children)
+        {
+            Single childAlong = child.MeasuredSize.Along(orientation);
+
+            Point childLocation = finalRectangle.Location + Size.Oriented(orientation, offset, across: 0);
+            Size childSize = Size.Oriented(orientation, childAlong, finalRectangle.Size.Across(orientation));
+
+            child.Arrange(new Rectangle(childLocation, childSize));
+
+            if (child.Visibility.Value.IsLayouted)
+                offset += childAlong + spacing;
+        }
+    }
+
     #region PROPERTIES
 
     /// <summary>
@@ -42,72 +98,15 @@ public partial class LinearLayout : Layout
         GUI.Orientation.Horizontal,
         Invalidation.Measure);
 
+    /// <summary>
+    ///     The space between adjacent children.
+    ///     <see cref="Visibility.Collapsed" /> children do not add spacing.
+    ///     Invalidates measurement when changed.
+    /// </summary>
+    protected static readonly VisualProperty<Single, LinearLayout> SpacingProperty = VisualProperty.Declare<Single, LinearLayout>(
+        nameof(Spacing),
+        defaultValue: 0f,
+        Invalidation.Measure);
+
     #endregion PROPERTIES
-
-    private Boolean IsHorizontal => Orientation.Value == GUI.Orientation.Horizontal;
-
-    /// <inheritdoc />
-    public override Size OnMeasure(Size availableSize)
-    {
-        Single desiredWidth = 0;
-        Single desiredHeight = 0;
-
-        Size usableSize = availableSize - Padding.Value;
-
-        if (IsHorizontal)
-        {
-            foreach (Visual child in Children)
-            {
-                Size childDesiredSize = child.Measure(usableSize with {Width = Single.PositiveInfinity});
-
-                desiredWidth += childDesiredSize.Width;
-                desiredHeight = Math.Max(desiredHeight, childDesiredSize.Height);
-            }
-        }
-        else // Vertical.
-        {
-            foreach (Visual child in Children)
-            {
-                Size childDesiredSize = child.Measure(usableSize with {Height = Single.PositiveInfinity});
-
-                desiredWidth = Math.Max(desiredWidth, childDesiredSize.Width);
-                desiredHeight += childDesiredSize.Height;
-            }
-        }
-
-        return new Size(desiredWidth, desiredHeight) + Padding.Value;
-    }
-
-    /// <inheritdoc />
-    public override void OnArrange(Rectangle finalRectangle)
-    {
-        finalRectangle -= Padding.Value;
-
-        if (IsHorizontal)
-        {
-            Single x = finalRectangle.X;
-
-            foreach (Visual child in Children)
-            {
-                Size childDesiredSize = child.MeasuredSize;
-
-                child.Arrange(new Rectangle(new Point(x, finalRectangle.Y), childDesiredSize with {Height = finalRectangle.Height}));
-
-                x += childDesiredSize.Width;
-            }
-        }
-        else // Vertical.
-        {
-            Single y = finalRectangle.Y;
-
-            foreach (Visual child in Children)
-            {
-                Size childDesiredSize = child.MeasuredSize;
-
-                child.Arrange(new Rectangle(new Point(finalRectangle.X, y), childDesiredSize with {Width = finalRectangle.Width}));
-
-                y += childDesiredSize.Height;
-            }
-        }
-    }
 }
