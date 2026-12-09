@@ -36,6 +36,107 @@ public partial class Text : Visual
 {
     private IFormattedText? formattedText;
 
+    #region TEXT
+
+    /// <inheritdoc />
+    public override void OnAttach()
+    {
+        if (formattedText == null)
+        {
+            CreateFormattedText();
+
+            return;
+        }
+
+        formattedText.SetContent(Content.Value);
+        formattedText.SetFormat(GetFormat());
+
+        InvalidateMeasure();
+    }
+
+    /// <inheritdoc />
+    public override void OnDetach(Boolean isReparenting)
+    {
+        if (isReparenting) return;
+
+        formattedText?.Dispose();
+        formattedText = null;
+    }
+
+    private void OnContentChanged()
+    {
+        formattedText?.SetContent(Content.Value);
+
+        InvalidateMeasure();
+    }
+
+    private void OnFormatChanged()
+    {
+        formattedText?.SetFormat(GetFormat());
+
+        InvalidateMeasure();
+    }
+
+    private TextFormat GetFormat()
+    {
+        return new TextFormat(
+            new Font
+            {
+                Family = FontFamily.Value,
+                Size = FontSize.Value,
+                Style = FontStyle.Value,
+                Weight = FontWeight.Value,
+                Stretch = FontStretch.Value
+            },
+            Wrapping.Value,
+            Alignment.Value,
+            Trimming.Value,
+            LineHeight.Value
+        );
+    }
+
+    private void CreateFormattedText()
+    {
+        formattedText = Renderer.CreateFormattedText(Content.Value, GetFormat());
+
+        InvalidateMeasure();
+    }
+
+    /// <inheritdoc />
+    protected override void OnRender()
+    {
+        base.OnRender();
+
+        formattedText?.Draw(finalTextRectangle, TextBrush.Value);
+    }
+
+    #endregion TEXT
+
+    #region LAYOUT
+
+    private Rectangle finalTextRectangle;
+
+    /// <inheritdoc />
+    public override Size OnMeasure(Size availableSize)
+    {
+        if (formattedText == null)
+            return Size.Empty;
+
+        availableSize -= Padding.Value;
+
+        Size textSize = formattedText.Measure(Size.MaxComponents(Size.Empty, availableSize));
+
+        return textSize + Padding.Value;
+    }
+
+    /// <inheritdoc />
+    public override void OnArrange(Rectangle finalRectangle)
+    {
+        finalTextRectangle = finalRectangle - Padding.Value;
+    }
+
+    #endregion LAYOUT
+
     #region PROPERTIES
 
     /// <summary>
@@ -139,105 +240,4 @@ public partial class Text : Visual
         Invalidation.Render);
 
     #endregion PROPERTIES
-
-    #region TEXT
-
-    /// <inheritdoc />
-    public override void OnAttach()
-    {
-        if (formattedText == null)
-        {
-            CreateFormattedText();
-
-            return;
-        }
-
-        formattedText.SetContent(Content.Value);
-        formattedText.SetFormat(GetFormat());
-
-        InvalidateMeasure();
-    }
-
-    /// <inheritdoc />
-    public override void OnDetach(Boolean isReparenting)
-    {
-        if (isReparenting) return;
-
-        formattedText?.Dispose();
-        formattedText = null;
-    }
-
-    private void OnContentChanged()
-    {
-        formattedText?.SetContent(Content.Value);
-
-        InvalidateMeasure();
-    }
-
-    private void OnFormatChanged()
-    {
-        formattedText?.SetFormat(GetFormat());
-
-        InvalidateMeasure();
-    }
-
-    private TextFormat GetFormat()
-    {
-        return new TextFormat(
-            new Font
-            {
-                Family = FontFamily.Value,
-                Size = FontSize.Value,
-                Style = FontStyle.Value,
-                Weight = FontWeight.Value,
-                Stretch = FontStretch.Value
-            },
-            Wrapping.Value,
-            Alignment.Value,
-            Trimming.Value,
-            LineHeight.Value
-        );
-    }
-
-    private void CreateFormattedText()
-    {
-        formattedText = Renderer.CreateFormattedText(Content.Value, GetFormat());
-
-        InvalidateMeasure();
-    }
-
-    /// <inheritdoc />
-    protected override void OnRender()
-    {
-        base.OnRender();
-
-        formattedText?.Draw(finalTextRectangle, TextBrush.Value);
-    }
-
-    #endregion TEXT
-
-    #region LAYOUT
-
-    private Rectangle finalTextRectangle;
-
-    /// <inheritdoc />
-    public override Size OnMeasure(Size availableSize)
-    {
-        if (formattedText == null)
-            return Size.Empty;
-
-        availableSize -= Padding.Value;
-
-        Size textSize = formattedText.Measure(Size.MaxComponents(Size.Empty, availableSize));
-
-        return textSize + Padding.Value;
-    }
-
-    /// <inheritdoc />
-    public override void OnArrange(Rectangle finalRectangle)
-    {
-        finalTextRectangle = finalRectangle - Padding.Value;
-    }
-
-    #endregion LAYOUT
 }

@@ -54,8 +54,6 @@ public sealed partial class Border : BorderBase<Border>, IBorder
         });
     }
 
-    // todo: sometimes properties are above the code, sometimes below. make it consistent (below)
-
     #region PROPERTIES
 
     /// <summary>

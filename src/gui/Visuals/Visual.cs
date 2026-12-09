@@ -51,112 +51,6 @@ public abstract partial class Visual : PropertyHost
         InvalidateMeasure();
     }
 
-    #region PROPERTIES
-
-    /// <summary>
-    ///     The minimum width of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Single, Visual> MinimumWidthProperty = VisualProperty.Declare<Single, Visual>(
-        nameof(MinimumWidth),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumWidth.Value : 1.0f,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The minimum height of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Single, Visual> MinimumHeightProperty = VisualProperty.Declare<Single, Visual>(
-        nameof(MinimumHeight),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumHeight.Value : 1.0f,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The maximum width of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Single, Visual> MaximumWidthProperty = VisualProperty.Declare<Single, Visual>(
-        nameof(MaximumWidth),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumWidth.Value : Single.PositiveInfinity,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The maximum height of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Single, Visual> MaximumHeightProperty = VisualProperty.Declare<Single, Visual>(
-        nameof(MaximumHeight),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumHeight.Value : Single.PositiveInfinity,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The outer margin around this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Thickness, Visual> MarginProperty = VisualProperty.Declare<Thickness, Visual>(
-        nameof(Margin),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Margin.Value : Thickness.Zero,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The inner padding between the bounds of this visual and its content.
-    /// </summary>
-    protected static readonly VisualProperty<Thickness, Visual> PaddingProperty = VisualProperty.Declare<Thickness, Visual>(
-        nameof(Padding),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Padding.Value : Thickness.Zero,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The horizontal alignment of this visual within its layout slot.
-    /// </summary>
-    protected static readonly VisualProperty<HorizontalAlignment, Visual> HorizontalAlignmentProperty = VisualProperty.Declare<HorizontalAlignment, Visual>(
-        nameof(HorizontalAlignment),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.HorizontalAlignment.Value : GUI.HorizontalAlignment.Stretch,
-        Invalidation.Arrange);
-
-    /// <summary>
-    ///     The vertical alignment of this visual within its layout slot.
-    /// </summary>
-    protected static readonly VisualProperty<VerticalAlignment, Visual> VerticalAlignmentProperty = VisualProperty.Declare<VerticalAlignment, Visual>(
-        nameof(VerticalAlignment),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.VerticalAlignment.Value : GUI.VerticalAlignment.Stretch,
-        Invalidation.Arrange);
-
-    /// <summary>
-    ///     The brush used to draw the background of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Brush, Visual> BackgroundProperty = VisualProperty.Declare<Brush, Visual>(
-        nameof(Background),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Background.Value : Brush.Transparent,
-        Invalidation.Render);
-
-    /// <summary>
-    ///     The opacity of this visual, where 0.0 is completely transparent and 1.0 is fully opaque.
-    /// </summary>
-    protected static readonly VisualProperty<Single, Visual> OpacityProperty = VisualProperty.Declare<Single, Visual>(
-        nameof(Opacity),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Opacity.Value : 1.0f,
-        Invalidation.Render);
-
-    /// <summary>
-    ///     Whether this visual allows keyboard focus and tab navigation.
-    /// </summary>
-    protected static readonly VisualProperty<Boolean, Visual> IsNavigableProperty = VisualProperty.Declare<Boolean, Visual>(
-        nameof(IsNavigable),
-        static self => self is {IsAnchor: true, TemplateOwner.IsNavigable.Value: true});
-
-    /// <summary>
-    ///     The visibility of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Visibility, Visual> VisibilityProperty = VisualProperty.Declare<Visibility, Visual>(
-        nameof(Visibility),
-        static self => self.TemplateOwner?.Visibility.Value ?? GUI.Visibility.Visible,
-        Invalidation.Measure);
-
-    /// <summary>
-    ///     The enablement of this visual.
-    /// </summary>
-    protected static readonly VisualProperty<Enablement, Visual> EnablementProperty = VisualProperty.Declare<Enablement, Visual>(
-        nameof(Enablement),
-        static self => self.TemplateOwner?.Enablement.Value ?? GUI.Enablement.Enabled);
-
-    #endregion PROPERTIES
-
     #region HIERARCHY
 
     /// <inheritdoc />
@@ -1096,4 +990,110 @@ public abstract partial class Visual : PropertyHost
     }
 
     #endregion DEBUG
+
+    #region PROPERTIES
+
+    /// <summary>
+    ///     The minimum width of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Single, Visual> MinimumWidthProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MinimumWidth),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumWidth.Value : 1.0f,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The minimum height of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Single, Visual> MinimumHeightProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MinimumHeight),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumHeight.Value : 1.0f,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The maximum width of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Single, Visual> MaximumWidthProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MaximumWidth),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumWidth.Value : Single.PositiveInfinity,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The maximum height of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Single, Visual> MaximumHeightProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(MaximumHeight),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumHeight.Value : Single.PositiveInfinity,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The outer margin around this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Thickness, Visual> MarginProperty = VisualProperty.Declare<Thickness, Visual>(
+        nameof(Margin),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Margin.Value : Thickness.Zero,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The inner padding between the bounds of this visual and its content.
+    /// </summary>
+    protected static readonly VisualProperty<Thickness, Visual> PaddingProperty = VisualProperty.Declare<Thickness, Visual>(
+        nameof(Padding),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Padding.Value : Thickness.Zero,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The horizontal alignment of this visual within its layout slot.
+    /// </summary>
+    protected static readonly VisualProperty<HorizontalAlignment, Visual> HorizontalAlignmentProperty = VisualProperty.Declare<HorizontalAlignment, Visual>(
+        nameof(HorizontalAlignment),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.HorizontalAlignment.Value : GUI.HorizontalAlignment.Stretch,
+        Invalidation.Arrange);
+
+    /// <summary>
+    ///     The vertical alignment of this visual within its layout slot.
+    /// </summary>
+    protected static readonly VisualProperty<VerticalAlignment, Visual> VerticalAlignmentProperty = VisualProperty.Declare<VerticalAlignment, Visual>(
+        nameof(VerticalAlignment),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.VerticalAlignment.Value : GUI.VerticalAlignment.Stretch,
+        Invalidation.Arrange);
+
+    /// <summary>
+    ///     The brush used to draw the background of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Brush, Visual> BackgroundProperty = VisualProperty.Declare<Brush, Visual>(
+        nameof(Background),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Background.Value : Brush.Transparent,
+        Invalidation.Render);
+
+    /// <summary>
+    ///     The opacity of this visual, where 0.0 is completely transparent and 1.0 is fully opaque.
+    /// </summary>
+    protected static readonly VisualProperty<Single, Visual> OpacityProperty = VisualProperty.Declare<Single, Visual>(
+        nameof(Opacity),
+        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Opacity.Value : 1.0f,
+        Invalidation.Render);
+
+    /// <summary>
+    ///     Whether this visual allows keyboard focus and tab navigation.
+    /// </summary>
+    protected static readonly VisualProperty<Boolean, Visual> IsNavigableProperty = VisualProperty.Declare<Boolean, Visual>(
+        nameof(IsNavigable),
+        static self => self is {IsAnchor: true, TemplateOwner.IsNavigable.Value: true});
+
+    /// <summary>
+    ///     The visibility of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Visibility, Visual> VisibilityProperty = VisualProperty.Declare<Visibility, Visual>(
+        nameof(Visibility),
+        static self => self.TemplateOwner?.Visibility.Value ?? GUI.Visibility.Visible,
+        Invalidation.Measure);
+
+    /// <summary>
+    ///     The enablement of this visual.
+    /// </summary>
+    protected static readonly VisualProperty<Enablement, Visual> EnablementProperty = VisualProperty.Declare<Enablement, Visual>(
+        nameof(Enablement),
+        static self => self.TemplateOwner?.Enablement.Value ?? GUI.Enablement.Enabled);
+
+    #endregion PROPERTIES
 }

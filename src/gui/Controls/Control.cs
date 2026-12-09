@@ -75,132 +75,6 @@ public abstract partial class Control : PropertyHost, IControl
 
     #endregion STYLE
 
-    #region PROPERTIES
-
-    /// <summary>
-    ///     The preferred foreground brush of the control.
-    ///     Inherits the parent control's foreground brush if available; otherwise falls back to the theme default.
-    /// </summary>
-    protected static readonly Property<Brush, Control> ForegroundProperty = Property.Declare<Brush, Control>(
-        nameof(Foreground),
-        static self => self.Parent?.Foreground.Value ?? Defaults.ForegroundBrush,
-        alwaysCache: true);
-
-    /// <summary>
-    ///     The preferred background brush of the control.
-    ///     Defaults to transparent.
-    /// </summary>
-    protected static readonly Property<Brush, Control> BackgroundProperty = Property.Declare<Brush, Control>(
-        nameof(Background),
-        Brush.Transparent);
-
-    /// <summary>
-    ///     The opacity of the control, where 0.0 is completely transparent and 1.0 is fully opaque.
-    ///     Defaults to 1.0.
-    /// </summary>
-    protected static readonly Property<Single, Control> OpacityProperty = Property.Declare<Single, Control>(
-        nameof(Opacity),
-        defaultValue: 1.0f);
-
-    /// <summary>
-    ///     The minimum width of this control.
-    ///     Defaults to 1.0.
-    /// </summary>
-    protected static readonly Property<Single, Control> MinimumWidthProperty = Property.Declare<Single, Control>(
-        nameof(MinimumWidth),
-        defaultValue: 1.0f);
-
-    /// <summary>
-    ///     The minimum height of this control.
-    ///     Defaults to 1.0.
-    /// </summary>
-    protected static readonly Property<Single, Control> MinimumHeightProperty = Property.Declare<Single, Control>(
-        nameof(MinimumHeight),
-        defaultValue: 1.0f);
-
-    /// <summary>
-    ///     The maximum width of this control.
-    ///     Defaults to positive infinity (unconstrained).
-    /// </summary>
-    protected static readonly Property<Single, Control> MaximumWidthProperty = Property.Declare<Single, Control>(
-        nameof(MaximumWidth),
-        Single.PositiveInfinity);
-
-    /// <summary>
-    ///     The maximum height of this control.
-    ///     Defaults to positive infinity (unconstrained).
-    /// </summary>
-    protected static readonly Property<Single, Control> MaximumHeightProperty = Property.Declare<Single, Control>(
-        nameof(MaximumHeight),
-        Single.PositiveInfinity);
-
-    /// <summary>
-    ///     The outer margin around this control, specifying the spacing between this control and adjacent elements.
-    ///     Defaults to zero thickness.
-    /// </summary>
-    protected static readonly Property<Thickness, Control> MarginProperty = Property.Declare<Thickness, Control>(
-        nameof(Margin),
-        Thickness.Zero);
-
-    /// <summary>
-    ///     The inner padding of this control, specifying the spacing between this control's bounds and its content.
-    ///     Defaults to zero thickness.
-    /// </summary>
-    protected static readonly Property<Thickness, Control> PaddingProperty = Property.Declare<Thickness, Control>(
-        nameof(Padding),
-        Thickness.Zero);
-
-    /// <summary>
-    ///     The horizontal alignment of this control within its allocated layout slot.
-    ///     Defaults to <see cref="HorizontalAlignment.Stretch" />.
-    /// </summary>
-    protected static readonly Property<HorizontalAlignment, Control> HorizontalAlignmentProperty = Property.Declare<HorizontalAlignment, Control>(
-        nameof(HorizontalAlignment),
-        GUI.HorizontalAlignment.Stretch);
-
-    /// <summary>
-    ///     The vertical alignment of this control within its allocated layout slot.
-    ///     Defaults to <see cref="VerticalAlignment.Stretch" />.
-    /// </summary>
-    protected static readonly Property<VerticalAlignment, Control> VerticalAlignmentProperty = Property.Declare<VerticalAlignment, Control>(
-        nameof(VerticalAlignment),
-        GUI.VerticalAlignment.Stretch);
-
-    /// <summary>
-    ///     Indicates whether this control allows keyboard focus and tab navigation.
-    ///     Defaults to <see langword="false" />.
-    /// </summary>
-    protected static readonly Property<Boolean, Control> IsNavigableProperty = Property.Declare<Boolean, Control>(
-        nameof(IsNavigable),
-        defaultValue: false);
-
-    /// <summary>
-    ///     The visibility of this control.
-    ///     Inherits the parent's visibility and is coerced so a child cannot be more visible than its parent.
-    ///     Defaults to <see cref="Visibility.Visible" />.
-    /// </summary>
-    protected static readonly Property<Visibility, Control> VisibilityProperty = Property.Declare<Visibility, Control>(
-        nameof(Visibility),
-        static self => self.Parent?.Visibility.Value ?? GUI.Visibility.Visible,
-        static (self, val) => Visibilities.Lower(val, self.Parent?.Visibility.Value ?? GUI.Visibility.Visible),
-        alwaysCache: true);
-
-    /// <summary>
-    ///     The enablement of this control, determining whether it can interact with user input.
-    ///     Inherits the parent's enablement. A control cannot be more enabled than its parent or its
-    ///     <see cref="EnablementConstraint" />.
-    ///     Defaults to <see cref="Enablement.Enabled" />.
-    /// </summary>
-    protected static readonly Property<Enablement, Control> EnablementProperty = Property.Declare<Enablement, Control>(
-        nameof(Enablement),
-        static self => self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled,
-        static (self, value) => Enablements.Lower(
-            Enablements.Lower(value, self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled),
-            self.EnablementConstraint),
-        alwaysCache: true);
-
-    #endregion PROPERTIES
-
     #region HIERARCHY
 
     /// <summary>
@@ -524,6 +398,132 @@ public abstract partial class Control : PropertyHost, IControl
     public virtual void OnInput(InputEvent inputEvent) {}
 
     #endregion INPUT
+
+    #region PROPERTIES
+
+    /// <summary>
+    ///     The preferred foreground brush of the control.
+    ///     Inherits the parent control's foreground brush if available; otherwise falls back to the theme default.
+    /// </summary>
+    protected static readonly Property<Brush, Control> ForegroundProperty = Property.Declare<Brush, Control>(
+        nameof(Foreground),
+        static self => self.Parent?.Foreground.Value ?? Defaults.ForegroundBrush,
+        alwaysCache: true);
+
+    /// <summary>
+    ///     The preferred background brush of the control.
+    ///     Defaults to transparent.
+    /// </summary>
+    protected static readonly Property<Brush, Control> BackgroundProperty = Property.Declare<Brush, Control>(
+        nameof(Background),
+        Brush.Transparent);
+
+    /// <summary>
+    ///     The opacity of the control, where 0.0 is completely transparent and 1.0 is fully opaque.
+    ///     Defaults to 1.0.
+    /// </summary>
+    protected static readonly Property<Single, Control> OpacityProperty = Property.Declare<Single, Control>(
+        nameof(Opacity),
+        defaultValue: 1.0f);
+
+    /// <summary>
+    ///     The minimum width of this control.
+    ///     Defaults to 1.0.
+    /// </summary>
+    protected static readonly Property<Single, Control> MinimumWidthProperty = Property.Declare<Single, Control>(
+        nameof(MinimumWidth),
+        defaultValue: 1.0f);
+
+    /// <summary>
+    ///     The minimum height of this control.
+    ///     Defaults to 1.0.
+    /// </summary>
+    protected static readonly Property<Single, Control> MinimumHeightProperty = Property.Declare<Single, Control>(
+        nameof(MinimumHeight),
+        defaultValue: 1.0f);
+
+    /// <summary>
+    ///     The maximum width of this control.
+    ///     Defaults to positive infinity (unconstrained).
+    /// </summary>
+    protected static readonly Property<Single, Control> MaximumWidthProperty = Property.Declare<Single, Control>(
+        nameof(MaximumWidth),
+        Single.PositiveInfinity);
+
+    /// <summary>
+    ///     The maximum height of this control.
+    ///     Defaults to positive infinity (unconstrained).
+    /// </summary>
+    protected static readonly Property<Single, Control> MaximumHeightProperty = Property.Declare<Single, Control>(
+        nameof(MaximumHeight),
+        Single.PositiveInfinity);
+
+    /// <summary>
+    ///     The outer margin around this control, specifying the spacing between this control and adjacent elements.
+    ///     Defaults to zero thickness.
+    /// </summary>
+    protected static readonly Property<Thickness, Control> MarginProperty = Property.Declare<Thickness, Control>(
+        nameof(Margin),
+        Thickness.Zero);
+
+    /// <summary>
+    ///     The inner padding of this control, specifying the spacing between this control's bounds and its content.
+    ///     Defaults to zero thickness.
+    /// </summary>
+    protected static readonly Property<Thickness, Control> PaddingProperty = Property.Declare<Thickness, Control>(
+        nameof(Padding),
+        Thickness.Zero);
+
+    /// <summary>
+    ///     The horizontal alignment of this control within its allocated layout slot.
+    ///     Defaults to <see cref="HorizontalAlignment.Stretch" />.
+    /// </summary>
+    protected static readonly Property<HorizontalAlignment, Control> HorizontalAlignmentProperty = Property.Declare<HorizontalAlignment, Control>(
+        nameof(HorizontalAlignment),
+        GUI.HorizontalAlignment.Stretch);
+
+    /// <summary>
+    ///     The vertical alignment of this control within its allocated layout slot.
+    ///     Defaults to <see cref="VerticalAlignment.Stretch" />.
+    /// </summary>
+    protected static readonly Property<VerticalAlignment, Control> VerticalAlignmentProperty = Property.Declare<VerticalAlignment, Control>(
+        nameof(VerticalAlignment),
+        GUI.VerticalAlignment.Stretch);
+
+    /// <summary>
+    ///     Indicates whether this control allows keyboard focus and tab navigation.
+    ///     Defaults to <see langword="false" />.
+    /// </summary>
+    protected static readonly Property<Boolean, Control> IsNavigableProperty = Property.Declare<Boolean, Control>(
+        nameof(IsNavigable),
+        defaultValue: false);
+
+    /// <summary>
+    ///     The visibility of this control.
+    ///     Inherits the parent's visibility and is coerced so a child cannot be more visible than its parent.
+    ///     Defaults to <see cref="Visibility.Visible" />.
+    /// </summary>
+    protected static readonly Property<Visibility, Control> VisibilityProperty = Property.Declare<Visibility, Control>(
+        nameof(Visibility),
+        static self => self.Parent?.Visibility.Value ?? GUI.Visibility.Visible,
+        static (self, val) => Visibilities.Lower(val, self.Parent?.Visibility.Value ?? GUI.Visibility.Visible),
+        alwaysCache: true);
+
+    /// <summary>
+    ///     The enablement of this control, determining whether it can interact with user input.
+    ///     Inherits the parent's enablement. A control cannot be more enabled than its parent or its
+    ///     <see cref="EnablementConstraint" />.
+    ///     Defaults to <see cref="Enablement.Enabled" />.
+    /// </summary>
+    protected static readonly Property<Enablement, Control> EnablementProperty = Property.Declare<Enablement, Control>(
+        nameof(Enablement),
+        static self => self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled,
+        static (self, value) => Enablements.Lower(
+            Enablements.Lower(value, self.Parent?.Enablement.Value ?? GUI.Enablement.Enabled),
+            self.EnablementConstraint),
+        alwaysCache: true);
+
+    #endregion PROPERTIES
 }
 
 /// <summary>
