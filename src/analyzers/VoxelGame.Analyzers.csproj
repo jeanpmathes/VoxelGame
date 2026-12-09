@@ -12,6 +12,9 @@
 
         <RootNamespace>VoxelGame.Analyzers</RootNamespace>
         <AssemblyName>VoxelGame.Analyzers</AssemblyName>
+
+        <EnableSourceLink>false</EnableSourceLink>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
 
     <ItemGroup>
