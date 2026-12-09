@@ -62,13 +62,13 @@ internal class DemoWindow : Client
 
         harness = new DemoHarness();
 
-        gui.Root?.Child = new ContentControl<DemoHarness>
+        gui.Content = new ContentControl<DemoHarness>
         {
             Content = harness,
             ContentTemplate = ContentTemplate.Create<DemoHarness>(nameof(DemoHarnessView), DemoHarnessView.Create)
         };
 
-        gui.Root?.SetDebugOutlines(false);
+        gui.SetDebugOutlines(false);
     }
 
     protected override void OnInputUpdate(Delta delta, Timer? timer)

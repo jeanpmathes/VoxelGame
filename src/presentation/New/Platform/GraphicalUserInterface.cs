@@ -41,6 +41,12 @@ public sealed class GraphicalUserInterface : IResource
     private readonly Theme theme;
     private readonly ClientInputSource inputSource;
 
+    private Renderer? renderer;
+    private Canvas? canvas;
+
+    private Control? content;
+    private Boolean drawDebugOutlines;
+
     private GraphicalUserInterface(Client client, Theme theme)
     {
         this.client = client;
@@ -50,12 +56,18 @@ public sealed class GraphicalUserInterface : IResource
         client.FocusChanged += OnClientFocusChanged;
     }
 
-    private Renderer? Renderer { get; set; }
-
     /// <summary>
-    ///     The root control of the GUI.
+    ///     The control displayed by the GUI.
     /// </summary>
-    public Canvas? Root { get; private set; } // todo: maybe make this a Element, not Canvas, or maybe remove completely and add a method to just set the content
+    public Control? Content
+    {
+        get => content;
+        set
+        {
+            content = value;
+            canvas?.Child = value;
+        }
+    }
 
     /// <inheritdoc />
     public RID Identifier { get; } = RID.Named<GraphicalUserInterface>("Default");
@@ -69,8 +81,8 @@ public sealed class GraphicalUserInterface : IResource
         inputSource.Dispose();
         client.FocusChanged -= OnClientFocusChanged;
 
-        Root?.Dispose();
-        Renderer?.Dispose();
+        canvas?.Dispose();
+        renderer?.Dispose();
     }
 
     /// <summary>
@@ -90,12 +102,26 @@ public sealed class GraphicalUserInterface : IResource
     /// <param name="size">The initial screen size.</param>
     public void Load(Vector2i size)
     {
-        Renderer = new Renderer(client);
-        Root = Canvas.Create(Renderer, theme);
+        renderer = new Renderer(client);
+        canvas = Canvas.Create(renderer, theme);
 
-        inputSource.AddReceiver(new InputScaleWithCanvasAdapter(Root, new InputForwardToBindingAdapter(Binding.Observe<Canvas, IInputReceiver?>(Root, static root => root.Input))));
+        inputSource.AddReceiver(new InputScaleWithCanvasAdapter(canvas, new InputForwardToBindingAdapter(Binding.Observe<Canvas, IInputReceiver?>(canvas, static root => root.Input))));
 
-        Root.SetRenderingSize(new Size(size.X, size.Y));
+        canvas.SetRenderingSize(new Size(size.X, size.Y));
+        canvas.SetDebugOutlines(drawDebugOutlines);
+
+        canvas.Child = content;
+    }
+
+    /// <summary>
+    ///     Sets whether to draw debug outlines for controls.
+    /// </summary>
+    /// <param name="enabled"><see langword="true" /> to draw debug outlines; <see langword="false" /> to disable them.</param>
+    public void SetDebugOutlines(Boolean enabled)
+    {
+        drawDebugOutlines = enabled;
+
+        canvas?.SetDebugOutlines(enabled);
     }
 
     /// <summary>
@@ -103,7 +129,7 @@ public sealed class GraphicalUserInterface : IResource
     /// </summary>
     public void Render()
     {
-        Root?.Render();
+        canvas?.Render();
     }
 
     /// <summary>
@@ -112,12 +138,12 @@ public sealed class GraphicalUserInterface : IResource
     /// <param name="size">The new size of the screen.</param>
     public void Resize(Vector2i size)
     {
-        Root?.SetRenderingSize(new Size(size.X, size.Y));
+        canvas?.SetRenderingSize(new Size(size.X, size.Y));
     }
 
     private void OnClientFocusChanged(Object? sender, FocusChangeEventArgs args)
     {
         if (!args.NewFocus)
-            Root?.Input?.HandlePointerFocusLost();
+            canvas?.Input?.HandlePointerFocusLost();
     }
 }
