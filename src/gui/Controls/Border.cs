@@ -79,7 +79,7 @@ public sealed partial class Border : BorderBase<Border>, IBorder
 
     static Border()
     {
-        PaddingProperty.Override<Border>(Defaults.Border.Padding);
+        PaddingProperty.Override<Border>(new Thickness(8.0f));
     }
 
     #endregion PROPERTIES

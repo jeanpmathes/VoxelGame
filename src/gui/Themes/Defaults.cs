@@ -21,7 +21,6 @@ using System;
 using VoxelGame.Core.Visuals.Colors;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
-using VoxelGame.GUI.Drawing;
 using VoxelGame.GUI.Drawing.Brushes;
 using VoxelGame.GUI.Styles;
 using VoxelGame.GUI.Utilities;
@@ -34,11 +33,6 @@ namespace VoxelGame.GUI.Themes;
 /// </summary>
 public static class Defaults
 {
-    /// <summary>
-    ///     The default space between adjacent children of a layout.
-    /// </summary>
-    public const Single Spacing = 8.0f;
-
     /// <summary>
     ///     The default background color, used for <see cref="BackgroundBrush" /> and derived theme colors.
     /// </summary>
@@ -53,16 +47,6 @@ public static class Defaults
     ///     The default background brush.
     /// </summary>
     public static readonly Brush BackgroundBrush = new SolidColorBrush(BackgroundColor);
-
-    /// <summary>
-    ///     The default semi-transparent background brush.
-    /// </summary>
-    public static readonly Brush TransparentBackgroundBrush = SolidColorBrush.FromRGBA32(red: 17, green: 17, blue: 17, alpha: 204);
-
-    /// <summary>
-    ///     The default darker / alternative background brush.
-    /// </summary>
-    public static readonly Brush BackgroundAlternativeBrush = SolidColorBrush.FromRGB32(red: 8, green: 8, blue: 8);
 
     /// <summary>
     ///     The default foreground brush.
@@ -81,7 +65,9 @@ public static class Defaults
     /// <returns>The created canvas style.</returns>
     public static Style<Canvas> CreateCanvasStyle(Boolean isTransparent)
     {
-        return Styling.Create<Canvas>($"{nameof(Defaults)}.{nameof(Canvas)}", s => s.Set(static c => c.Background, isTransparent ? TransparentBackgroundBrush : BackgroundBrush));
+        Brush background = isTransparent ? SolidColorBrush.FromRGBA32(red: 17, green: 17, blue: 17, alpha: 204) : BackgroundBrush;
+
+        return Styling.Create<Canvas>($"{nameof(Defaults)}.{nameof(Canvas)}", s => s.Set(static c => c.Background, background));
     }
 
     /// <summary>
@@ -115,39 +101,11 @@ public static class Defaults
         public static readonly ColorS Yellow = ColorS.FromRGB32(red: 230, green: 180, blue: 30);
     }
 
-    // todo: defaults that are used just once could be inlined
-
-    /// <summary>
-    ///     Default values for <see cref="Controls.Border" /> controls.
-    /// </summary>
-    public static class Border
-    {
-        /// <summary>
-        ///     The default padding between a border and its child.
-        /// </summary>
-        public static readonly Thickness Padding = new(8.0f);
-    }
-
     /// <summary>
     ///     Default values and styles for <see cref="Controls.Button{TContent}">buttons</see>.
     /// </summary>
     public static class Button
     {
-        /// <summary>
-        ///     The default border stroke style of a focused button.
-        /// </summary>
-        public const StrokeStyle FocusedStrokeStyle = StrokeStyle.Squared;
-
-        /// <summary>
-        ///     The default padding of a button.
-        /// </summary>
-        public static readonly Thickness Padding = new(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f);
-
-        /// <summary>
-        ///     The default border width of a button.
-        /// </summary>
-        public static readonly Width BorderWidth = new(2.0f);
-
         /// <summary>
         ///     The default button state brushes, derived from <see cref="Palette.White" />.
         /// </summary>

@@ -20,7 +20,6 @@
 using System;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
-using VoxelGame.GUI.Themes;
 
 namespace VoxelGame.GUI.Controls.Bases;
 
@@ -50,7 +49,7 @@ public abstract partial class LinearLayoutBase<TControl> : LayoutBase<TControl> 
     ///     <see cref="Visibility.Collapsed" /> children do not add spacing.
     /// </summary>
     protected static readonly Property<Single, LinearLayoutBase<TControl>> SpacingProperty =
-        Property.Declare<Single, LinearLayoutBase<TControl>>(nameof(Spacing), Defaults.Spacing);
+        Property.Declare<Single, LinearLayoutBase<TControl>>(nameof(Spacing), defaultValue: 8.0f);
 
     #endregion PROPERTIES
 }

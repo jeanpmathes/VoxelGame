@@ -80,7 +80,7 @@ public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TCont
     /// </summary>
     private static readonly Property<Width, Button<TContent>> borderWidthProperty = Property.Declare<Width, Button<TContent>>(
         nameof(BorderWidth),
-        Defaults.Button.BorderWidth);
+        new Width(2.0f));
 
     /// <summary>
     ///     The corner radius of the border.
@@ -94,12 +94,12 @@ public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TCont
     /// </summary>
     private static readonly Property<StrokeStyle, Button<TContent>> borderStrokeStyleProperty = Property.Declare<StrokeStyle, Button<TContent>>(
         nameof(BorderStrokeStyle),
-        static self => self.IsKeyboardFocused ? Defaults.Button.FocusedStrokeStyle : StrokeStyle.Solid);
+        static self => self.IsKeyboardFocused ? StrokeStyle.Squared : StrokeStyle.Solid);
 
     static Button()
     {
         IsNavigableProperty.Override<Button<TContent>>(value: true);
-        PaddingProperty.Override<Button<TContent>>(Defaults.Button.Padding);
+        PaddingProperty.Override<Button<TContent>>(new Thickness(left: 16.0f, top: 5.0f, right: 16.0f, bottom: 5.0f));
 
         ForegroundProperty.Override<Button<TContent>>(static self =>
             self.Enablement.Value.IsDisabled
