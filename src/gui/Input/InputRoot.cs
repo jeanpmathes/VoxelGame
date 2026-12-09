@@ -28,14 +28,12 @@ namespace VoxelGame.GUI.Input;
 /// </summary>
 public sealed class InputRoot : IInputReceiver, IDisposable
 {
-    // todo: work on the case that controls receive hover when created directly under pointer
-
     private readonly Visual root;
 
     private Visual? hoveredVisual;
     private Route hoverRoute = Route.Empty;
 
-    private Point lastPointerPosition;
+    private Point? lastPointerPosition;
 
     /// <summary>
     ///     Creates a new <see cref="InputRoot" /> with the specified root visual.
@@ -82,14 +80,23 @@ public sealed class InputRoot : IInputReceiver, IDisposable
         previousFocusedVisual?.HandlePointerFocusLost();
         newFocusedVisual?.HandlePointerFocusGained();
 
-        UpdateHoveredVisual(PointerFocus.GetFocused() ?? PerformHitTest(lastPointerPosition));
+        UpdateHoveredVisual(GetHoverTarget(lastPointerPosition));
     }
 
-    private Visual? PerformHitTest(Point point)
+    /// <summary>
+    ///     Updates the hovered visual for the last known pointer position.
+    ///     Call this after the layout changed, so that visuals that appear or move under the pointer become hovered.
+    /// </summary>
+    internal void UpdateHover()
+    {
+        UpdateHoveredVisual(GetHoverTarget(lastPointerPosition));
+    }
+
+    private Visual? PerformHitTest(Point point, Boolean includeDisabled)
     {
         Visual current = root;
 
-        if (!CanReceiveInput(current))
+        if (!IsHit(current, includeDisabled))
             return null;
 
         if (!current.Bounds.Contains(point))
@@ -103,7 +110,7 @@ public sealed class InputRoot : IInputReceiver, IDisposable
             {
                 Visual child = current.Children[index];
 
-                if (!CanReceiveInput(child))
+                if (!IsHit(child, includeDisabled))
                     continue;
 
                 // As the bounds are in the parent coordinate system, we use the parent (current) for the transformation.
@@ -121,9 +128,9 @@ public sealed class InputRoot : IInputReceiver, IDisposable
         }
     }
 
-    private static Boolean CanReceiveInput(Visual visual)
+    private static Boolean IsHit(Visual visual, Boolean includeDisabled)
     {
-        return visual.Enablement.Value.CanReceiveInput && visual.Visibility.Value.IsVisible;
+        return visual.Visibility.Value.IsVisible && (includeDisabled || visual.Enablement.Value.CanReceiveInput);
     }
 
     private Visual? GetKeyboardTarget()
@@ -133,7 +140,12 @@ public sealed class InputRoot : IInputReceiver, IDisposable
 
     private Visual? GetPointerTarget(Point point)
     {
-        return PointerFocus.GetFocused() ?? PerformHitTest(point);
+        return PointerFocus.GetFocused() ?? PerformHitTest(point, includeDisabled: false);
+    }
+
+    private Visual? GetHoverTarget(Point? point)
+    {
+        return PointerFocus.GetFocused() ?? (point is {} position ? PerformHitTest(position, includeDisabled: true) : null);
     }
 
     private static Boolean HandleEvent(InputEvent inputEvent)
@@ -326,7 +338,7 @@ public sealed class InputRoot : IInputReceiver, IDisposable
 
         Boolean handled = target != null && HandleEvent(new PointerMoveEvent(target, position, deltaX, deltaY));
 
-        UpdateHoveredVisual(PointerFocus.GetFocused() ?? target);
+        UpdateHoveredVisual(GetHoverTarget(position));
 
         return handled;
     }

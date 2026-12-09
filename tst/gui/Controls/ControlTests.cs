@@ -236,6 +236,53 @@ public class ControlTests
     }
 
     [Fact]
+    public void Control_IsHovered_ShouldBeTrueWhenCreatedUnderPointer()
+    {
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+        canvas.SetRenderingSize(new Size(Width: 500, Height: 500));
+
+        canvas.MovePointerTo(new Point(X: 100f, Y: 100f));
+
+        MockControl control = new();
+        canvas.Child = control;
+
+        canvas.Render();
+
+        Assert.True(control.IsHovered);
+    }
+
+    [Fact]
+    public void Control_IsHovered_ShouldBeTrueWhenDisabledControlIsUnderPointer()
+    {
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+
+        MockControl control = new() {Enablement = Enablement.Disabled};
+        canvas.Child = control;
+        canvas.SetRenderingSize(new Size(Width: 500, Height: 500));
+
+        canvas.MovePointerTo(control);
+
+        Assert.True(control.IsHovered);
+    }
+
+    [Fact]
+    public void Control_IsHovered_ShouldBeTrueWhenEnabledUnderPointer()
+    {
+        using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+
+        MockControl control = new() {Enablement = Enablement.Disabled};
+        canvas.Child = control;
+        canvas.SetRenderingSize(new Size(Width: 500, Height: 500));
+
+        canvas.MovePointerTo(control);
+
+        control.Enablement = Enablement.Enabled;
+        canvas.Render();
+
+        Assert.True(control.IsHovered);
+    }
+
+    [Fact]
     public void Control_Enablement_ShouldUpdateWhenValueReadByConstraintChanges()
     {
         using Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());

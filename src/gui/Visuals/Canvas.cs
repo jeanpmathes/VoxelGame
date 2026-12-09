@@ -69,6 +69,14 @@ public partial class Canvas : Visual
     }
 
     /// <inheritdoc />
+    public override void OnArrange(Rectangle finalRectangle)
+    {
+        base.OnArrange(finalRectangle);
+
+        Input?.UpdateHover();
+    }
+
+    /// <inheritdoc />
     public override void Render(Rectangle clip)
     {
         if (IsTreeValid) return;
