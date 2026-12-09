@@ -30,10 +30,9 @@ using VoxelGame.GUI.Rendering;
 using VoxelGame.GUI.Utilities;
 using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Observable;
+using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.GUI.Visuals;
-
-// todo: use less null suppression exclamation marks here, maybe add exceptions instead or other checks
 
 /// <summary>
 ///     The abstract base class for all visuals in the visual tree.
@@ -126,6 +125,7 @@ public abstract partial class Visual : PropertyHost
     /// <summary>
     ///     Whether this visual is attached to the visual root.
     /// </summary>
+    [MemberNotNullWhen(returnValue: true, nameof(TemplateOwner))]
     protected Boolean IsAttached { get; private set; }
 
     /// <summary>
@@ -144,7 +144,10 @@ public abstract partial class Visual : PropertyHost
 
         IsRoot = true;
 
-        Attach(TemplateOwner!);
+        if (!IsAnchor)
+            throw Exceptions.InvalidOperation("Only the anchor of a control template can be set as root.");
+
+        Attach(TemplateOwner);
     }
 
     /// <summary>
@@ -190,6 +193,7 @@ public abstract partial class Visual : PropertyHost
     /// <summary>
     ///     Whether this visual is the anchor of a control template, i.e. the first visual in the template.
     /// </summary>
+    [MemberNotNullWhen(returnValue: true, nameof(TemplateOwner))]
     public partial Boolean IsAnchor { get; private protected set; }
 
     private readonly List<Visual> children = [];
@@ -239,7 +243,7 @@ public abstract partial class Visual : PropertyHost
         child.Parent = this;
 
         if (IsAttached)
-            child.Attach(TemplateOwner!);
+            child.Attach(TemplateOwner);
 
         HandleChildAdded(child);
     }
@@ -258,7 +262,7 @@ public abstract partial class Visual : PropertyHost
         child.Parent = this;
 
         if (IsAttached)
-            child.Attach(TemplateOwner!);
+            child.Attach(TemplateOwner);
 
         HandleChildAdded(child);
     }
@@ -336,7 +340,7 @@ public abstract partial class Visual : PropertyHost
         IsAttached = true;
 
         if (IsAnchor)
-            newOwner = TemplateOwner!;
+            newOwner = TemplateOwner;
 
         TemplateOwner = newOwner;
         renderer ??= Parent?.renderer;
@@ -824,7 +828,7 @@ public abstract partial class Visual : PropertyHost
     ///     Gets the renderer to render this visual with.
     ///     Is guaranteed to be non-null in <see cref="OnRender" /> and when attached.
     /// </summary>
-    protected IRenderer Renderer => renderer!;
+    protected IRenderer Renderer => renderer ?? throw Exceptions.InvalidOperation("The renderer is only available while the visual is attached.");
 
     /// <summary>
     ///     Called when this visual should render itself.
@@ -998,7 +1002,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MinimumWidthProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MinimumWidth),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumWidth.Value : 1.0f,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.MinimumWidth.Value : 1.0f,
         Invalidation.Measure);
 
     /// <summary>
@@ -1006,7 +1010,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MinimumHeightProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MinimumHeight),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MinimumHeight.Value : 1.0f,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.MinimumHeight.Value : 1.0f,
         Invalidation.Measure);
 
     /// <summary>
@@ -1014,7 +1018,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MaximumWidthProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MaximumWidth),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumWidth.Value : Single.PositiveInfinity,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.MaximumWidth.Value : Single.PositiveInfinity,
         Invalidation.Measure);
 
     /// <summary>
@@ -1022,7 +1026,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> MaximumHeightProperty = VisualProperty.Declare<Single, Visual>(
         nameof(MaximumHeight),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.MaximumHeight.Value : Single.PositiveInfinity,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.MaximumHeight.Value : Single.PositiveInfinity,
         Invalidation.Measure);
 
     /// <summary>
@@ -1030,7 +1034,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Thickness, Visual> MarginProperty = VisualProperty.Declare<Thickness, Visual>(
         nameof(Margin),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Margin.Value : Thickness.Zero,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.Margin.Value : Thickness.Zero,
         Invalidation.Measure);
 
     /// <summary>
@@ -1038,7 +1042,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Thickness, Visual> PaddingProperty = VisualProperty.Declare<Thickness, Visual>(
         nameof(Padding),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Padding.Value : Thickness.Zero,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.Padding.Value : Thickness.Zero,
         Invalidation.Measure);
 
     /// <summary>
@@ -1046,7 +1050,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<HorizontalAlignment, Visual> HorizontalAlignmentProperty = VisualProperty.Declare<HorizontalAlignment, Visual>(
         nameof(HorizontalAlignment),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.HorizontalAlignment.Value : GUI.HorizontalAlignment.Stretch,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.HorizontalAlignment.Value : GUI.HorizontalAlignment.Stretch,
         Invalidation.Arrange);
 
     /// <summary>
@@ -1054,7 +1058,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<VerticalAlignment, Visual> VerticalAlignmentProperty = VisualProperty.Declare<VerticalAlignment, Visual>(
         nameof(VerticalAlignment),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.VerticalAlignment.Value : GUI.VerticalAlignment.Stretch,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.VerticalAlignment.Value : GUI.VerticalAlignment.Stretch,
         Invalidation.Arrange);
 
     /// <summary>
@@ -1062,7 +1066,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Brush, Visual> BackgroundProperty = VisualProperty.Declare<Brush, Visual>(
         nameof(Background),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Background.Value : Brush.Transparent,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.Background.Value : Brush.Transparent,
         Invalidation.Render);
 
     /// <summary>
@@ -1070,7 +1074,7 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     protected static readonly VisualProperty<Single, Visual> OpacityProperty = VisualProperty.Declare<Single, Visual>(
         nameof(Opacity),
-        static self => self is {IsAnchor: true, TemplateOwner: not null} ? self.TemplateOwner.Opacity.Value : 1.0f,
+        static self => self is {IsAnchor: true} ? self.TemplateOwner.Opacity.Value : 1.0f,
         Invalidation.Render);
 
     /// <summary>
