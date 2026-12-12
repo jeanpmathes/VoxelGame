@@ -30,7 +30,7 @@ namespace VoxelGame.GUI.Visuals;
 ///     Draws a border and background around its child visual.
 /// </summary>
 /// <seealso cref="Controls.Border" />
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public partial class Border : Visual
 {
     /// <summary>

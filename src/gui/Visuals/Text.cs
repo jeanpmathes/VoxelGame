@@ -31,7 +31,7 @@ namespace VoxelGame.GUI.Visuals;
 ///     Displays text.
 /// </summary>
 /// <seealso cref="Controls.Text" />
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public partial class Text : Visual
 {
     private IFormattedText? formattedText;

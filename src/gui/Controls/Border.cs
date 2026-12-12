@@ -38,7 +38,7 @@ public partial interface IBorder : IControl;
 ///     A <see cref="Border" /> draws a border and background around its child control.
 /// </summary>
 /// <seealso cref="Visuals.Border" />
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public sealed partial class Border : BorderBase<Border>, IBorder
 {
     /// <inheritdoc />

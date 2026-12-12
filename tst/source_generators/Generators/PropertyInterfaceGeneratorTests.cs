@@ -60,7 +60,7 @@ public class PropertyInterfaceGeneratorTests
                                       public partial interface IBaseControl;
 
                                       /// <summary>Test base control.</summary>
-                                      [GeneratePropertyAccessors]
+                                      [GenerateHostedPropertyAccessors]
                                       public class BaseControl : IBaseControl
                                       {
                                           /// <summary>Test size property.</summary>
@@ -82,7 +82,7 @@ public class PropertyInterfaceGeneratorTests
                                       }
 
                                       /// <summary>Test derived control.</summary>
-                                      [GeneratePropertyAccessors]
+                                      [GenerateHostedPropertyAccessors]
                                       public class DerivedControl<T> : BaseControl, IDerivedControl
                                       {
                                           /// <summary>Test label property.</summary>
@@ -141,7 +141,7 @@ public class PropertyInterfaceGeneratorTests
                                       public sealed class Style<TControl>;
 
                                       /// <summary>Test text base.</summary>
-                                      [GeneratePropertyAccessors]
+                                      [GenerateHostedPropertyAccessors]
                                       public abstract class TextBase<TControl> : BaseControl where TControl : TextBase<TControl>
                                       {
                                           /// <summary>Test font size property.</summary>

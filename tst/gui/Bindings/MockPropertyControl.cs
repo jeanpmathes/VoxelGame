@@ -32,7 +32,7 @@ namespace VoxelGame.GUI.Tests.Bindings;
 ///     A control with properties that cover defaults, coercion, dependencies and change callbacks.
 /// </summary>
 [Observable]
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public partial class MockPropertyControl : Control<MockPropertyControl>
 {
     /// <summary>

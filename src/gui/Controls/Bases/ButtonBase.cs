@@ -30,7 +30,7 @@ namespace VoxelGame.GUI.Controls.Bases;
 /// </summary>
 /// <typeparam name="TContent">The type of the content displayed on the button.</typeparam>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 [Observable]
 public abstract partial class ButtonBase<TContent, TControl> : DisplayBase<TContent, TControl>
     where TContent : class

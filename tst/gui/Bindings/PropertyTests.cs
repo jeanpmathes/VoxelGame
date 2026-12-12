@@ -710,7 +710,7 @@ public sealed partial class PropertyTests : IDisposable
 #pragma warning restore MVGA0011
     }
 
-    [GeneratePropertyAccessors]
+    [GenerateHostedPropertyAccessors]
     private sealed partial class MockIsolatedPropertyControl : MockPropertyControl
     {
         /// <summary>

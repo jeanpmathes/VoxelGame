@@ -30,7 +30,7 @@ namespace VoxelGame.GUI.Controls.Bases;
 ///     Abstract base class for text block controls, which display read-only text content.
 /// </summary>
 /// <typeparam name="TControl">The type of the control that inherits from this base class.</typeparam>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public abstract partial class TextBase<TControl> : SingleChildControl<TControl>
     where TControl : TextBase<TControl>
 {

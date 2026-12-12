@@ -28,7 +28,7 @@ namespace VoxelGame.Annotations.Attributes;
 ///     <list type="bullet">
 ///         <item>
 ///             hosted property accessors, if the declaring class is marked with
-///             <see cref="GeneratePropertyAccessorsAttribute" />;
+///             <see cref="GenerateHostedPropertyAccessorsAttribute" />;
 ///         </item>
 ///         <item>public instance properties with a public getter, excluding indexers and ref-returning properties.</item>
 ///     </list>

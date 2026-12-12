@@ -39,7 +39,7 @@ public partial interface IButton : IDisplay;
 ///     A <see cref="Display{TContent}" /> that can be clicked to perform an action.
 /// </summary>
 /// <typeparam name="TContent">The type of the content displayed on the button.</typeparam>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TContent>>, IButton
     where TContent : class
 {

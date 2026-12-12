@@ -1,4 +1,4 @@
-// <copyright file="PropertyAccessorGenerator.cs" company="VoxelGame">
+// <copyright file="HostedPropertyAccessorGenerator.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //
@@ -29,15 +29,15 @@ using VoxelGame.SourceGenerators.Utilities;
 namespace VoxelGame.SourceGenerators.Generators;
 
 /// <summary>
-///     Generates the property accessors of classes marked with <see cref="GeneratePropertyAccessorsAttribute" />.
+///     Generates the property accessors of classes marked with <see cref="GenerateHostedPropertyAccessorsAttribute" />.
 /// </summary>
 [Generator]
-public sealed class PropertyAccessorGenerator : IIncrementalGenerator
+public sealed class HostedPropertyAccessorGenerator : IIncrementalGenerator
 {
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        String attributeName = typeof(GeneratePropertyAccessorsAttribute).FullName ?? nameof(GeneratePropertyAccessorsAttribute);
+        String attributeName = typeof(GenerateHostedPropertyAccessorsAttribute).FullName ?? nameof(GenerateHostedPropertyAccessorsAttribute);
 
         IncrementalValuesProvider<ClassModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(attributeName,
                 static (s, _) => IsSyntaxTargetForGeneration(s),
@@ -58,7 +58,7 @@ public sealed class PropertyAccessorGenerator : IIncrementalGenerator
         if (context.TargetSymbol is not INamedTypeSymbol type)
             return null;
 
-        INamedTypeSymbol? hostedProperty = PropertyAccessors.GetPropertyType(context.SemanticModel.Compilation);
+        INamedTypeSymbol? hostedProperty = HostedPropertyAccessors.GetPropertyType(context.SemanticModel.Compilation);
         EquatableArray<AccessorModel> accessors = GetAccessorModels(type, hostedProperty);
 
         if (accessors.Length == 0)
@@ -79,7 +79,7 @@ public sealed class PropertyAccessorGenerator : IIncrementalGenerator
 
         foreach (ISymbol member in type.GetMembers())
         {
-            if (member is IFieldSymbol field && PropertyAccessors.TryGet(field, hostedProperty, out String name, out ITypeSymbol? valueType))
+            if (member is IFieldSymbol field && HostedPropertyAccessors.TryGet(field, hostedProperty, out String name, out ITypeSymbol? valueType))
                 accessors.Add(new AccessorModel(field.Name, name, valueType.ToDisplayString(SourceCodeTools.SymbolDisplayFormat)));
         }
 
@@ -90,14 +90,14 @@ public sealed class PropertyAccessorGenerator : IIncrementalGenerator
     {
         String result = GenerateSource(model);
 
-        context.AddSource($"{NameTools.SanitizeForIO(model.DeclaringType)}_PropertyAccessors.g.cs", SourceText.From(result, Encoding.UTF8));
+        context.AddSource($"{NameTools.SanitizeForIO(model.DeclaringType)}_HostedPropertyAccessors.g.cs", SourceText.From(result, Encoding.UTF8));
     }
 
     private static String GenerateSource(ClassModel model)
     {
         StringBuilder builder = new();
 
-        builder.AppendPreamble<PropertyAccessorGenerator>().AppendNamespace(model.Namespace);
+        builder.AppendPreamble<HostedPropertyAccessorGenerator>().AppendNamespace(model.Namespace);
 
         builder.AppendNestedClass(model.Type,
             (content, indent) =>

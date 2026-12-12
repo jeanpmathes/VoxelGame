@@ -1,4 +1,4 @@
-// <copyright file="PropertyAccessors.cs" company="VoxelGame">
+// <copyright file="HostedPropertyAccessors.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //
@@ -24,11 +24,12 @@ using Microsoft.CodeAnalysis;
 namespace VoxelGame.SourceGenerators.Utilities;
 
 /// <summary>
-///     Determines the property accessors that are generated for the property fields of a class. A property field is a
+///     Determines the hosted property accessors that are generated for the property fields of a class. A property field is
+///     a
 ///     static field that holds a hosted property, meaning its type is or derives from
 ///     <c>VoxelGame.GUI.Bindings.Property&lt;T&gt;</c>, and whose name ends with <c>Property</c>.
 /// </summary>
-public static class PropertyAccessors
+public static class HostedPropertyAccessors
 {
     /// <summary>
     ///     The suffix of the names of property fields.

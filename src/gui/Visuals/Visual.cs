@@ -38,7 +38,7 @@ namespace VoxelGame.GUI.Visuals;
 ///     The abstract base class for all visuals in the visual tree.
 ///     A visual can be measured, arranged, and rendered.
 /// </summary>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 [Observable]
 public abstract partial class Visual : PropertyHost
 {

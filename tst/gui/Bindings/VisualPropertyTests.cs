@@ -71,7 +71,7 @@ public partial class VisualPropertyTests
         Assert.Equal(firstCount, visual.MeasureCalls);
     }
 
-    [GeneratePropertyAccessors]
+    [GenerateHostedPropertyAccessors]
     private sealed partial class MockInvalidatingVisual : MockVisual
     {
         /// <summary>

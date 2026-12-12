@@ -1,4 +1,4 @@
-// <copyright file="GeneratePropertyAccessorsAttribute.cs" company="VoxelGame">
+// <copyright file="GenerateHostedPropertyAccessorsAttribute.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //
@@ -23,11 +23,11 @@ using JetBrains.Annotations;
 namespace VoxelGame.Annotations.Attributes;
 
 /// <summary>
-///     Marks a partial class for property accessor generation by <c>PropertyAccessorGenerator</c>. For each static
-///     field of the class that holds a hosted property and ends with <c>Property</c>, the generator adds a public
+///     Marks a partial class for hosted property accessor generation by <c>HostedPropertyAccessorGenerator</c>. For each
+///     static field of the class that holds a hosted property and ends with <c>Property</c>, the generator adds a public
 ///     accessor property named after the prefix with an uppercase first letter. The accessor always has both a getter
 ///     and a setter, regardless of the field's accessibility, and inherits the field's documentation.
 /// </summary>
 [MeansImplicitUse(ImplicitUseTargetFlags.WithMembers)]
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
-public sealed class GeneratePropertyAccessorsAttribute : Attribute;
+public sealed class GenerateHostedPropertyAccessorsAttribute : Attribute;

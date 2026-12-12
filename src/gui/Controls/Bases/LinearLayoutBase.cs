@@ -28,7 +28,7 @@ namespace VoxelGame.GUI.Controls.Bases;
 ///     or vertically.
 /// </summary>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public abstract partial class LinearLayoutBase<TControl> : LayoutBase<TControl> where TControl : LinearLayoutBase<TControl>
 {
     /// <summary>

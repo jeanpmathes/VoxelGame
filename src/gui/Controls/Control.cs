@@ -44,7 +44,7 @@ public partial interface IControl;
 /// <summary>
 ///     The base class of all controls, meaning logical controls.
 /// </summary>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 [Observable]
 public abstract partial class Control : PropertyHost, IControl
 {
@@ -531,7 +531,7 @@ public abstract partial class Control : PropertyHost, IControl
 ///     The generic variant is needed for templating.
 /// </summary>
 /// <typeparam name="TSelf">The type of the control itself.</typeparam>
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public abstract partial class Control<TSelf> : Control where TSelf : Control<TSelf>
 {
     private static ControlTemplate<TSelf>? defaultTemplate;

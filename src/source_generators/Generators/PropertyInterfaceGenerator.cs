@@ -35,7 +35,7 @@ namespace VoxelGame.SourceGenerators.Generators;
 public sealed class PropertyInterfaceGenerator : IIncrementalGenerator
 {
     private static readonly String interfaceAttributeName = typeof(GeneratePropertyInterfaceAttribute).FullName ?? nameof(GeneratePropertyInterfaceAttribute);
-    private static readonly String accessorsAttributeName = typeof(GeneratePropertyAccessorsAttribute).FullName ?? nameof(GeneratePropertyAccessorsAttribute);
+    private static readonly String accessorsAttributeName = typeof(GenerateHostedPropertyAccessorsAttribute).FullName ?? nameof(GenerateHostedPropertyAccessorsAttribute);
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -64,7 +64,7 @@ public sealed class PropertyInterfaceGenerator : IIncrementalGenerator
         KnownTypes knownTypes = new(
             context.SemanticModel.Compilation.GetTypeByMetadataName(interfaceAttributeName),
             context.SemanticModel.Compilation.GetTypeByMetadataName(accessorsAttributeName),
-            PropertyAccessors.GetPropertyType(context.SemanticModel.Compilation));
+            HostedPropertyAccessors.GetPropertyType(context.SemanticModel.Compilation));
 
         HashSet<String> existingNames = GetExistingMemberNames(@interface, knownTypes);
         List<MemberModel> members = [];
@@ -151,7 +151,7 @@ public sealed class PropertyInterfaceGenerator : IIncrementalGenerator
 
     private static MemberModel? GetAccessorModel(IFieldSymbol field, INamedTypeSymbol? hostedProperty)
     {
-        if (!PropertyAccessors.TryGet(field, hostedProperty, out String name, out ITypeSymbol? valueType) || SymbolTools.UsesTypeParameter(valueType))
+        if (!HostedPropertyAccessors.TryGet(field, hostedProperty, out String name, out ITypeSymbol? valueType) || SymbolTools.UsesTypeParameter(valueType))
             return null;
 
         return new MemberModel(

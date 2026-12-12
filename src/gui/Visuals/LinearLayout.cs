@@ -28,7 +28,7 @@ namespace VoxelGame.GUI.Visuals;
 ///     A linear layout arranges its children in a single line, either horizontally or vertically.
 /// </summary>
 /// <seealso cref="Controls.LinearLayout" />
-[GeneratePropertyAccessors]
+[GenerateHostedPropertyAccessors]
 public partial class LinearLayout : Layout
 {
     /// <inheritdoc />
