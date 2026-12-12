@@ -38,7 +38,7 @@ public static class Command
     /// </summary>
     /// <param name="action">The action to execute when the command is executed.</param>
     /// <returns>A command that executes the given action.</returns>
-    public static ICommand<Object> FromAction(Action action)
+    public static ActionCommand FromAction(Action action)
     {
         return new ActionCommand(action);
     }
@@ -53,7 +53,7 @@ public static class Command
     /// </param>
     /// <typeparam name="TArgument">The type of the argument passed to the command and the action.</typeparam>
     /// <returns>A command that executes the given action with an argument.</returns>
-    public static ICommand<TArgument> FromAction<TArgument>(Action<TArgument> action)
+    public static ActionCommand<TArgument> FromAction<TArgument>(Action<TArgument> action)
     {
         return new ActionCommand<TArgument>(action);
     }
@@ -71,36 +71,6 @@ public static class Command
         public void Dispose()
         {
             // Nothing to dispose of.
-        }
-    }
-
-    private sealed class ActionCommand(Action action) : ICommand<Object>
-    {
-        public Boolean CanExecute(Object argument)
-        {
-            return true;
-        }
-
-        public ICommandExecution Execute(Object argument)
-        {
-            action();
-
-            return Succeeded;
-        }
-    }
-
-    private sealed class ActionCommand<TArgument>(Action<TArgument> action) : ICommand<TArgument>
-    {
-        public Boolean CanExecute(TArgument argument)
-        {
-            return true;
-        }
-
-        public ICommandExecution Execute(TArgument argument)
-        {
-            action(argument);
-
-            return Succeeded;
         }
     }
 }

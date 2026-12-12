@@ -103,14 +103,16 @@ public sealed class GraphicalUserInterface : IResource
     public void Load(Vector2i size)
     {
         renderer = new Renderer(client);
-        canvas = Canvas.Create(renderer, theme);
 
-        inputSource.AddReceiver(new InputScaleWithCanvasAdapter(canvas, new InputForwardToBindingAdapter(Binding.Observe<Canvas, IInputReceiver?>(canvas, static root => root.Input))));
+        Canvas root = Canvas.Create(renderer, theme);
+        canvas = root;
 
-        canvas.SetRenderingSize(new Size(size.X, size.Y));
-        canvas.SetDebugOutlines(drawDebugOutlines);
+        inputSource.AddReceiver(new InputScaleWithCanvasAdapter(root, new InputForwardToBindingAdapter(Binding.Observe<Canvas, IInputReceiver?>(root, static c => c.Input))));
 
-        canvas.Child = content;
+        root.SetRenderingSize(new Size(size.X, size.Y));
+        root.SetDebugOutlines(drawDebugOutlines);
+
+        root.Child = content;
     }
 
     /// <summary>

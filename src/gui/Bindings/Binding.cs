@@ -42,24 +42,64 @@ public static class Binding
     /// <summary>
     ///     Creates a binding to an observable expression.
     /// </summary>
-    /// <param name="state">The state passed to the getter. To pass several values, use a tuple.</param>
+    /// <param name="state">The state passed to the getter. It must not be an expression as it is not observed.</param>
     /// <param name="getter">The observable expression, which computes the value from the state.</param>
     /// <typeparam name="TState">The type of the state.</typeparam>
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <returns>The binding.</returns>
-    public static Binding<T> Observe<TState, T>(TState state, [StaticDelegateOnly] Func<TState, T> getter)
+    public static Binding<T> Observe<TState, T>([VariableOnly] TState state, [StaticDelegateOnly] Func<TState, T> getter)
     {
         return new OneWayBinding<TState, T>(state, getter);
+    }
+
+    /// <summary>
+    ///     Creates a binding to an observable expression with two states.
+    /// </summary>
+    /// <param name="first">The first state passed to the getter. It must not be an expression as it is not observed.</param>
+    /// <param name="second">The second state passed to the getter. It must not be an expression as it is not observed.</param>
+    /// <param name="getter">The observable expression, which computes the value from the states.</param>
+    /// <typeparam name="TFirst">The type of the first state.</typeparam>
+    /// <typeparam name="TSecond">The type of the second state.</typeparam>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <returns>The binding.</returns>
+    public static Binding<T> Observe<TFirst, TSecond, T>(
+        [VariableOnly] TFirst first,
+        [VariableOnly] TSecond second,
+        [StaticDelegateOnly] Func<TFirst, TSecond, T> getter)
+    {
+        (TFirst, TSecond, Func<TFirst, TSecond, T>) state = (first, second, getter);
+
+        return Observe(state, static s => s.Item3(s.Item1, s.Item2));
+    }
+
+    /// <summary>
+    ///     Creates a binding to an observable expression with three states.
+    /// </summary>
+    /// <param name="first">The first state passed to the getter. It must not be an expression as it is not observed.</param>
+    /// <param name="second">The second state passed to the getter. It must not be an expression as it is not observed.</param>
+    /// <param name="third">The third state passed to the getter. It must not be an expression as it is not observed.</param>
+    /// <param name="getter">The observable expression, which computes the value from the states.</param>
+    /// <typeparam name="TFirst">The type of the first state.</typeparam>
+    /// <typeparam name="TSecond">The type of the second state.</typeparam>
+    /// <typeparam name="TThird">The type of the third state.</typeparam>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <returns>The binding.</returns>
+    public static Binding<T> Observe<TFirst, TSecond, TThird, T>(
+        [VariableOnly] TFirst first,
+        [VariableOnly] TSecond second,
+        [VariableOnly] TThird third,
+        [StaticDelegateOnly] Func<TFirst, TSecond, TThird, T> getter)
+    {
+        (TFirst, TSecond, TThird, Func<TFirst, TSecond, TThird, T>) state = (first, second, third, getter);
+
+        return Observe(state, static s => s.Item4(s.Item1, s.Item2, s.Item3));
     }
 
     /// <summary>
     ///     Creates a two-way binding to a property of a target object, for example
     ///     <c>Binding.Access(target, static t => t.A.B)</c>. The <c>AccessInterceptorGenerator</c> generates the setter at
     ///     compile time.
-    ///
-    ///     The target must be a reference type, because the binding writes to the target it holds and a copy of a value
-    ///     type would lose the write.
-    ///
+    /// 
     ///     The getter must be a chain of property accesses that starts at its parameter. Each intermediate property must
     ///     have a reference type, and the last property must have a setter that is not init-only and can be assigned a
     ///     value of type <typeparamref name="TValue" />.
@@ -67,14 +107,16 @@ public static class Binding
     ///     assembly. A property, getter or setter that is not accessible must be declared by a class that is not generic,
     ///     and the type of that property must be accessible. The generator reports any other getter as an error.
     /// </summary>
-    /// <param name="target">The target object.</param>
+    /// <param name="target">
+    ///     The target object. The argument must not be an expression as it is not observed.
+    /// </param>
     /// <param name="getter">The getter that reads the property from the target.</param>
-    /// <typeparam name="TTarget">The type of the target.</typeparam>
+    /// <typeparam name="TTarget">The type of the target. It must be a reference type as otherwise writes to the target would be lost.</typeparam>
     /// <typeparam name="TValue">The type of the property.</typeparam>
     /// <returns>The binding.</returns>
     /// <exception cref="InvalidOperationException">Thrown if the call was not intercepted at compile time.</exception>
     public static Binding<TValue> Access<TTarget, TValue>(
-        TTarget target,
+        [VariableOnly] TTarget target,
         [StaticDelegateOnly] Func<TTarget, TValue> getter) where TTarget : class
     {
         throw Exceptions.InvalidOperation("Binding.Access must be intercepted by AccessInterceptorGenerator at compile time.");
@@ -82,17 +124,18 @@ public static class Binding
 
     /// <summary>
     ///     Creates a two-way binding from a getter and a setter. Use it when the getter does not meet the requirements of
-    ///     <see cref="Access{TTarget, TValue}(TTarget, Func{TTarget, TValue})" />. The target must be a reference
-    ///     type for the same reason.
+    ///     <see cref="Access{TTarget, TValue}(TTarget, Func{TTarget, TValue})" />.
     /// </summary>
-    /// <param name="target">The target object passed to the getter and the setter.</param>
+    /// <param name="target">
+    ///     The target object passed to the getter and the setter. The argument must not be an expression as it is not observed.
+    /// </param>
     /// <param name="getter">The getter that reads the value from the target.</param>
     /// <param name="setter">The setter that writes the value to the target.</param>
     /// <typeparam name="TTarget">The type of the target.</typeparam>
     /// <typeparam name="TValue">The type of the value.</typeparam>
     /// <returns>The binding.</returns>
     public static Binding<TValue> Access<TTarget, TValue>(
-        TTarget target,
+        [VariableOnly] TTarget target,
         [StaticDelegateOnly] Func<TTarget, TValue> getter,
         [StaticDelegateOnly] Action<TTarget, TValue> setter) where TTarget : class
     {

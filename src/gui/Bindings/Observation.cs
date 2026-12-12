@@ -65,14 +65,16 @@ public static class ObservationExtensions
     ///     Observes the value that an observable expression computes from the target object. The callback is called when the
     ///     value changes, as described in <see cref="Binding{T}.Subscribe{TState}" />.
     /// </summary>
-    /// <param name="target">The target object.</param>
+    /// <param name="target">
+    ///     The target object. The argument must not be an expression as it is not observed.
+    /// </param>
     /// <param name="getter">The getter that computes the value from the target object.</param>
     /// <param name="onChanged">The callback. It receives the old value and the new value.</param>
     /// <typeparam name="T">The type of the target object.</typeparam>
     /// <typeparam name="TValue">The type of the value.</typeparam>
     /// <returns>The observation.</returns>
     public static Observation<T> Observe<T, TValue>(
-        this T target,
+        [VariableOnly] this T target,
         [StaticDelegateOnly] Func<T, TValue> getter,
         Action<TValue, TValue> onChanged)
         where T : class

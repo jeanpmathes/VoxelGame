@@ -30,9 +30,9 @@ namespace VoxelGame.Presentation.Demo.Showcases;
 [Observable]
 internal partial class ButtonShowcase : Showcase
 {
-    public partial Int32 Counter { get; private set; }
-
     public override String Name => "Buttons";
+
+    public partial CounterModel Counter { get; private init; } = new();
 
     public override ContentTemplate GetTemplate()
     {
@@ -43,30 +43,51 @@ internal partial class ButtonShowcase : Showcase
 
                 Children =
                 {
-                    new Button<String>
+                    new Button<CounterModel>
                     {
                         HorizontalAlignment = HorizontalAlignment.Left,
-                        Content = "Click me!",
-                        Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(showcase.OnButtonClick))
+                        Content = Binding.Observe(showcase, static s => s.Counter),
+                        ContentTemplate = ContentTemplate.Create<CounterModel>(nameof(CounterModel),
+                            counter => new LinearLayout
+                            {
+                                Orientation = Orientation.Vertical,
+
+                                Children =
+                                {
+                                    new Text
+                                    {
+                                        Content = "Click me!"
+                                    },
+                                    new Text
+                                    {
+                                        Content = Binding.Observe(counter, static c => $"Counter: {c.Value}")
+                                    }
+                                }
+                            }),
+                        Command = Command.FromAction<CounterModel>(static counter => counter.Increment())
                     },
                     new Text
                     {
                         HorizontalAlignment = HorizontalAlignment.Left,
-                        Content = Binding.Observe(showcase, static s => $"Counter: {s.Counter}")
+                        Content = Binding.Observe(showcase, static s => $"Counter: {s.Counter.Value}")
                     },
                     new Button<String>
                     {
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Content = "You can't click me!"
                     }
-
-                    // todo: also needs a showcase that shows buttons can contain any content
                 }
             });
     }
 
-    private void OnButtonClick()
+    [Observable]
+    public partial class CounterModel
     {
-        Counter += 1;
+        public partial Int32 Value { get; private set; }
+
+        public void Increment()
+        {
+            Value += 1;
+        }
     }
 }

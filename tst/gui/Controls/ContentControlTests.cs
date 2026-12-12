@@ -19,6 +19,7 @@
 
 using System;
 using JetBrains.Annotations;
+using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Tests.Rendering;
@@ -139,7 +140,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
         mockControl = Assert.IsType<MockControl>(control.Children[0]);
         Assert.Equal(secondContent, mockControl.Tag);
 
-        control.Content = (String?) null;
+        control.Content = PropertyValue.From<String>(null!);
 
         Assert.Empty(control.Children);
     }
@@ -224,5 +225,50 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
         Assert.Single(control.Children);
         MockControl child = Assert.IsType<MockControl>(control.Children[0]);
         Assert.Equal(derivedContent, child.Tag);
+    }
+
+    [Fact]
+    public void ContentControl_Visibility_ShouldBeCollapsedWithoutContent()
+    {
+        ContentControl<Object> control = new();
+        canvas.Child = control;
+
+        Assert.Equal(Visibility.Collapsed, control.Visibility.Value);
+    }
+
+    [Fact]
+    public void ContentControl_Visibility_ShouldBeVisibleWithContent()
+    {
+        ContentControl<Object> control = new();
+        canvas.Child = control;
+
+        control.Content = "Content";
+
+        Assert.Equal(Visibility.Visible, control.Visibility.Value);
+    }
+
+    [Fact]
+    public void ContentControl_Visibility_ShouldPreferLocalValueWithoutContent()
+    {
+        ContentControl<Object> control = new() {Visibility = Visibility.Visible};
+        canvas.Child = control;
+
+        Assert.Equal(Visibility.Visible, control.Visibility.Value);
+    }
+
+    [Fact]
+    public void ContentControl_Content_ShouldAcceptBindingToNonNullableValue()
+    {
+        MockContentSource source = new();
+
+        ContentControl<String> control = new() {Content = Binding.Observe(source, static s => s.Name)};
+        canvas.Child = control;
+
+        Assert.Equal(source.Name, control.Content.Value);
+    }
+
+    private sealed class MockContentSource
+    {
+        public String Name => "Name";
     }
 }

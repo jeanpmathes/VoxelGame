@@ -56,12 +56,12 @@ internal static class DemoHarnessView
                                 new Button<String>
                                 {
                                     Content = "Next Showcase",
-                                    Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(harness.MoveToNextShowcase))
+                                    Command = Command.FromAction(harness.MoveToNextShowcase)
                                 },
                                 new Button<String>
                                 {
                                     Content = "Previous Showcase",
-                                    Command = PropertyValue.From<ICommand<String>?>(Command.FromAction(harness.MoveToPreviousShowcase))
+                                    Command = Command.FromAction(harness.MoveToPreviousShowcase)
                                 }
                             }
                         },
@@ -70,7 +70,7 @@ internal static class DemoHarnessView
                             VerticalAlignment = VerticalAlignment.Top,
                             Child = new ContentControl<Showcase>
                             {
-                                Content = Binding.Observe(harness, static h => h.CurrentShowcase),
+                                Content = Binding.Observe(harness, static h => h.CurrentShowcase!),
 
                                 VerticalAlignment = VerticalAlignment.Stretch,
                                 HorizontalAlignment = HorizontalAlignment.Stretch

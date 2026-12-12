@@ -17,6 +17,7 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
 using VoxelGame.Annotations.Attributes;
 using VoxelGame.GUI.Bindings;
 using VoxelGame.GUI.Controls.Templates;
@@ -46,7 +47,7 @@ public abstract partial class ContentControlBase<TContent, TControl> : Control<T
 
     private void UpdateChild()
     {
-        TContent? content = Content.Value;
+        TContent content = Content.Value;
 
         if (content == null)
         {
@@ -61,7 +62,7 @@ public abstract partial class ContentControlBase<TContent, TControl> : Control<T
             : Templates.ContentTemplate.Default.Apply(content));
     }
 
-    private IContentTemplate GetContentTemplate(TContent content)
+    private IContentTemplate GetContentTemplate(Object content)
     {
         if (ContentTemplate.Value is {} localTemplate)
             return localTemplate;
@@ -72,13 +73,14 @@ public abstract partial class ContentControlBase<TContent, TControl> : Control<T
     #region PROPERTIES
 
     /// <summary>
-    ///     The content to display.
-    ///     Content can be any object, including controls.
+    ///     The content to display. While the content is <see langword="null" />, which is the default, the control has no
+    ///     child and its default <see cref="Control.Visibility" /> is <see cref="Visibility.Collapsed" />. To remove the
+    ///     content, set it to <c>null!</c>.
     /// </summary>
-    protected static readonly Property<TContent?, ContentControlBase<TContent, TControl>> ContentProperty =
-        Property.Declare<TContent?, ContentControlBase<TContent, TControl>>(
+    protected static readonly Property<TContent, ContentControlBase<TContent, TControl>> ContentProperty =
+        Property.Declare<TContent, ContentControlBase<TContent, TControl>>(
             nameof(Content),
-            (TContent?) null,
+            default(TContent)!,
             onChanged: static (self, _, _) => self.UpdateChild());
 
     /// <summary>
@@ -90,6 +92,12 @@ public abstract partial class ContentControlBase<TContent, TControl> : Control<T
             nameof(ContentTemplate),
             (ContentTemplate<TContent>?) null,
             onChanged: static (self, _, _) => self.UpdateChild());
+
+    static ContentControlBase()
+    {
+        VisibilityProperty.Override<ContentControlBase<TContent, TControl>>(static (self, visibility) =>
+            self.Content.Value is null ? GUI.Visibility.Collapsed : visibility);
+    }
 
     #endregion PROPERTIES
 }

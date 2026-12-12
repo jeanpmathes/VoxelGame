@@ -13,3 +13,4 @@
  MVGA0009 | Usage    | Error    | Arguments for parameters marked with StaticDelegateOnly must be static delegates.                  
  MVGA0010 | Usage    | Warning  | Hosted property fields must be static readonly, end with Property, and be protected or private.    
  MVGA0011 | Usage    | Error    | Methods marked with StaticInitializationOnly must be called during static initialization.          
+ MVGA0012 | Usage    | Error    | Arguments for parameters marked with VariableOnly must be local variables, parameters, or this.    

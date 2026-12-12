@@ -174,7 +174,7 @@ public sealed class ButtonTests : ControlTestBase<Button<String>>, IDisposable
     public void Button_ShouldClearIsPressedIfContentIsRemoved()
     {
         canvas.Press(button);
-        button.Content = PropertyValue.From<String?>(null);
+        button.Content = PropertyValue.From<String>(null!);
 
         Assert.False(button.IsPressed);
         Assert.Equal(expected: 0, command.ExecutionCount);
