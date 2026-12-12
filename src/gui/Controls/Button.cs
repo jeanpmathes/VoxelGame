@@ -33,10 +33,10 @@ namespace VoxelGame.GUI.Controls;
 ///     The property interface of <see cref="Button{TContent}" />.
 /// </summary>
 [GeneratePropertyInterface(typeof(Button<>))]
-public partial interface IButton : IContentControl;
+public partial interface IButton : IDisplay;
 
 /// <summary>
-///     A content control that can be clicked to perform an action.
+///     A <see cref="Display{TContent}" /> that can be clicked to perform an action.
 /// </summary>
 /// <typeparam name="TContent">The type of the content displayed on the button.</typeparam>
 [GeneratePropertyAccessors]

@@ -1,4 +1,4 @@
-// <copyright file="ContentControlTests.cs" company="VoxelGame">
+// <copyright file="DisplayTests.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -28,8 +28,8 @@ using Xunit;
 
 namespace VoxelGame.GUI.Tests.Controls;
 
-[TestSubject(typeof(ContentControl<>))]
-public sealed class ContentControlTests() : ControlTestBase<ContentControl<Object>>(() => new ContentControl<Object>()), IDisposable
+[TestSubject(typeof(Display<>))]
+public sealed class DisplayTests() : ControlTestBase<Display<Object>>(() => new Display<Object>()), IDisposable
 {
     private readonly Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
     private readonly ContentTemplate<String> template = ContentTemplate.Create<String>("", c => new MockControl(c));
@@ -41,20 +41,20 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ShouldNotHaveChildrenWithoutContent()
+    public void Display_ShouldNotHaveChildrenWithoutContent()
     {
-        ContentControl<Object> control = new();
+        Display<Object> control = new();
         canvas.Child = control;
 
         Assert.Empty(control.Children);
     }
 
     [Fact]
-    public void ContentControl_Content_ShouldHaveChildBasedOnContentTemplate()
+    public void Display_Content_ShouldHaveChildBasedOnContentTemplate()
     {
         const String content = "Content";
 
-        ContentControl<String> control = new()
+        Display<String> control = new()
         {
             Content = content,
             ContentTemplate = template
@@ -69,7 +69,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ShouldUseContextTemplateWhenNoLocalTemplateExists()
+    public void Display_ShouldUseContextTemplateWhenNoLocalTemplateExists()
     {
         const String content = "Content";
 
@@ -78,7 +78,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         using Canvas localCanvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
 
-        ContentControl<String> control = new()
+        Display<String> control = new()
         {
             Content = content
         };
@@ -92,7 +92,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ContentTemplate_ShouldUseLocalTemplateOverContextTemplate()
+    public void Display_ContentTemplate_ShouldUseLocalTemplateOverContextTemplate()
     {
         const String content = "Content";
 
@@ -101,7 +101,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         using Canvas localCanvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
 
-        ContentControl<String> control = new()
+        Display<String> control = new()
         {
             Content = content,
             ContentTemplate = template
@@ -116,12 +116,12 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_Content_ShouldUpdateChildWhenContentChanges()
+    public void Display_Content_ShouldUpdateChildWhenContentChanges()
     {
         const String firstContent = "First Content";
         const String secondContent = "Second Content";
 
-        ContentControl<String> control = new()
+        Display<String> control = new()
         {
             ContentTemplate = template
         };
@@ -146,11 +146,11 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ShouldUseTemplateContainingTextForStringsByDefault()
+    public void Display_ShouldUseTemplateContainingTextForStringsByDefault()
     {
         const String content = "Content";
 
-        ContentControl<String> control = new()
+        Display<String> control = new()
         {
             Content = content
         };
@@ -163,11 +163,11 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ShouldUseTemplateContainingTextFromToStringForAnyObjectsByDefault()
+    public void Display_ShouldUseTemplateContainingTextFromToStringForAnyObjectsByDefault()
     {
         Object content = 123;
 
-        ContentControl<Object> control = new()
+        Display<Object> control = new()
         {
             Content = content
         };
@@ -180,12 +180,12 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ContentTemplate_ShouldUpdateChildWhenTemplateChanges()
+    public void Display_ContentTemplate_ShouldUpdateChildWhenTemplateChanges()
     {
         const String firstContent = "First Content";
         const String secondContent = "Second Content";
 
-        ContentControl<String> control = new()
+        Display<String> control = new()
         {
             Content = "Test Content"
         };
@@ -206,7 +206,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_ShouldUseSubtypeTemplateFromContext()
+    public void Display_ShouldUseSubtypeTemplateFromContext()
     {
         const String derivedContent = "Derived Content";
 
@@ -215,7 +215,7 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
 
         using Canvas localCanvas = Canvas.Create(new MockRenderer(), builder.BuildTheme());
 
-        ContentControl<Object> control = new()
+        Display<Object> control = new()
         {
             Content = ""
         };
@@ -228,18 +228,18 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_Visibility_ShouldBeCollapsedWithoutContent()
+    public void Display_Visibility_ShouldBeCollapsedWithoutContent()
     {
-        ContentControl<Object> control = new();
+        Display<Object> control = new();
         canvas.Child = control;
 
         Assert.Equal(Visibility.Collapsed, control.Visibility.Value);
     }
 
     [Fact]
-    public void ContentControl_Visibility_ShouldBeVisibleWithContent()
+    public void Display_Visibility_ShouldBeVisibleWithContent()
     {
-        ContentControl<Object> control = new();
+        Display<Object> control = new();
         canvas.Child = control;
 
         control.Content = "Content";
@@ -248,20 +248,20 @@ public sealed class ContentControlTests() : ControlTestBase<ContentControl<Objec
     }
 
     [Fact]
-    public void ContentControl_Visibility_ShouldPreferLocalValueWithoutContent()
+    public void Display_Visibility_ShouldPreferLocalValueWithoutContent()
     {
-        ContentControl<Object> control = new() {Visibility = Visibility.Visible};
+        Display<Object> control = new() {Visibility = Visibility.Visible};
         canvas.Child = control;
 
         Assert.Equal(Visibility.Visible, control.Visibility.Value);
     }
 
     [Fact]
-    public void ContentControl_Content_ShouldAcceptBindingToNonNullableValue()
+    public void Display_Content_ShouldAcceptBindingToNonNullableValue()
     {
         MockContentSource source = new();
 
-        ContentControl<String> control = new() {Content = Binding.Observe(source, static s => s.Name)};
+        Display<String> control = new() {Content = Binding.Observe(source, static s => s.Name)};
         canvas.Child = control;
 
         Assert.Equal(source.Name, control.Content.Value);

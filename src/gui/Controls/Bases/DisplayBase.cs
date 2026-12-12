@@ -1,4 +1,4 @@
-// <copyright file="ContentControlBase.cs" company="VoxelGame">
+// <copyright file="DisplayBase.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 //
@@ -25,19 +25,19 @@ using VoxelGame.GUI.Controls.Templates;
 namespace VoxelGame.GUI.Controls.Bases;
 
 /// <summary>
-///     Abstract base class for a content control, which is a control that displays content using a content template.
+///     Abstract base class for a display, which is a control that displays content using a content template.
 /// </summary>
 /// <typeparam name="TContent">The type of the content.</typeparam>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
 [GeneratePropertyAccessors]
-public abstract partial class ContentControlBase<TContent, TControl> : Control<TControl>
+public abstract partial class DisplayBase<TContent, TControl> : Control<TControl>
     where TContent : class
-    where TControl : ContentControlBase<TContent, TControl>
+    where TControl : DisplayBase<TContent, TControl>
 {
     /// <summary>
-    ///     Creates a new instance of the <see cref="ContentControlBase{TContent, TControl}" /> class.
+    ///     Creates a new instance of the <see cref="DisplayBase{TContent,TControl}" /> class.
     /// </summary>
-    protected ContentControlBase() {}
+    protected DisplayBase() {}
 
     /// <inheritdoc />
     protected override void OnInvalidateContext()
@@ -77,8 +77,8 @@ public abstract partial class ContentControlBase<TContent, TControl> : Control<T
     ///     child and its default <see cref="Control.Visibility" /> is <see cref="Visibility.Collapsed" />. To remove the
     ///     content, set it to <c>null!</c>.
     /// </summary>
-    protected static readonly Property<TContent, ContentControlBase<TContent, TControl>> ContentProperty =
-        Property.Declare<TContent, ContentControlBase<TContent, TControl>>(
+    protected static readonly Property<TContent, DisplayBase<TContent, TControl>> ContentProperty =
+        Property.Declare<TContent, DisplayBase<TContent, TControl>>(
             nameof(Content),
             default(TContent)!,
             onChanged: static (self, _, _) => self.UpdateChild());
@@ -87,15 +87,15 @@ public abstract partial class ContentControlBase<TContent, TControl> : Control<T
     ///     The template used to display the content.
     ///     If not set, the template will be retrieved from the context based on the content type.
     /// </summary>
-    protected static readonly Property<ContentTemplate<TContent>?, ContentControlBase<TContent, TControl>> ContentTemplateProperty =
-        Property.Declare<ContentTemplate<TContent>?, ContentControlBase<TContent, TControl>>(
+    protected static readonly Property<ContentTemplate<TContent>?, DisplayBase<TContent, TControl>> ContentTemplateProperty =
+        Property.Declare<ContentTemplate<TContent>?, DisplayBase<TContent, TControl>>(
             nameof(ContentTemplate),
             (ContentTemplate<TContent>?) null,
             onChanged: static (self, _, _) => self.UpdateChild());
 
-    static ContentControlBase()
+    static DisplayBase()
     {
-        VisibilityProperty.Override<ContentControlBase<TContent, TControl>>(static (self, visibility) =>
+        VisibilityProperty.Override<DisplayBase<TContent, TControl>>(static (self, visibility) =>
             self.Content.Value is null ? GUI.Visibility.Collapsed : visibility);
     }
 

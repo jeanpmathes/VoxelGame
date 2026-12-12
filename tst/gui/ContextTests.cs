@@ -145,7 +145,7 @@ public class ContextTests
 
         Context context = Context.Create(builder =>
         {
-            style = builder.AddStyle<IContentControl>("", s => s.Set(static c => c.MinimumWidth, value: 15f));
+            style = builder.AddStyle<IDisplay>("", s => s.Set(static c => c.MinimumWidth, value: 15f));
         });
 
         IReadOnlyList<IStyle<Button<String>>> styles = context.GetStyling<Button<String>>();

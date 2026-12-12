@@ -62,7 +62,7 @@ internal class DemoWindow : Client
 
         harness = new DemoHarness();
 
-        gui.Content = new ContentControl<DemoHarness>
+        gui.Content = new Display<DemoHarness>
         {
             Content = harness,
             ContentTemplate = ContentTemplate.Create<DemoHarness>(nameof(DemoHarnessView), DemoHarnessView.Create)

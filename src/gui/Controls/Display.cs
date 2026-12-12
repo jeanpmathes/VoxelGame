@@ -1,4 +1,4 @@
-﻿// <copyright file="ContentControl.cs" company="VoxelGame">
+﻿// <copyright file="Display.cs" company="VoxelGame">
 //     VoxelGame - a voxel-based video game.
 //     Copyright (C) 2026 Jean Patrick Mathes
 // 
@@ -25,22 +25,22 @@ using VoxelGame.GUI.Visuals;
 namespace VoxelGame.GUI.Controls;
 
 /// <summary>
-///     The property interface of <see cref="ContentControl{TContent}" />.
+///     The property interface of <see cref="Display{TContent}" />.
 /// </summary>
-[GeneratePropertyInterface(typeof(ContentControl<>))]
-public interface IContentControl : IControl;
+[GeneratePropertyInterface(typeof(Display<>))]
+public interface IDisplay : IControl;
 
 /// <summary>
-///     A <see cref="ContentControl{TContent}" /> displays content using a content template.
+///     A <see cref="Display{TContent}" /> displays content using a content template.
 ///     The content template is either set directly via the <see cref="ContentTemplate" /> property,
 ///     or retrieved from the context if no local template is set.
 /// </summary>
 /// <typeparam name="TContent">The type of the content.</typeparam>
-public sealed class ContentControl<TContent> : ContentControlBase<TContent, ContentControl<TContent>>, IContentControl where TContent : class
+public sealed class Display<TContent> : DisplayBase<TContent, Display<TContent>>, IDisplay where TContent : class
 {
     /// <inheritdoc />
-    protected override ControlTemplate<ContentControl<TContent>> CreateDefaultTemplate()
+    protected override ControlTemplate<Display<TContent>> CreateDefaultTemplate()
     {
-        return ControlTemplate.Create<ContentControl<TContent>>(static _ => new ChildPresenter());
+        return ControlTemplate.Create<Display<TContent>>(static _ => new ChildPresenter());
     }
 }

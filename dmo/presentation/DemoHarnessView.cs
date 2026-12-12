@@ -68,7 +68,7 @@ internal static class DemoHarnessView
                         new Border
                         {
                             VerticalAlignment = VerticalAlignment.Top,
-                            Child = new ContentControl<Showcase>
+                            Child = new Display<Showcase>
                             {
                                 Content = Binding.Observe(harness, static h => h.CurrentShowcase!),
 
