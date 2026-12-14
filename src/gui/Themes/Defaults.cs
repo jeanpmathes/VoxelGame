@@ -34,6 +34,12 @@ namespace VoxelGame.GUI.Themes;
 public static class Defaults
 {
     /// <summary>
+    ///     Default spacing for layouts.
+    ///     Spacing is the distance between children of a layout.
+    /// </summary>
+    public const Single Spacing = 8.0f;
+
+    /// <summary>
     ///     The default background color, used for <see cref="BackgroundBrush" /> and derived theme colors.
     /// </summary>
     public static readonly ColorS BackgroundColor = ColorS.FromRGB32(red: 17, green: 17, blue: 17);

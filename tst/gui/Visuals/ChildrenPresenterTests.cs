@@ -17,6 +17,8 @@
 // </copyright>
 // <author>jeanpmathes</author>
 
+using System;
+using System.Collections.Generic;
 using JetBrains.Annotations;
 using VoxelGame.GUI.Controls.Templates;
 using VoxelGame.GUI.Tests.Controls;
@@ -84,6 +86,43 @@ public class ChildrenPresenterTests : VisualTestBase<ChildrenPresenter>
         Assert.NotNull(FindVisual("NewMarker1"));
         Assert.NotNull(FindVisual("NewMarker2"));
         Assert.NotNull(FindVisual("NewMarker3"));
+    }
+
+    [Fact]
+    public void ChildrenPresenter_ShouldKeepPositionOfInsertedChild()
+    {
+        parent.Children.Add(CreateControl("Marker1"));
+        parent.Children.Add(CreateControl("Marker2"));
+        parent.Children.Insert(index: 1, CreateControl("Inserted"));
+
+        Assert.Equal(["Marker1", "Inserted", "Marker2"], GetPresentedTags());
+    }
+
+    [Fact]
+    public void ChildrenPresenter_ShouldKeepPositionWhenChildTemplateChanges()
+    {
+        MockControl child2 = CreateControl("OldMarker2");
+
+        parent.Children.Add(CreateControl("Marker1"));
+        parent.Children.Add(child2);
+        parent.Children.Add(CreateControl("Marker3"));
+
+        child2.Template = CreateTemplate("NewMarker2");
+
+        Assert.Equal(["Marker1", "NewMarker2", "Marker3"], GetPresentedTags());
+    }
+
+    private List<String> GetPresentedTags()
+    {
+        Visual? presenter = FindVisual("Marker1")?.Parent;
+        Assert.NotNull(presenter);
+
+        List<String> tags = [];
+
+        foreach (Visual child in presenter.Children)
+            tags.Add(((MockVisual) child).Tag);
+
+        return tags;
     }
 
     private class MockChildrenPresenter : ChildrenPresenter;

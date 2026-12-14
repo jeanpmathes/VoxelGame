@@ -51,8 +51,8 @@ public class VisualTests
             {
                 MockVisual parent = new();
 
-                parent.AddChildVisual(new MockVisual {MinimumWidth = 10f, MinimumHeight = 10f});
-                parent.AddChildVisual(new MockVisual {MinimumWidth = 10f, MinimumHeight = 10f});
+                parent.AddChild(new MockVisual {MinimumWidth = 10f, MinimumHeight = 10f});
+                parent.AddChild(new MockVisual {MinimumWidth = 10f, MinimumHeight = 10f});
 
                 return parent;
             })
@@ -71,14 +71,14 @@ public class VisualTests
         MockVisual first = new();
         MockVisual second = new();
         MockVisual child = new();
-        first.AddChildVisual(child);
+        first.AddChild(child);
 
         List<Visual?> parents = [];
 
         using IDisposable subscription = Binding.Observe(child, static c => c.Parent)
             .Subscribe(parents, static (list, _, newValue) => list.Add(newValue));
 
-        second.AddChildVisual(child);
+        second.AddChild(child);
 
         Assert.Equal([null, second], parents);
     }
@@ -113,7 +113,7 @@ public class VisualTests
 
         MockVisual child = new() {MinimumWidth = 100f, MinimumHeight = 100f};
 
-        visual.SetChildVisual(child);
+        visual.SetChild(child);
 
         visual.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 200f, Height: 200f));
 
@@ -159,7 +159,7 @@ public class VisualTests
     public void Visual_Measure_ShouldIncludePadding()
     {
         visual.Padding = new Thickness(left: 5f, top: 10f, right: 15f, bottom: 20f);
-        visual.SetChildVisual(new MockVisual());
+        visual.SetChild(new MockVisual());
 
         visual.Measure(new Size(Width: 200f, Height: 200f));
 
@@ -337,7 +337,7 @@ public class VisualTests
     public void Visual_LocalPointToRoot_ShouldAddOffset()
     {
         MockVisual child = new() {Margin = new Thickness(uniform: 5f)};
-        visual.SetChildVisual(child);
+        visual.SetChild(child);
 
         visual.Arrange(new Rectangle(X: 10f, Y: 20f, Width: 200f, Height: 200f));
 
@@ -351,7 +351,7 @@ public class VisualTests
     public void Visual_RootPointToLocal_ShouldSubtractOffset()
     {
         MockVisual child = new() {Margin = new Thickness(uniform: 5f)};
-        visual.SetChildVisual(child);
+        visual.SetChild(child);
 
         visual.Arrange(new Rectangle(X: 10f, Y: 20f, Width: 200f, Height: 200f));
 
@@ -372,10 +372,56 @@ public class VisualTests
     }
 
     [Fact]
+    public void Visual_InsertChild_ShouldPlaceChildAtIndex()
+    {
+        MockVisual first = new();
+        MockVisual second = new();
+        MockVisual inserted = new();
+
+        visual.AddChild(first);
+        visual.AddChild(second);
+        visual.InsertChild(index: 1, inserted);
+
+        Assert.Equal([first, inserted, second], visual.Children);
+        Assert.Same(visual, inserted.Parent);
+    }
+
+    [Fact]
+    public void Visual_InsertChild_ShouldKeepChildInPreviousParentWhenIndexIsOutOfRange()
+    {
+        MockVisual previousParent = new();
+        MockVisual child = new();
+
+        previousParent.AddChild(child);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => visual.InsertChild(index: 5, child));
+        Assert.Same(previousParent, child.Parent);
+        Assert.Contains(child, previousParent.Children);
+    }
+
+    [Fact]
+    public void Visual_ReplaceChild_ShouldPlaceNewChildAtPositionOfOldChild()
+    {
+        MockVisual first = new();
+        MockVisual old = new();
+        MockVisual last = new();
+        MockVisual replacement = new();
+
+        visual.AddChild(first);
+        visual.AddChild(old);
+        visual.AddChild(last);
+        visual.ReplaceChild(old, replacement);
+
+        Assert.Equal([first, replacement, last], visual.Children);
+        Assert.Same(visual, replacement.Parent);
+        Assert.Null(old.Parent);
+    }
+
+    [Fact]
     public void Visual_GetChildAfter_ShouldReturnNullIfThereIsOnlyOneChild()
     {
         MockVisual child = new();
-        visual.AddChildVisual(child);
+        visual.AddChild(child);
 
         Assert.Null(visual.GetChildAfter(child));
     }
@@ -386,8 +432,8 @@ public class VisualTests
         MockVisual first = new();
         MockVisual second = new();
 
-        visual.AddChildVisual(first);
-        visual.AddChildVisual(second);
+        visual.AddChild(first);
+        visual.AddChild(second);
 
         Assert.Same(second, visual.GetChildAfter(first));
     }
@@ -406,7 +452,7 @@ public class VisualTests
     public void Visual_GetChildBefore_ShouldReturnNullIfThereIsOnlyOneChild()
     {
         MockVisual child = new();
-        visual.AddChildVisual(child);
+        visual.AddChild(child);
 
         Assert.Null(visual.GetChildBefore(child));
     }
@@ -417,8 +463,8 @@ public class VisualTests
         MockVisual first = new();
         MockVisual second = new();
 
-        visual.AddChildVisual(first);
-        visual.AddChildVisual(second);
+        visual.AddChild(first);
+        visual.AddChild(second);
 
         Assert.Same(first, visual.GetChildBefore(second));
     }

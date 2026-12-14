@@ -226,6 +226,18 @@ public abstract partial class Control : PropertyHost, IControl
         RemoveChild(child, isReparenting: false);
     }
 
+    /// <summary>
+    ///     Removes a child at the specified index from this control.
+    /// </summary>
+    /// <param name="index">The index. It must be within bounds of the children collection.</param>
+    protected void RemoveChildAt(Int32 index)
+    {
+        if (index < 0 || index >= children.Count)
+            throw Exceptions.ArgumentOutOfRange(nameof(index), index);
+
+        RemoveChildAt(index, isReparenting: false);
+    }
+
     private void RemoveChild(Control child, Boolean isReparenting)
     {
         if (child.Parent != this)
@@ -235,6 +247,13 @@ public abstract partial class Control : PropertyHost, IControl
 
         if (index < 0)
             return;
+
+        RemoveChildAt(index, isReparenting);
+    }
+
+    private void RemoveChildAt(Int32 index, Boolean isReparenting)
+    {
+        Control child = children[index];
 
         children.RemoveAt(index);
         child.Parent = null;

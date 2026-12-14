@@ -27,6 +27,7 @@ using VoxelGame.GUI.Tests.Rendering;
 using VoxelGame.GUI.Tests.Utilities;
 using VoxelGame.GUI.Tests.Visuals;
 using VoxelGame.GUI.Themes;
+using VoxelGame.GUI.Utilities;
 using Xunit;
 
 namespace VoxelGame.GUI.Tests.Input;
@@ -34,24 +35,19 @@ namespace VoxelGame.GUI.Tests.Input;
 [TestSubject(typeof(Focus))]
 public sealed class FocusTests : IDisposable
 {
-    private readonly Focus focus = new((_, _) => {});
     private readonly EventObserver observer = new();
+    private readonly Focus focus;
 
     private readonly Canvas canvas = Canvas.Create(new MockRenderer(), new Theme());
+
+    public FocusTests()
+    {
+        focus = new Focus((_, _) => observer.OnAction());
+    }
 
     public void Dispose()
     {
         canvas.Dispose();
-    }
-
-    [Fact]
-    public void Focus_GetFocused_ShouldReturnFocusedVisual()
-    {
-        MockVisual visual = new();
-
-        focus.Set(visual);
-
-        Assert.Same(visual, focus.GetFocused());
     }
 
     [Fact]
@@ -64,6 +60,7 @@ public sealed class FocusTests : IDisposable
         focus.Set(second);
 
         Assert.Same(second, focus.GetFocused());
+        Assert.Equal(expected: 2, observer.InvocationCount);
     }
 
     [Fact]
@@ -72,9 +69,12 @@ public sealed class FocusTests : IDisposable
         MockVisual visual = new();
 
         focus.Set(visual);
+        observer.Reset();
+
         focus.Unset(visual);
 
         Assert.Null(focus.GetFocused());
+        Assert.Equal(expected: 1, observer.InvocationCount);
     }
 
     [Fact]
@@ -84,9 +84,12 @@ public sealed class FocusTests : IDisposable
         MockVisual other = new();
 
         focus.Set(focused);
+        observer.Reset();
+
         focus.Unset(other);
 
         Assert.Same(focused, focus.GetFocused());
+        Assert.Equal(expected: 0, observer.InvocationCount);
     }
 
     [Fact]
@@ -95,9 +98,12 @@ public sealed class FocusTests : IDisposable
         MockVisual visual = new();
 
         focus.Set(visual);
+        observer.Reset();
+
         focus.Clear();
 
         Assert.Null(focus.GetFocused());
+        Assert.Equal(expected: 1, observer.InvocationCount);
     }
 
     [Fact]
@@ -119,9 +125,8 @@ public sealed class FocusTests : IDisposable
 
         control.Visibility = Visibility.Hidden;
 
-        Exception? exception = Record.Exception(() => focus.Set(control));
+        focus.Set(control);
 
-        Assert.Null(exception);
         Assert.Null(focus.GetFocused());
     }
 
@@ -192,63 +197,9 @@ public sealed class FocusTests : IDisposable
     }
 
     [Fact]
-    public void Focus_Set_ShouldCallPassedCallback()
-    {
-        Focus localFocus = new((_, _) => observer.OnAction());
-        MockVisual visual = new();
-
-        localFocus.Set(visual);
-
-        Assert.Equal(expected: 1, observer.InvocationCount);
-    }
-
-    [Fact]
     public void Focus_Clear_ShouldNotInvokeCallbackIfNothingIsFocused()
     {
-        Focus localFocus = new((_, _) => observer.OnAction());
-
-        localFocus.Clear();
-
-        Assert.Equal(expected: 0, observer.InvocationCount);
-    }
-
-    [Fact]
-    public void Focus_Clear_ShouldInvokeCallbackIfSomethingIsFocused()
-    {
-        Focus localFocus = new((_, _) => observer.OnAction());
-        MockVisual visual = new();
-
-        localFocus.Set(visual);
-        localFocus.Clear();
-
-        Assert.Equal(expected: 2, observer.InvocationCount);
-    }
-
-    [Fact]
-    public void Focus_Unset_ShouldInvokeCallbackIfVisualIsFocused()
-    {
-        Focus localFocus = new((_, _) => observer.OnAction());
-        MockVisual visual = new();
-
-        localFocus.Set(visual);
-        observer.Reset();
-
-        localFocus.Unset(visual);
-
-        Assert.Equal(expected: 1, observer.InvocationCount);
-    }
-
-    [Fact]
-    public void Focus_Unset_ShouldNotInvokeCallbackIfVisualIsNotFocused()
-    {
-        Focus localFocus = new((_, _) => observer.OnAction());
-        MockVisual focused = new();
-        MockVisual other = new();
-
-        localFocus.Set(focused);
-        observer.Reset();
-
-        localFocus.Unset(other);
+        focus.Clear();
 
         Assert.Equal(expected: 0, observer.InvocationCount);
     }
@@ -256,17 +207,16 @@ public sealed class FocusTests : IDisposable
     [Fact]
     public void Focus_ShouldInvokeCallbackWhenVisualizationOfFocusedControlChanges()
     {
-        Focus localFocus = new((_, _) => observer.OnAction());
-
         MockControl control = new();
         canvas.Child = control;
 
-        localFocus.Set(control);
+        focus.Set(control);
         observer.Reset();
 
         control.Template = ControlTemplate.Create<MockControl>(_ => new MockVisual());
 
         Assert.True(observer.InvocationCount >= 1);
+        Assert.Same(control.Visualization, focus.GetFocused());
     }
 
     [Fact]
@@ -294,10 +244,31 @@ public sealed class FocusTests : IDisposable
 
         Assert.NotNull(focus.GetFocused());
 
-        if (control.Visualization != null)
-            control.Visualization.Visibility = Visibility.Hidden;
+        control.Visualization!.Visibility = Visibility.Hidden;
 
         Assert.Null(focus.GetFocused());
+    }
+
+    [Fact]
+    public void Focus_ShouldBeClearedWhenParentIsExcluded()
+    {
+        MockVisual parent = new();
+        MockVisual child = new();
+        parent.AddChild(child);
+
+        focus.Set(child);
+        parent.Exclude();
+
+        Assert.Null(focus.GetFocused());
+
+        focus.Set(child);
+
+        Assert.Null(focus.GetFocused());
+
+        parent.Arrange(new Rectangle(X: 0f, Y: 0f, Width: 10f, Height: 10f));
+        focus.Set(child);
+
+        Assert.Same(child, focus.GetFocused());
     }
 
     [Fact]
@@ -325,8 +296,7 @@ public sealed class FocusTests : IDisposable
 
         Assert.NotNull(focus.GetFocused());
 
-        if (control.Visualization != null)
-            control.Visualization.Enablement = Enablement.Disabled;
+        control.Visualization!.Enablement = Enablement.Disabled;
 
         Assert.Null(focus.GetFocused());
     }

@@ -46,8 +46,8 @@ public class ChildPresenterTests : VisualTestBase<ChildPresenter>
         MockVisual host = new();
         MockVisual wrapper = new();
         ChildPresenter presenter = new();
-        wrapper.AddChildVisual(presenter);
-        host.AddChildVisual(wrapper);
+        wrapper.AddChild(presenter);
+        host.AddChild(wrapper);
 
         MockControl child = CreateControl("Marker");
 
@@ -57,8 +57,8 @@ public class ChildPresenterTests : VisualTestBase<ChildPresenter>
         Visual childVisualization = child.Visualization!;
 
         MockVisual detachedParent = new();
-        detachedParent.AddChildVisual(wrapper);
-        host.AddChildVisual(wrapper);
+        detachedParent.AddChild(wrapper);
+        host.AddChild(wrapper);
 
         Assert.Same(childVisualization, child.Visualization);
         Assert.Same(child, childVisualization.TemplateOwner);

@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using VoxelGame.Annotations.Attributes;
 using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Observable;
 using VoxelGame.Toolkit.Utilities;
@@ -29,10 +30,9 @@ namespace VoxelGame.GUI.Controls.Internals;
 ///     A control that can have multiple child controls.
 /// </summary>
 /// <typeparam name="TControl">The concrete type of the control.</typeparam>
-public abstract class MultiChildControl<TControl> : Control<TControl> where TControl : MultiChildControl<TControl>
+[Observable]
+public abstract partial class MultiChildControl<TControl> : Control<TControl> where TControl : MultiChildControl<TControl>
 {
-    private ObservableList<Control> localChildren = [];
-
     private Boolean isUpdatingChildren;
 
     /// <summary>
@@ -43,8 +43,11 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         ChildAdded += OnChildAdded;
         ChildRemoved += OnChildRemoved;
 
-        localChildren.CollectionChanged += OnLocalChildrenChanged;
+        LocalChildren = [];
+        LocalChildren.CollectionChanged += OnLocalChildrenCollectionChanged;
     }
+
+    private partial ObservableList<Control> LocalChildren { get; set; }
 
     /// <summary>
     ///     Gets or sets the child controls of this control. Setting this property will replace all existing child controls with
@@ -59,29 +62,29 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
     /// <exception cref="ArgumentException">Thrown when the assigned list contains a control more than once.</exception>
     public new IList<Control> Children
     {
-        get => localChildren;
+        get => LocalChildren;
 
         set
         {
-            if (ReferenceEquals(localChildren, value)) return;
+            if (ReferenceEquals(LocalChildren, value)) return;
 
             if (value.TryFindDuplicate(out Control? duplicate))
                 throw Exceptions.ArgumentViolatesUniqueness(nameof(value), duplicate);
 
-            localChildren.Clear();
+            LocalChildren.Clear();
 
             if (value is ObservableList<Control> newChildren)
             {
-                localChildren.CollectionChanged -= OnLocalChildrenChanged;
+                LocalChildren.CollectionChanged -= OnLocalChildrenCollectionChanged;
 
-                localChildren = newChildren;
-                localChildren.CollectionChanged += OnLocalChildrenChanged;
+                LocalChildren = newChildren;
+                LocalChildren.CollectionChanged += OnLocalChildrenCollectionChanged;
 
                 try
                 {
                     isUpdatingChildren = true;
 
-                    foreach (Control child in localChildren)
+                    foreach (Control child in LocalChildren)
                     {
                         AddChild(child);
                     }
@@ -101,7 +104,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         }
     }
 
-    private void OnChildAdded(Object? sender, ChildAddedEventArgs e)
+    private void OnChildAdded(Object? sender, ChildAddedEventArgs args)
     {
         if (isUpdatingChildren) return;
 
@@ -109,7 +112,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         {
             isUpdatingChildren = true;
 
-            localChildren.Insert(e.Index, e.Child);
+            LocalChildren.Insert(args.Index, args.Child);
         }
         finally
         {
@@ -117,7 +120,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         }
     }
 
-    private void OnChildRemoved(Object? sender, ChildRemovedEventArgs e)
+    private void OnChildRemoved(Object? sender, ChildRemovedEventArgs args)
     {
         if (isUpdatingChildren) return;
 
@@ -125,7 +128,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         {
             isUpdatingChildren = true;
 
-            localChildren.RemoveAt(e.Index);
+            LocalChildren.RemoveAt(args.Index);
         }
         finally
         {
@@ -133,7 +136,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         }
     }
 
-    private void OnLocalChildrenChanged(Object? sender, CollectionChangedEventArgs<Control> e)
+    private void OnLocalChildrenCollectionChanged(Object? sender, CollectionChangedEventArgs<Control> args)
     {
         if (isUpdatingChildren) return;
 
@@ -141,29 +144,29 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         {
             isUpdatingChildren = true;
 
-            switch (e.Action)
+            switch (args.Action)
             {
                 case CollectionChangeAction.Add:
-                    Int32 index = e.NewIndex;
+                    Int32 insertIndex = args.NewIndex;
 
-                    foreach (Control child in e.NewItems)
+                    foreach (Control child in args.NewItems)
                     {
                         if (child.Parent == this)
                         {
-                            localChildren.RemoveAt(index);
+                            LocalChildren.RemoveAt(insertIndex);
                             continue;
                         }
 
-                        InsertChild(index, child);
-                        index++;
+                        InsertChild(insertIndex, child);
+                        insertIndex++;
                     }
 
                     break;
 
                 case CollectionChangeAction.Remove:
-                    foreach (Control child in e.OldItems)
+                    for (Int32 removedCount = 0; removedCount < args.OldItems.Count; removedCount++)
                     {
-                        RemoveChild(child);
+                        RemoveChildAt(args.OldIndex);
                     }
 
                     break;

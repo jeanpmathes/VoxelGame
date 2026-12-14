@@ -191,6 +191,6 @@ public sealed class Focus
     /// <returns><see langword="true" /> if the visual can receive focus; otherwise, <see langword="false" />.</returns>
     public static Boolean CanFocus(Visual visual)
     {
-        return visual.Enablement.Value.IsFocusable && visual.Visibility.Value.IsVisible;
+        return visual.Enablement.Value.IsFocusable && visual.Visibility.Value.IsVisible && !visual.IsExcluded;
     }
 }

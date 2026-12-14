@@ -83,18 +83,18 @@ public class TextTests : VisualTestBase<Text>
     {
         Text text = new() {Content = "Initial"};
         MockVisual host = new();
-        host.AddChildVisual(text);
+        host.AddChild(text);
 
         canvas.Child = new MockControl {Template = ControlTemplate.Create<MockControl>(_ => host)};
 
         MockFormattedText formattedText = renderer.LastCreatedText!;
 
         MockVisual detachedParent = new();
-        detachedParent.AddChildVisual(text);
+        detachedParent.AddChild(text);
 
         text.Content = "Updated";
 
-        host.AddChildVisual(text);
+        host.AddChild(text);
 
         Assert.Same(formattedText, renderer.LastCreatedText);
         Assert.False(formattedText.IsDisposed);

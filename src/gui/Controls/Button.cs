@@ -43,11 +43,6 @@ public partial interface IButton : IDisplay;
 public sealed partial class Button<TContent> : ButtonBase<TContent, Button<TContent>>, IButton
     where TContent : class
 {
-    /// <summary>
-    ///     Creates a new instance of the <see cref="Button{TContent}" /> class.
-    /// </summary>
-    public Button() {}
-
     /// <inheritdoc />
     protected override ControlTemplate<Button<TContent>> CreateDefaultTemplate()
     {

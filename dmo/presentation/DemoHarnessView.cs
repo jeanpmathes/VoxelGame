@@ -30,52 +30,53 @@ internal static class DemoHarnessView
 {
     internal static Control Create(DemoHarness harness)
     {
-        return new LinearLayout
+        return new Grid
         {
-            Orientation = Orientation.Vertical,
             Margin = new Thickness(4.0f),
+
+            Columns =
+            {
+                new Column {Width = Length.Auto},
+                new Column {Width = Length.Relative(1)}
+            },
+            Rows =
+            {
+                new Row {Height = Length.Relative(1)},
+                new Row {Height = Length.Auto}
+            },
 
             Children =
             {
                 new LinearLayout
                 {
-                    Orientation = Orientation.Horizontal,
+                    Orientation = Orientation.Vertical,
 
                     Children =
                     {
-                        new LinearLayout
+                        new Text
                         {
-                            Orientation = Orientation.Vertical,
-
-                            Children =
-                            {
-                                new Text
-                                {
-                                    Content = Binding.Observe(harness, static h => $"Showcase: {h.CurrentShowcase?.Name}")
-                                },
-                                new Button<String>
-                                {
-                                    Content = "Next Showcase",
-                                    Command = Command.FromAction(harness.MoveToNextShowcase)
-                                },
-                                new Button<String>
-                                {
-                                    Content = "Previous Showcase",
-                                    Command = Command.FromAction(harness.MoveToPreviousShowcase)
-                                }
-                            }
+                            Content = Binding.Observe(harness, static h => $"Showcase: {h.CurrentShowcase?.Name}")
                         },
-                        new Border
+                        new Button<String>
                         {
-                            VerticalAlignment = VerticalAlignment.Top,
-                            Child = new Display<Showcase>
-                            {
-                                Content = Binding.Observe(harness, static h => h.CurrentShowcase!),
-
-                                VerticalAlignment = VerticalAlignment.Stretch,
-                                HorizontalAlignment = HorizontalAlignment.Stretch
-                            }
+                            Content = "Next Showcase",
+                            Command = Command.FromAction(harness.MoveToNextShowcase)
+                        },
+                        new Button<String>
+                        {
+                            Content = "Previous Showcase",
+                            Command = Command.FromAction(harness.MoveToPreviousShowcase)
                         }
+                    }
+                },
+                new Border
+                {
+                    Child = new Display<Showcase>
+                    {
+                        Content = Binding.Observe(harness, static h => h.CurrentShowcase!),
+
+                        VerticalAlignment = VerticalAlignment.Stretch,
+                        HorizontalAlignment = HorizontalAlignment.Stretch
                     }
                 },
                 new LinearLayout

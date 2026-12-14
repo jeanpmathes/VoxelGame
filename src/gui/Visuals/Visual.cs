@@ -503,6 +503,11 @@ public abstract partial class Visual : PropertyHost
     /// </summary>
     public Size MeasuredSize { get; private set; } = Size.Empty;
 
+    /// <summary>
+    ///     Whether the parent of this visual has excluded it from the arranged layout.
+    /// </summary>
+    public partial Boolean IsExcluded { get; private set; }
+
     private Size lastAvailableSize = Size.Empty;
 
     /// <summary>
@@ -600,7 +605,8 @@ public abstract partial class Visual : PropertyHost
 
     /// <summary>
     ///     Arranges this visual within the given final rectangle.
-    ///     This will set the <see cref="Bounds" /> of this visual.
+    ///     This will set the <see cref="Bounds" /> of this visual and include the visual in the layout.
+    ///     As such, this is the counterpart to <see cref="Exclude()" />.
     /// </summary>
     /// <param name="finalRectangle">
     ///     The final rectangle to arrange this visual in, in the coordinate space of the parent
@@ -608,10 +614,12 @@ public abstract partial class Visual : PropertyHost
     /// </param>
     public void Arrange(Rectangle finalRectangle)
     {
-        if (isArrangeValid && lastFinalRectangle == finalRectangle)
+        if (isArrangeValid && lastFinalRectangle == finalRectangle && !IsExcluded)
             return;
 
         lastFinalRectangle = finalRectangle;
+
+        IsExcluded = false;
 
         if (!isMeasureValid)
             Measure(finalRectangle.Size);
@@ -624,7 +632,7 @@ public abstract partial class Visual : PropertyHost
         }
         else if (finalRectangle.IsEmpty)
         {
-            SetBounds(finalRectangle);
+            ArrangeEmpty();
         }
         else
         {
@@ -657,12 +665,46 @@ public abstract partial class Visual : PropertyHost
 
             finalRectangle = finalRectangle.Moved(offsetX, offsetY) with {Size = finalSize};
 
-            SetBounds(finalRectangle);
+            if (finalRectangle.IsEmpty)
+            {
+                ArrangeEmpty();
+            }
+            else
+            {
+                SetBounds(finalRectangle);
 
-            OnArrange(new Rectangle(Point.Empty, finalSize));
+                OnArrange(new Rectangle(Point.Empty, finalSize));
+            }
         }
 
         // SetBounds might invalidate something, so we set everything to valid again.
+
+        isArrangeValid = true;
+        isMeasureValid = true;
+    }
+
+    private void ArrangeEmpty()
+    {
+        SetBounds(Rectangle.Empty);
+
+        foreach (Visual child in children)
+            child.Arrange(Rectangle.Empty);
+    }
+
+    /// <summary>
+    ///     Exclude a control from the layout, which means it has not been positioned anywhere.
+    ///     All children of the control will also be excluded.
+    ///     This is a counterpart to <see cref="Arrange(Rectangle)" />; parents should call either one during their arrangement
+    ///     pass.
+    /// </summary>
+    public void Exclude()
+    {
+        SetBounds(Rectangle.Empty);
+
+        IsExcluded = true;
+
+        foreach (Visual child in children)
+            child.Exclude();
 
         isArrangeValid = true;
         isMeasureValid = true;

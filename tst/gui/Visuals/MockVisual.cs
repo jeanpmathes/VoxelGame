@@ -28,24 +28,37 @@ public class MockVisual(String tag = "") : Visual
 {
     public String Tag { get; } = tag;
 
+    public Action<InputEvent>? OnInputPreviewHandler { get; set; }
+    public Action<InputEvent>? OnInputHandler { get; set; }
+
+    public Int32 MeasureCalls { get; private set; }
+    public Int32 ArrangeCalls { get; private set; }
+
+    public Size LastAvailableSize { get; private set; }
+
     public override String ToString()
     {
         return String.IsNullOrEmpty(Tag) ? $"{nameof(MockVisual)}()" : $"{nameof(MockVisual)}(\"{Tag}\")";
     }
 
-    #region INPUT
-
-    public Action<InputEvent>? OnInputPreviewHandler { get; set; }
-    public Action<InputEvent>? OnInputHandler { get; set; }
-
-    public void SetChildVisual(Visual? child)
+    public new void SetChild(Visual? child)
     {
-        SetChild(child);
+        base.SetChild(child);
     }
 
-    public void AddChildVisual(Visual child)
+    public new void AddChild(Visual child)
     {
-        AddChild(child);
+        base.AddChild(child);
+    }
+
+    public new void InsertChild(Int32 index, Visual child)
+    {
+        base.InsertChild(index, child);
+    }
+
+    public new void ReplaceChild(Visual oldChild, Visual newChild)
+    {
+        base.ReplaceChild(oldChild, newChild);
     }
 
     public MockVisual CreateDeepChildHierarchy(Int32 depth, Action<MockVisual, Int32> initializer)
@@ -56,7 +69,7 @@ public class MockVisual(String tag = "") : Visual
         {
             MockVisual next = new();
 
-            current.AddChildVisual(next);
+            current.AddChild(next);
             current = next;
 
             initializer(current, currentDepth);
@@ -76,7 +89,7 @@ public class MockVisual(String tag = "") : Visual
         {
             MockVisual next = new();
 
-            AddChildVisual(next);
+            AddChild(next);
             initializer(next, index);
         }
     }
@@ -96,24 +109,18 @@ public class MockVisual(String tag = "") : Visual
         OnInputHandler?.Invoke(inputEvent);
     }
 
-    #endregion INPUT
-
-    #region LAYOUT
-
-    public Int32 MeasureCalls { get; private set; }
-    public Int32 ArrangeCalls { get; private set; }
-
     public override Size OnMeasure(Size availableSize)
     {
-        MeasureCalls++;
+        MeasureCalls += 1;
+        LastAvailableSize = availableSize;
+
         return base.OnMeasure(availableSize);
     }
 
     public override void OnArrange(Rectangle finalRectangle)
     {
-        ArrangeCalls++;
+        ArrangeCalls += 1;
+
         base.OnArrange(finalRectangle);
     }
-
-    #endregion LAYOUT
 }
