@@ -254,17 +254,51 @@ public abstract partial class Visual : PropertyHost
     /// <param name="child">The child to add. Will be removed from its previous parent if any.</param>
     protected void AddChild(Visual child)
     {
+        InsertChild(children.Count, child);
+    }
+
+    /// <summary>
+    ///     Inserts a child into this visual at the specified index.
+    ///     If the specified child is already a child of this visual, nothing happens.
+    /// </summary>
+    /// <param name="index">The index at which to insert the child.</param>
+    /// <param name="child">The child to insert. It is removed from its previous parent, if any.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when <paramref name="index" /> is negative or greater than the
+    ///     number of children.
+    /// </exception>
+    protected void InsertChild(Int32 index, Visual child)
+    {
         if (child.Parent == this) return;
+
+        if (index < 0 || index > children.Count)
+            throw Exceptions.ArgumentOutOfRange(nameof(index), index);
 
         child.Parent?.RemoveChild(child, isReparenting: true);
 
-        children.Add(child);
+        children.Insert(index, child);
         child.Parent = this;
 
         if (IsAttached)
             child.Attach(TemplateOwner);
 
         HandleChildAdded(child);
+    }
+
+    /// <summary>
+    ///     Replaces a child of this visual with another visual at the same position.
+    ///     If the old child is not a child of this visual, or the new child already is, nothing happens.
+    /// </summary>
+    /// <param name="oldChild">The child to replace.</param>
+    /// <param name="newChild">The visual to put in its place. It is removed from its previous parent, if any.</param>
+    protected void ReplaceChild(Visual oldChild, Visual newChild)
+    {
+        if (oldChild.Parent != this || newChild.Parent == this) return;
+
+        Int32 index = children.IndexOf(oldChild);
+
+        RemoveChildAt(index, isReparenting: false);
+        InsertChild(index, newChild);
     }
 
     /// <summary>
@@ -286,8 +320,17 @@ public abstract partial class Visual : PropertyHost
     {
         if (child.Parent != this) return;
 
-        if (!children.Remove(child)) return;
+        Int32 index = children.IndexOf(child);
+        if (index < 0) return;
 
+        RemoveChildAt(index, isReparenting);
+    }
+
+    private void RemoveChildAt(Int32 index, Boolean isReparenting)
+    {
+        Visual child = children[index];
+
+        children.RemoveAt(index);
         child.Parent = null;
 
         HandleChildRemoved(child);

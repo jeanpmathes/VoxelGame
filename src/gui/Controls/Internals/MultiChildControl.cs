@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections.Generic;
+using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Observable;
 using VoxelGame.Toolkit.Utilities;
 
@@ -55,6 +56,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
     ///     from the collection is supported. Replacing, moving, or reordering items in the collection is not supported and
     ///     will throw a <see cref="NotSupportedException" />.
     /// </summary>
+    /// <exception cref="ArgumentException">Thrown when the assigned list contains a control more than once.</exception>
     public new IList<Control> Children
     {
         get => localChildren;
@@ -62,6 +64,9 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         set
         {
             if (ReferenceEquals(localChildren, value)) return;
+
+            if (value.TryFindDuplicate(out Control? duplicate))
+                throw Exceptions.ArgumentViolatesUniqueness(nameof(value), duplicate);
 
             localChildren.Clear();
 
@@ -104,7 +109,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         {
             isUpdatingChildren = true;
 
-            localChildren.Add(e.Child);
+            localChildren.Insert(e.Index, e.Child);
         }
         finally
         {
@@ -120,7 +125,7 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
         {
             isUpdatingChildren = true;
 
-            localChildren.Remove(e.Child);
+            localChildren.RemoveAt(e.Index);
         }
         finally
         {
@@ -139,15 +144,18 @@ public abstract class MultiChildControl<TControl> : Control<TControl> where TCon
             switch (e.Action)
             {
                 case CollectionChangeAction.Add:
+                    Int32 index = e.NewIndex;
+
                     foreach (Control child in e.NewItems)
                     {
                         if (child.Parent == this)
                         {
-                            localChildren.Remove(child);
+                            localChildren.RemoveAt(index);
                             continue;
                         }
 
-                        AddChild(child);
+                        InsertChild(index, child);
+                        index++;
                     }
 
                     break;

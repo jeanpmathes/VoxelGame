@@ -32,6 +32,7 @@ using VoxelGame.GUI.Utilities;
 using VoxelGame.GUI.Visuals;
 using VoxelGame.Toolkit.Collections;
 using VoxelGame.Toolkit.Observable;
+using VoxelGame.Toolkit.Utilities;
 
 namespace VoxelGame.GUI.Controls;
 
@@ -166,7 +167,7 @@ public abstract partial class Control : PropertyHost, IControl
             foreach (Control oldChild in oldChildren)
             {
                 oldChild.Parent = null;
-                OnChildRemoved(oldChild);
+                OnChildRemoved(oldChild, index: 0);
                 oldChild.Detach(isReparenting: false);
             }
         }
@@ -180,7 +181,7 @@ public abstract partial class Control : PropertyHost, IControl
         if (IsAttached)
             child.Attach();
 
-        OnChildAdded(child);
+        OnChildAdded(child, index: 0);
     }
 
     /// <summary>
@@ -188,18 +189,33 @@ public abstract partial class Control : PropertyHost, IControl
     /// </summary>
     protected void AddChild(Control child)
     {
+        InsertChild(children.Count, child);
+    }
+
+    /// <summary>
+    ///     Inserts a child into this control at the specified index.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when <paramref name="index" /> is negative or greater than the
+    ///     number of children.
+    /// </exception>
+    protected void InsertChild(Int32 index, Control child)
+    {
         if (child.Parent == this)
             return;
 
+        if (index < 0 || index > children.Count)
+            throw Exceptions.ArgumentOutOfRange(nameof(index), index);
+
         child.Parent?.RemoveChild(child, isReparenting: true);
 
-        children.Add(child);
+        children.Insert(index, child);
         child.Parent = this;
 
         if (IsAttached)
             child.Attach();
 
-        OnChildAdded(child);
+        OnChildAdded(child, index);
     }
 
     /// <summary>
@@ -215,18 +231,21 @@ public abstract partial class Control : PropertyHost, IControl
         if (child.Parent != this)
             return;
 
-        if (!children.Remove(child))
+        Int32 index = children.IndexOf(child);
+
+        if (index < 0)
             return;
 
+        children.RemoveAt(index);
         child.Parent = null;
 
-        OnChildRemoved(child);
+        OnChildRemoved(child, index);
         child.Detach(isReparenting);
     }
 
-    private void OnChildAdded(Control child)
+    private void OnChildAdded(Control child, Int32 index)
     {
-        ChildAdded?.Invoke(this, new ChildAddedEventArgs(child));
+        ChildAdded?.Invoke(this, new ChildAddedEventArgs(child, index));
     }
 
     /// <summary>
@@ -234,9 +253,9 @@ public abstract partial class Control : PropertyHost, IControl
     /// </summary>
     public event EventHandler<ChildAddedEventArgs>? ChildAdded;
 
-    private void OnChildRemoved(Control child)
+    private void OnChildRemoved(Control child, Int32 index)
     {
-        ChildRemoved?.Invoke(this, new ChildRemovedEventArgs(child));
+        ChildRemoved?.Invoke(this, new ChildRemovedEventArgs(child, index));
     }
 
     /// <summary>
@@ -649,22 +668,34 @@ public abstract partial class Control<TSelf> : Control where TSelf : Control<TSe
 ///     Event arguments for the <see cref="Control.ChildAdded" /> event.
 /// </summary>
 /// <param name="child">The child that was added.</param>
-public class ChildAddedEventArgs(Control child) : EventArgs
+/// <param name="index">The index at which the child was added.</param>
+public class ChildAddedEventArgs(Control child, Int32 index) : EventArgs
 {
     /// <summary>
     ///     The child that was added to this control.
     /// </summary>
     public Control Child { get; } = child;
+
+    /// <summary>
+    ///     The index at which the child was added.
+    /// </summary>
+    public Int32 Index { get; } = index;
 }
 
 /// <summary>
 ///     Event arguments for the <see cref="Control.ChildRemoved" /> event.
 /// </summary>
 /// <param name="child">The child that was removed.</param>
-public class ChildRemovedEventArgs(Control child) : EventArgs
+/// <param name="index">The index the child had before it was removed.</param>
+public class ChildRemovedEventArgs(Control child, Int32 index) : EventArgs
 {
     /// <summary>
     ///     The child that was removed from this control.
     /// </summary>
     public Control Child { get; } = child;
+
+    /// <summary>
+    ///     The index the child had before it was removed.
+    /// </summary>
+    public Int32 Index { get; } = index;
 }

@@ -110,6 +110,41 @@ public class MultiChildControlTests
     }
 
     [Fact]
+    public void MultiChildControl_Children_ShouldReportIndexOfInsertedChild()
+    {
+        MockMultiChildControl control = new();
+        MockControl inserted = new();
+
+        control.Children.Add(new MockControl());
+        control.Children.Add(new MockControl());
+
+        EventObserver observer = new();
+        control.ChildAdded += observer.OnEvent;
+
+        control.Children.Insert(index: 1, inserted);
+
+        Assert.Equal(expected: 1, (observer.LastArgs as ChildAddedEventArgs)?.Index);
+    }
+
+    [Fact]
+    public void MultiChildControl_Children_ShouldReportIndexOfRemovedChild()
+    {
+        MockMultiChildControl control = new();
+        MockControl removed = new();
+
+        control.Children.Add(new MockControl());
+        control.Children.Add(removed);
+        control.Children.Add(new MockControl());
+
+        EventObserver observer = new();
+        control.ChildRemoved += observer.OnEvent;
+
+        control.Children.Remove(removed);
+
+        Assert.Equal(expected: 1, (observer.LastArgs as ChildRemovedEventArgs)?.Index);
+    }
+
+    [Fact]
     public void MultiChildControl_Children_ShouldReplaceAllChildrenWhenAssigned()
     {
         MockMultiChildControl control = new();
@@ -214,6 +249,73 @@ public class MultiChildControlTests
 
         Assert.Equal(control, child.Parent);
         Assert.Equal(expected: 0, observer.InvocationCount);
+    }
+
+    [Fact]
+    public void MultiChildControl_Children_ShouldKeepPositionOfInsertedChild()
+    {
+        MockMultiChildControl control = new();
+        MockControl first = new();
+        MockControl second = new();
+        MockControl inserted = new();
+
+        control.Children.Add(first);
+        control.Children.Add(second);
+        control.Children.Insert(index: 1, inserted);
+
+        Control baseControl = control;
+
+        Assert.Equal([first, inserted, second], baseControl.Children);
+    }
+
+    [Fact]
+    public void MultiChildControl_Children_ShouldKeepPositionOfChildInsertedIntoBoundList()
+    {
+        MockMultiChildControl control = new();
+        MockControl first = new();
+        MockControl second = new();
+        MockControl inserted = new();
+
+        ObservableList<Control> boundChildren = [first, second];
+        control.Children = boundChildren;
+
+        boundChildren.Insert(index: 0, inserted);
+
+        Control baseControl = control;
+
+        Assert.Equal([inserted, first, second], baseControl.Children);
+    }
+
+    [Fact]
+    public void MultiChildControl_Children_ShouldKeepOrderWhenAddingChildToItsParentAgain()
+    {
+        MockMultiChildControl control = new();
+        MockControl first = new();
+        MockControl second = new();
+
+        control.Children.Add(first);
+        control.Children.Add(second);
+        control.Children.Add(first);
+
+        Control baseControl = control;
+
+        Assert.Equal([first, second], control.Children);
+        Assert.Equal([first, second], baseControl.Children);
+    }
+
+    [Fact]
+    public void MultiChildControl_Children_ShouldThrowWhenAssignedListContainsChildTwice()
+    {
+        MockMultiChildControl control = new();
+        MockControl existing = new();
+        MockControl duplicate = new();
+
+        control.Children.Add(existing);
+
+        ObservableList<Control> list = [duplicate, new MockControl(), duplicate];
+
+        Assert.Throws<ArgumentException>(() => control.Children = list);
+        Assert.Equal([existing], control.Children);
     }
 
     [Fact]

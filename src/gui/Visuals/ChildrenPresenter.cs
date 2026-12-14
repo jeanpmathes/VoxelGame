@@ -48,9 +48,9 @@ public abstract class ChildrenPresenter : Visual
         Boolean isReparenting = visualizedChildren.Count > 0;
         if (isReparenting) return;
 
-        foreach (Control child in templateOwner.Children)
+        for (Int32 index = 0; index < templateOwner.Children.Count; index++)
         {
-            AddVisualization(child);
+            AddVisualization(templateOwner.Children[index], index);
         }
     }
 
@@ -68,9 +68,7 @@ public abstract class ChildrenPresenter : Visual
         foreach (VisualizedChild visualizedChild in visualizedChildren.Values)
         {
             visualizedChild.VisualizationObservation.Dispose();
-
-            if (visualizedChild.Visual != null)
-                RemoveChild(visualizedChild.Visual);
+            RemoveChild(visualizedChild.Visual);
         }
 
         visualizedChildren.Clear();
@@ -78,7 +76,7 @@ public abstract class ChildrenPresenter : Visual
 
     private void OnTemplateOwnerChildAdded(Object? sender, ChildAddedEventArgs e)
     {
-        AddVisualization(e.Child);
+        AddVisualization(e.Child, e.Index);
     }
 
     private void OnTemplateOwnerChildRemoved(Object? sender, ChildRemovedEventArgs e)
@@ -86,12 +84,12 @@ public abstract class ChildrenPresenter : Visual
         RemoveVisualization(e.Child);
     }
 
-    private void AddVisualization(Control child)
+    private void AddVisualization(Control child, Int32 index)
     {
         if (visualizedChildren.ContainsKey(child)) return;
 
         Visual childVisualization = child.Visualize();
-        AddChild(childVisualization);
+        InsertChild(index, childVisualization);
 
         IDisposable visualizationObservation = child.Observe(static c => c.Visualization, (_, newVisualization) => OnVisualizedChildVisualizationChanged(child, newVisualization));
         visualizedChildren[child] = new VisualizedChild(childVisualization, visualizationObservation);
@@ -102,23 +100,18 @@ public abstract class ChildrenPresenter : Visual
         if (!visualizedChildren.Remove(child, out VisualizedChild visualizedChild)) return;
 
         visualizedChild.VisualizationObservation.Dispose();
-
-        if (visualizedChild.Visual != null)
-            RemoveChild(visualizedChild.Visual);
+        RemoveChild(visualizedChild.Visual);
     }
 
     private void OnVisualizedChildVisualizationChanged(Control child, Visual? newVisualization)
     {
+        if (newVisualization == null) return;
+
         if (!visualizedChildren.TryGetValue(child, out VisualizedChild visualizedChild)) return;
 
-        if (visualizedChild.Visual != null)
-            RemoveChild(visualizedChild.Visual);
-
+        ReplaceChild(visualizedChild.Visual, newVisualization);
         visualizedChildren[child] = visualizedChild with {Visual = newVisualization};
-
-        if (newVisualization != null)
-            AddChild(newVisualization);
     }
 
-    private readonly record struct VisualizedChild(Visual? Visual, IDisposable VisualizationObservation);
+    private readonly record struct VisualizedChild(Visual Visual, IDisposable VisualizationObservation);
 }

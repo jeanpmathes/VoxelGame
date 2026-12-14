@@ -336,31 +336,31 @@ public sealed class InputRootTests : IDisposable
         // └───┘└───┘└───┘        
 
         MockVisual visual0 = CreateVisual(nameof(visual0));
-        visual.AddChildVisual(visual0);
+        visual.AddChild(visual0);
 
         MockVisual visual1P1 = CreateVisual(nameof(visual1P1));
-        visual0.AddChildVisual(visual1P1);
+        visual0.AddChild(visual1P1);
 
         MockVisual visual1P2 = CreateVisual(nameof(visual1P2));
-        visual0.AddChildVisual(visual1P2);
+        visual0.AddChild(visual1P2);
 
         MockVisual visual2 = CreateVisual(nameof(visual2));
-        visual.AddChildVisual(visual2);
+        visual.AddChild(visual2);
 
         MockVisual visual3P1 = CreateVisual(nameof(visual3P1));
-        visual2.AddChildVisual(visual3P1);
+        visual2.AddChild(visual3P1);
 
         MockVisual visual3P2 = CreateVisual(nameof(visual3P2));
-        visual2.AddChildVisual(visual3P2);
+        visual2.AddChild(visual3P2);
 
         MockVisual visual3P3 = CreateVisual(nameof(visual3P3));
-        visual2.AddChildVisual(visual3P3);
+        visual2.AddChild(visual3P3);
 
         MockVisual visual4P1 = CreateVisual(nameof(visual4P1));
-        visual.AddChildVisual(visual4P1);
+        visual.AddChild(visual4P1);
 
         MockVisual visual4P2 = CreateVisual(nameof(visual4P2));
-        visual.AddChildVisual(visual4P2);
+        visual.AddChild(visual4P2);
 
         List<MockVisual> expectedOrder = [visual0, visual1P1, visual1P2, visual2, visual3P1, visual3P2, visual3P3, visual4P1, visual4P2, visual0];
 
